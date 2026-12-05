@@ -245,6 +245,106 @@
         "High School (CA Class of 2028)": "#15 in 100 Breast SCY (21st at 2026 CIF State)",
         "National Junior (Class of 2028)": "#68 in 100 Breast SCY / 2026 Summer Jr. Nationals Qualifier"
       }
+    },
+    {
+      "timestamp": "2026-12-05T21:24:18.934908+00:00",
+      "pbs": {
+        "50 Y Breast": {
+          "time": "25.73",
+          "course": "SCY",
+          "stroke": "Breaststroke"
+        },
+        "100 Y Breast": {
+          "time": "55.92",
+          "course": "SCY",
+          "stroke": "Breaststroke"
+        },
+        "200 Y Breast": {
+          "time": "2:05.48",
+          "course": "SCY",
+          "stroke": "Breaststroke"
+        },
+        "50 L Breast": {
+          "time": "29.20",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "100 L Breast": {
+          "time": "1:04.48",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "200 L Breast": {
+          "time": "2:26.39",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "50 Y Free": {
+          "time": "22.45",
+          "course": "SCY",
+          "stroke": "Freestyle"
+        },
+        "100 Y Free": {
+          "time": "48.79",
+          "course": "SCY",
+          "stroke": "Freestyle"
+        },
+        "200 Y Free": {
+          "time": "1:51.50",
+          "course": "SCY",
+          "stroke": "Freestyle"
+        },
+        "500 Y Free": {
+          "time": "5:29.64",
+          "course": "SCY",
+          "stroke": "Freestyle"
+        },
+        "50 L Free": {
+          "time": "25.55",
+          "course": "LCM",
+          "stroke": "Freestyle"
+        },
+        "100 L Free": {
+          "time": "55.80",
+          "course": "LCM",
+          "stroke": "Freestyle"
+        },
+        "200 Y IM": {
+          "time": "1:58.40",
+          "course": "SCY",
+          "stroke": "IM"
+        },
+        "400 Y IM": {
+          "time": "4:21.50",
+          "course": "SCY",
+          "stroke": "IM"
+        },
+        "200 L IM": {
+          "time": "2:17.20",
+          "course": "LCM",
+          "stroke": "IM"
+        },
+        "100 Y Fly": {
+          "time": "56.40",
+          "course": "SCY",
+          "stroke": "Butterfly"
+        },
+        "50 Y Back": {
+          "time": "30.63",
+          "course": "SCY",
+          "stroke": "Backstroke"
+        },
+        "100 Y Back": {
+          "time": "59.80",
+          "course": "SCY",
+          "stroke": "Backstroke"
+        }
+      },
+      "ranks": {
+        "Club & LSC (Pacific '28 / 15-16)": "#4 in 100 Breast SCY / #3 in 50 Breast SCY",
+        "High School (CA Boys Class of 2028)": "#15 in 100 Breast SCY (21st at 2026 CIF State)",
+        "National Junior (Boys Class of 2028)": "#68 in 100 Breast SCY / 2026 Summer Jr. Nationals Qualifier"
+      }
     }
   ]
 }
