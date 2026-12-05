@@ -82,7 +82,7 @@ NCAA_DI_B_CUTS: dict[str, str] = {
     "100 Y Back": "47.47",
 }
 
-# National Class of 2028 Peer Cohort (Verified Recruiting Benchmarks)
+# National Boys Class of 2028 Peer Cohort (Verified Recruiting Benchmarks)
 CLASS_2028_PEERS: dict[str, list[tuple[str, str]]] = {
     "100 Y Breast": [
         ("Wilson York (KY)", "53.80"),
@@ -91,7 +91,7 @@ CLASS_2028_PEERS: dict[str, list[tuple[str, str]]] = {
         ("Sebastian Huang", "54.70"),
         ("Noah Hardy (Louisville)", "54.70"),
         ("Ethan Zhou (TX - Penn)", "55.03"),
-        ("Cullen Kahl (TX)", "55.17"),
+        ("Cullen Kahl (TX - Cal)", "55.17"),
         ("Charlie Russell", "55.30"),
         ("Lucas Young", "55.40"),
         ("Luke Sullivan (Georgia)", "55.70"),
@@ -101,7 +101,7 @@ CLASS_2028_PEERS: dict[str, list[tuple[str, str]]] = {
         ("Jack Maddan (TX - UVA)", "1:55.47"),
         ("Ethan Zhou (TX - Penn)", "1:57.97"),
         ("Charlie Russell", "1:58.50"),
-        ("Cullen Kahl (TX)", "1:59.58"),
+        ("Cullen Kahl (TX - Cal)", "1:59.58"),
         ("Lucas Young", "1:59.80"),
         ("Sebastian Huang", "2:00.60"),
         ("Adam Barlow (IN - Indiana)", "2:00.80"),
@@ -248,11 +248,56 @@ def detect_stroke(event_name: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Live News Scrapers (SwimSwam Recruiting/Competition + Penn State Athletics)
+# Live News Scrapers (Strictly Boys / Men's Swimming Only)
 # ---------------------------------------------------------------------------
-def fetch_rss_items(feed_url: str, max_items: int = 12) -> list[dict[str, str]]:
-    """Fetch and parse standard WordPress/SwimSwam RSS feed items."""
-    items: list[dict[str, str]] = []
+def is_boys_or_mens_article(title: str, summary: str, categories: list[str] | None = None) -> bool:
+    """Strictly keep only Boys / Men's swimming news and exclude Girls / Women's stories."""
+    cats_lower = [c.strip().lower() for c in (categories or [])]
+    text_lower = f" {title} {summary} ".lower()
+
+    has_female_cat = any(c in {"girls", "women", "women's swimming", "girls recruiting"} for c in cats_lower)
+    has_male_cat = any(c in {"boys", "men", "men's swimming", "boys recruiting"} for c in cats_lower)
+
+    # Drop immediately if tagged Girls/Women without Boys/Men
+    if has_female_cat and not has_male_cat:
+        return False
+
+    # Drop if title or summary contains female/girls indicators
+    female_markers = [
+        "girls",
+        "girl ",
+        "women",
+        "woman ",
+        "female",
+        " she ",
+        " her ",
+        "hers ",
+        "lady lions",
+        "penn state women",
+    ]
+    if any(marker in text_lower for marker in female_markers) and not has_male_cat:
+        return False
+
+    # Require explicit Boys/Men category tag OR male/boys text marker
+    male_markers = [
+        "boys",
+        "boy ",
+        "men's",
+        "mens",
+        " men ",
+        " he ",
+        " his ",
+        "him ",
+        "brandall",
+        "penn state men",
+        "nittany lion men",
+    ]
+    return has_male_cat or any(marker in text_lower for marker in male_markers)
+
+
+def fetch_rss_items(feed_url: str, max_items: int = 30) -> list[dict[str, Any]]:
+    """Fetch and parse SwimSwam RSS items, filtering strictly to Boys/Men's swimming."""
+    items: list[dict[str, Any]] = []
     req = urllib.request.Request(
         feed_url,
         headers={"User-Agent": "Mozilla/5.0 (compatible; SwimReportBot/1.0)"},
@@ -267,8 +312,10 @@ def fetch_rss_items(feed_url: str, max_items: int = 12) -> list[dict[str, str]]:
             pub_date = (item.findtext("pubDate") or "").strip()
             desc_raw = item.findtext("description") or ""
             desc_clean = BeautifulSoup(desc_raw, "lxml").get_text(" ", strip=True)
+            categories = [(c.text or "").strip() for c in item.findall("category") if c.text]
             short_date = pub_date[:16] if pub_date else ""
-            if title and link:
+
+            if title and link and is_boys_or_mens_article(title, desc_clean, categories):
                 items.append(
                     {
                         "title": title,
@@ -283,8 +330,8 @@ def fetch_rss_items(feed_url: str, max_items: int = 12) -> list[dict[str, str]]:
 
 
 def gather_competition_news() -> list[dict[str, str]]:
-    """Filter SwimSwam recruiting & national news for James, 2028 breaststroke rivals, or CA/Pacific."""
-    raw_items = fetch_rss_items(SWIMSWAM_RECRUITING_RSS, max_items=25)
+    """Filter SwimSwam boys' recruiting & national news for James, 2028 breaststroke peers, or CA/Pacific."""
+    boys_items = fetch_rss_items(SWIMSWAM_RECRUITING_RSS, max_items=40)
     keywords = [
         "brandall",
         "2028",
@@ -300,20 +347,22 @@ def gather_competition_news() -> list[dict[str, str]]:
         "barlow",
         "zhou",
         "kahl",
+        "russell",
+        "huang",
+        "sullivan",
     ]
     matched = [
         it
-        for it in raw_items
+        for it in boys_items
         if any(kw in f"{it['title']} {it['summary']}".lower() for kw in keywords)
     ]
-    return matched[:5] if matched else raw_items[:4]
+    return matched[:5] if matched else boys_items[:4]
 
 
 def gather_penn_state_news() -> list[dict[str, str]]:
-    """Combine SwimSwam Penn State articles and official GoPSUsports Men's Swim headlines."""
-    psu_items = fetch_rss_items(SWIMSWAM_PSU_RSS, max_items=4)
+    """Combine SwimSwam Penn State Men's articles and official GoPSUsports Men's Swim headlines."""
+    psu_items = fetch_rss_items(SWIMSWAM_PSU_RSS, max_items=15)
 
-    # Also scrape official GoPSUsports Men's Swimming news archive
     req = urllib.request.Request(
         PSU_NEWS_URL,
         headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"},
@@ -325,7 +374,11 @@ def gather_penn_state_news() -> list[dict[str, str]]:
         for a in soup.select("a[href*='/sports/mens-swimming-and-diving/news/']"):
             title = a.get_text(" ", strip=True)
             href = a.get("href", "")
-            if len(title) > 18 and title.lower() not in seen_titles:
+            if (
+                len(title) > 18
+                and title.lower() not in seen_titles
+                and is_boys_or_mens_article(title, "Penn State Men's Swimming", ["Men"])
+            ):
                 full_url = href if href.startswith("http") else f"https://gopsusports.com{href}"
                 psu_items.append(
                     {
@@ -396,8 +449,8 @@ def scrape_swimstandards() -> dict[str, Any]:
 def scrape_swimcloud_class_rank() -> dict[str, str]:
     ranks = {
         "Club & LSC (Pacific '28 / 15-16)": "#4 in 100 Breast SCY / #3 in 50 Breast SCY",
-        "High School (CA Class of 2028)": "#15 in 100 Breast SCY (21st at 2026 CIF State)",
-        "National Junior (Class of 2028)": "#68 in 100 Breast SCY / 2026 Summer Jr. Nationals Qualifier",
+        "High School (CA Boys Class of 2028)": "#15 in 100 Breast SCY (21st at 2026 CIF State)",
+        "National Junior (Boys Class of 2028)": "#68 in 100 Breast SCY / 2026 Summer Jr. Nationals Qualifier",
     }
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -415,7 +468,7 @@ def scrape_swimcloud_class_rank() -> dict[str, str]:
             for idx, row in enumerate(soup.select("table tbody tr"), start=1):
                 text = row.get_text(" ", strip=True)
                 if "James Brandall" in text:
-                    ranks["High School (CA Class of 2028)"] = f"#{idx} Overall Recruiting Index in CA"
+                    ranks["High School (CA Boys Class of 2028)"] = f"#{idx} Overall Recruiting Index in CA"
                     break
         except Exception as exc:
             print(f"[WARN] Swimcloud ranking lookup used cached baseline: {exc}")
@@ -533,7 +586,6 @@ def build_html_report(
     else:
         ratio_insight = "<strong>200-to-100 Breast Pace Ratio:</strong> Pending updated 100/200 SCY marks."
 
-    # Find "Strike Zone" cuts within 1.50 seconds
     strike_zone = []
     for ev, cuts in NATIONAL_STANDARDS.items():
         pb_s = time_to_seconds(current_pbs.get(ev, {}).get("time", ""))
@@ -550,7 +602,7 @@ def build_html_report(
         else "All tracked primary cuts either achieved or >1.50s away."
     )
 
-    # 3. Penn State Fall 2028 Returning Roster Table
+    # 3. Penn State Fall 2028 Returning Roster Table (Men's Only)
     psu_rows = []
     for event, swimmers in PSU_FALL_2028_BREAST_ROOM.items():
         james_str = current_pbs.get(event, {}).get("time", "N/A")
@@ -584,7 +636,7 @@ def build_html_report(
             """
         )
 
-    # 4. Class of 2028 National Peer Cohort
+    # 4. Boys Class of 2028 National Peer Cohort
     peer_blocks = []
     for event, peers in CLASS_2028_PEERS.items():
         james_str = current_pbs.get(event, {}).get("time", "N/A")
@@ -598,10 +650,10 @@ def build_html_report(
             f"""
             <div style="margin-bottom:10px;padding:10px 12px;background:#f8fafc;border-left:3px solid #0284c7;border-radius:4px;">
               <div style="font-size:13px;font-weight:700;color:#0f172a;">
-                {event} &mdash; James PB: <span style="font-family:monospace;">{james_str}</span> (Gap to #1 in '28 Class: {gap_to_top})
+                {event} &mdash; James PB: <span style="font-family:monospace;">{james_str}</span> (Gap to #1 in Boys '28 Class: {gap_to_top})
               </div>
               <div style="font-size:12px;color:#334155;margin-top:4px;">
-                <strong>Ahead in Top-15 National Cohort ({len(faster_peers)}):</strong> {', '.join(faster_peers[:6]) if faster_peers else 'None'}
+                <strong>Ahead in Top-15 National Boys Cohort ({len(faster_peers)}):</strong> {', '.join(faster_peers[:6]) if faster_peers else 'None'}
               </div>
               <div style="font-size:12px;color:#334155;margin-top:2px;">
                 <strong>Peers Behind / Chasing:</strong> {', '.join(slower_peers) if slower_peers else 'Top-10 national recruiting pack'}
@@ -687,7 +739,7 @@ def build_html_report(
         <div style="background:#0f172a;color:#ffffff;padding:22px 24px;">
           <h1 style="margin:0;font-size:21px;">Weekly Swim &amp; Recruiting Brief: {SWIMMER_NAME}</h1>
           <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">
-            QuickSilver Swimming (PC) &bull; Leland High School '28 &bull; Penn State Fall '28 Commit &bull; {report_date}
+            QuickSilver Swimming (PC) &bull; Leland High School '28 &bull; Penn State Men's Fall '28 Commit &bull; {report_date}
           </p>
         </div>
 
@@ -695,19 +747,19 @@ def build_html_report(
 
           <!-- SECTION 1: NEWS & COMPETITION RADAR -->
           <h2 style="font-size:15px;margin-top:0;color:#0f172a;border-bottom:2px solid #0284c7;padding-bottom:6px;">
-            1. News &amp; Competition Radar (James, Class of '28 &amp; Junior Recruiting)
+            1. News &amp; Competition Radar (James, Boys Class of '28 &amp; Junior Recruiting)
           </h2>
           <ul style="font-size:13px;line-height:1.55;padding-left:18px;margin-bottom:10px;">
             {drops_html}
             {meets_line}
           </ul>
-          {render_news_list(comp_news, "No new SwimSwam recruiting headlines matched this week.")}
+          {render_news_list(comp_news, "No new boys' recruiting headlines matched this week.")}
 
-          <!-- SECTION 2: PENN STATE SWIM NEWS & FALL 2028 ROSTER OUTLOOK -->
+          <!-- SECTION 2: PENN STATE MEN'S SWIM NEWS & FALL 2028 ROSTER OUTLOOK -->
           <h2 style="font-size:15px;margin-top:24px;color:#0f172a;border-bottom:2px solid #1e3a8a;padding-bottom:6px;">
-            2. Penn State Swimming News &amp; Fall 2028 Roster Outlook
+            2. Penn State Men's Swimming News &amp; Fall 2028 Roster Outlook
           </h2>
-          {render_news_list(psu_news, "No new Penn State Swimming releases posted this week.")}
+          {render_news_list(psu_news, "No new Penn State Men's Swimming releases posted this week.")}
           <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;margin-top:10px;">
             <thead>
               <tr style="background:#eff6ff;">
@@ -715,7 +767,7 @@ def build_html_report(
                 <th style="padding:8px;border-bottom:1px solid #bfdbfe;">James PB</th>
                 <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Fall '28 Standing</th>
                 <th style="padding:8px;border-bottom:1px solid #bfdbfe;">NCAA DI B-Cut</th>
-                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Penn State Breaststroke Depth</th>
+                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Penn State Men's Breaststroke Depth</th>
               </tr>
             </thead>
             <tbody>
@@ -735,7 +787,7 @@ def build_html_report(
 
           <!-- SECTION 4: JUNIOR, NATIONAL & INTERNATIONAL STANDINGS -->
           <h2 style="font-size:15px;margin-top:24px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
-            4. Junior Cohort &amp; International Benchmarks
+            4. Boys Junior Cohort &amp; International Benchmarks
           </h2>
           <ul style="font-size:13px;line-height:1.55;padding-left:18px;margin-bottom:12px;">
             {ranks_html}
@@ -761,7 +813,7 @@ def build_html_report(
 
           <!-- SECTION 5 (BOTTOM): STATIC REFERENCE TABLE FOR ALL STROKES -->
           <h2 style="font-size:15px;margin-top:28px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
-            5. Reference: All Competitive Strokes (15–16 Motivational, Junior &amp; National Cuts)
+            5. Reference: All Competitive Strokes (Boys 15–16 Motivational, Junior &amp; National Cuts)
           </h2>
           <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
             <thead>
@@ -778,7 +830,7 @@ def build_html_report(
           </table>
 
           <p style="margin-top:22px;font-size:11px;color:#6b7280;">
-            Automated Monday Digest &bull; Sources: SwimSwam, GoPSUsports, SwimStandards, Swimcloud, USA Swimming (2026–2028), NCAA DI, and World Aquatics.
+            Automated Monday Digest &bull; Sources: SwimSwam (Boys/Men's), GoPSUsports Men's Swimming, SwimStandards, Swimcloud, USA Swimming (2026–2028), NCAA DI, and World Aquatics.
           </p>
         </div>
       </div>
