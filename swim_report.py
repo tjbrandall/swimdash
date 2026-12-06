@@ -829,7 +829,7 @@ def build_html_report(
 
     bars_200 = "".join(
         [
-            render_progress_row("TYR Futures (Short Course)", "2:07.99", s_200y, 2:14.00 if False else 134.0, 127.99),
+            render_progress_row("TYR Futures (Short Course)", "2:07.99", s_200y, 134.0, 127.99),
             render_progress_row("Big Ten Pace Goal (2.20x of current 100)", target_200_str, s_200y, 131.69, target_200_sec),
             render_progress_row("Winter Junior Nationals (Short Course)", "2:01.59", s_200y, 131.69, 121.59),
             render_progress_row("Big Ten Recruiting Benchmark (Short Course)", "2:00.50", s_200y, 131.69, 120.50),
