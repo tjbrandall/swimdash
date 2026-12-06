@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 CONFIG_FILE = Path("swimmers.json")
 DATA_DIR = Path("data")
 HISTORY_DIR = DATA_DIR / "history"
-SITE_DIR = Path("site")
+SITE_DIR = Path("docs")
 
 SWIMSTANDARDS_BASE = "https://swimstandards.com"
 SCOREMEUP_BASE = "https://www.scoremeup.com/countries/USA/rankings"
