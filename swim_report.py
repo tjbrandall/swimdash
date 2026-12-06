@@ -622,51 +622,149 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
     return scraped_times, list(dict.fromkeys(recent_meets))[:4]
 
 
-def scrape_open_leaderboard(page: Any, event_name: str, gender: str, age_group: str, region: str = "usa") -> list[dict[str, str]]:
+USAS_EVENT_RANK_URL = "https://data.usaswimming.org/datahub/usas/timeseventrank"
+SCOREMEUP_BASE = "https://www.scoremeup.com/countries/USA/rankings"
+
+LSC_CLUB_KEYWORDS: dict[str, list[str]] = {
+    "PC": [
+        "quicksilver", "qss", "santa clara", "scsc", "de anza", "daca",
+        "palo alto", "pasa", "alto", "crow canyon", "crow", "terrapins", "tera",
+        "pleasanton", "pls", "orinda", "oaq", "san ramon", "srva", "walnut creek",
+        "wcab", "almaden", "peak", "south bay", "morgan hill", "mako", "neptune",
+        "north bay", "marin", "sunnyvale", "los altos", "menlo", "burlingame",
+        "san mateo", "fog city", "pacific", "california capital", "cca", "sierra marlins",
+        "smst", "dart", "davis", "woodland", "napa", "vallejo", "el cerrito",
+    ],
+}
+
+
+def event_to_usas_label(event_name: str) -> tuple[str, str]:
+    parts = event_name.strip().split()
+    dist = parts[0]
+    course = "LCM" if parts[1].upper() == "L" else ("SCM" if parts[1].upper() == "S" else "SCY")
+    stroke_map = {
+        "free": "Freestyle", "back": "Backstroke",
+        "breast": "Breaststroke", "fly": "Butterfly", "im": "Individual Medley",
+    }
+    stroke = stroke_map.get(parts[2].lower(), parts[2].title())
+    return f"{dist} {stroke}", course
+
+
+def scrape_usaswimming_rankings(
+    page: Any, event_name: str, gender: str, age_group: str, lsc: str = ""
+) -> list[dict[str, str]]:
     """
-    Scrape open rankings starting at Rank #1 from SwimStandards (both USA national
-    and LSC-specific URLs like '-pc').
+    Query USA Swimming's official Data Hub Event Rankings (SWIMS) starting at Rank #1.
+    Supports both National (lsc='') and LSC-filtered (e.g., lsc='PC') queries.
     """
     rows: list[dict[str, str]] = []
-    url = event_to_swimstandards_rank_url(event_name, gender, age_group, region=region)
+    ev_label, course_label = event_to_usas_label(event_name)
+    g_label = "Male" if gender.upper() == "M" else "Female"
+
     try:
-        page.goto(url, wait_until="domcontentloaded", timeout=20000)
-        page.wait_for_timeout(2000)
-        for row in BeautifulSoup(page.content(), "lxml").select("table tr"):
-            cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in row.find_all(["td", "th"])]
-            if len(cells) < 5:
+        page.goto(USAS_EVENT_RANK_URL, wait_until="domcontentloaded", timeout=25000)
+        page.wait_for_timeout(2500)
+
+        # Interact with Data Hub filter selects/comboboxes when present
+        selects = page.locator("select")
+        sel_count = selects.count()
+        for i in range(sel_count):
+            sel = selects.nth(i)
+            opts_text = " | ".join(sel.locator("option").all_inner_texts())
+            if "100 Breaststroke" in opts_text or "50 Freestyle" in opts_text:
+                sel.select_option(label=ev_label)
+            elif "SCY" in opts_text and "LCM" in opts_text:
+                sel.select_option(label=course_label)
+            elif "15-16" in opts_text and "13-14" in opts_text:
+                sel.select_option(label=age_group)
+            elif "Male" in opts_text and "Female" in opts_text:
+                sel.select_option(label=g_label)
+            elif lsc and f"({lsc.upper()})" in opts_text:
+                # Match LSC option like "Pacific Swimming (PC)"
+                for opt in sel.locator("option").all_inner_texts():
+                    if f"({lsc.upper()})" in opt:
+                        sel.select_option(label=opt.strip())
+                        break
+
+        # Click Search / Apply button if rendered
+        search_btn = page.locator("button:has-text('Search'), button:has-text('Apply')").first
+        if search_btn.count() > 0:
+            search_btn.click()
+        page.wait_for_timeout(2800)
+
+        for tr in BeautifulSoup(page.content(), "lxml").select("table tr"):
+            cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
+            if len(cells) < 4:
                 continue
             rank_digits = re.sub(r"[^\d]", "", cells[0])
             if not rank_digits:
                 continue
-
-            name_val = re.sub(r"^Name\s+", "", cells[1], flags=re.I).strip()
-            team_val = ""
             time_val = ""
+            name_val = cells[1]
+            team_val = ""
             date_val = ""
             for cell in cells[2:]:
-                c_clean = re.sub(r"^(Team|Time|Meet Start)\s+", "", cell, flags=re.I).strip()
-                if not time_val and re.match(r"^\d{1,2}:\d{2}\.\d{2}$|^\d{2}\.\d{2}$", c_clean):
-                    time_val = c_clean
-                elif not date_val and (re.match(r"^\d{1,2}/\d{1,2}/\d{4}$", c_clean) or re.match(r"^20\d{2}-\d{2}-\d{2}$", c_clean)):
-                    date_val = c_clean
-                elif not team_val and not c_clean.isdigit() and len(c_clean) >= 2 and c_clean not in {"—", "-"}:
-                    team_val = c_clean
-
+                if not time_val and re.match(r"^\d{1,2}:\d{2}\.\d{2}$|^\d{2}\.\d{2}$", cell):
+                    time_val = cell
+                elif not date_val and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cell):
+                    date_val = cell
+                elif not team_val and not cell.isdigit() and len(cell) > 2:
+                    team_val = cell
             if name_val and time_to_seconds(time_val) is not None:
                 rows.append(
                     {
                         "rank": rank_digits,
                         "name": name_val,
                         "time": time_val,
-                        "lsc": region.upper() if region.lower() != "usa" else "",
+                        "lsc": lsc.upper(),
                         "team": team_val or "USA Swimming",
                         "date": date_val,
                     }
                 )
     except Exception as exc:
-        print(f"[WARN] SwimStandards ranking scrape skipped ({url}): {exc}")
+        print(f"[WARN] USA Swimming Data Hub scrape skipped ({event_name}, {lsc or 'USA'}): {exc}")
     return rows
+
+
+def scrape_scoremeup_fallback(page: Any, event_name: str, gender: str, age_group: str) -> list[dict[str, str]]:
+    """
+    Fallback to ScoreMeUp's open #51+ chase pack when Data Hub table doesn't load,
+    preserving exact source rank numbers (#51, #52...) so partial slices never masquerade as #1.
+    """
+    ev_slug = "-".join(event_name.lower().split())
+    g_word = "boys" if gender.upper() == "M" else "girls"
+    slug = f"{ev_slug}-{g_word}-{age_group}"
+    rows: list[dict[str, str]] = []
+    cut_tokens = {"aaaa", "aaa", "aa", "a", "bb", "b", "min", "jr", "fut", "sec", "ot"}
+    for pg in range(1, 3):
+        try:
+            page.goto(f"{SCOREMEUP_BASE}/{slug}?page={pg}", wait_until="domcontentloaded", timeout=18000)
+            page.wait_for_timeout(1300)
+            for row in BeautifulSoup(page.content(), "lxml").select("table tr"):
+                cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in row.find_all(["td", "th"])]
+                if len(cells) >= 4 and cells[0].isdigit() and time_to_seconds(cells[2]) is not None:
+                    club_val = ""
+                    for extra in cells[3:]:
+                        low = extra.lower()
+                        if any(tok == low.split()[0] for tok in cut_tokens if low):
+                            continue
+                        if len(extra) > 2 and not re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", extra):
+                            club_val = extra
+                            break
+                    rows.append(
+                        {
+                            "rank": cells[0],
+                            "name": cells[1],
+                            "time": cells[2],
+                            "lsc": "",
+                            "team": club_val or "USA Swimming",
+                            "date": "",
+                        }
+                    )
+        except Exception:
+            break
+    return rows
+
 
 
 # ---------------------------------------------------------------------------
