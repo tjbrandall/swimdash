@@ -3,6 +3,7 @@ import os
 import re
 import smtplib
 import ssl
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
@@ -21,8 +22,10 @@ from playwright.sync_api import sync_playwright
 CONFIG_FILE = Path("swimmers.json")
 DATA_DIR = Path("data")
 HISTORY_DIR = DATA_DIR / "history"
+SWIMCLOUD_IDS_FILE = DATA_DIR / "swimcloud_ids.json"
 SITE_DIR = Path("docs")
 
+SWIMCLOUD_BASE = "https://www.swimcloud.com"
 SWIMSTANDARDS_BASE = "https://swimstandards.com"
 USAS_EVENT_RANK_URL = "https://data.usaswimming.org/datahub/usas/timeseventrank"
 SCOREMEUP_BASE = "https://www.scoremeup.com/countries/USA/rankings"
@@ -215,44 +218,83 @@ CHAMPIONSHIP_MEET_DEFINITIONS: list[dict[str, Any]] = [
     {"id": "olympic_trials_2028", "name": "2028 U.S. Olympic Team Trials (Long Course)", "date": date(2028, 6, 9), "end_date": date(2028, 6, 17), "location": "Indianapolis, IN (Lucas Oil Stadium)", "status": "Summer Before Penn State"},
 ]
 
-PSU_2028_INCOMING_CLASS: list[dict[str, str]] = [
-    {"name": "James Brandall", "specialty": "Breaststroke"},
-    {"name": "Cesare Gagiola", "specialty": "Backstroke (Italy)"},
-    {"name": "Adam Giersch", "specialty": "Distance Free (VA)"},
-    {"name": "Zack Pecora", "specialty": "Sprint / All-Around"},
-    {"name": "Isaac Waks", "specialty": "All-Around"},
-    {"name": "Connor Minear", "specialty": "All-Around"},
-    {"name": "Levente Varga", "specialty": "All-Around"},
-]
 
-PSU_FALL_2028_ROSTER: list[dict[str, str]] = [
-    {"name": "Vicente Villanueva", "year": "Senior ('28–29)", "t100": "52.64", "t200": "1:54.69", "note": "NCAA D1 B-Cut pace"},
-    {"name": "Gabriel Campos", "year": "Junior ('28–29)", "t100": "54.90", "t200": "2:01.20", "note": "Returning Varsity"},
-    {"name": "Artur Vilela Queiroz", "year": "Senior ('28–29)", "t100": "55.80", "t200": "2:02.10", "note": "Returning Varsity"},
-]
+# ---------------------------------------------------------------------------
+# Dynamic Swimcloud ID Cache & Hyperlink Builder
+# ---------------------------------------------------------------------------
+def normalize_swimmer_key(name: str) -> str:
+    cleaned = re.sub(r"\(.*?\)", "", name or "")
+    cleaned = re.sub(r"[^a-zA-Z\s\-']", "", cleaned)
+    return " ".join(cleaned.lower().split()).strip()
 
-DEFAULT_NORCAL_PEERS_2847057: list[dict[str, str]] = [
-    {"name": "Shareef Elaydi", "club": "Santa Clara (PC)", "t100": "53.12", "splits": "24.95 / 28.17"},
-    {"name": "Isaac Carsel", "club": "Dart Swimming (SN)", "t100": "53.75", "splits": "25.05 / 28.70"},
-    {"name": "Andrew Pham", "club": "Sunnyvale (PC)", "t100": "53.81", "splits": "—"},
-    {"name": "Jack Cameron", "club": "QuickSilver (Teammate)", "t100": "53.96", "splits": "25.26 / 28.70"},
-    {"name": "Jordan Ragland", "club": "Life Time NorCal (PC)", "t100": "54.07", "splits": "25.18 / 28.89"},
-]
 
-DEFAULT_NATIONAL_CLASS2028_2847057: list[dict[str, Any]] = [
-    {"name": "Wilson York", "commit": "Cal (Big Ten)", "big10": True, "t100": "53.35", "t200": "1:55.14"},
-    {"name": "Adam Barlow", "commit": "Indiana (Big Ten)", "big10": True, "t100": "53.90", "t200": "2:00.80"},
-    {"name": "Jack Maddan", "commit": "Virginia", "big10": False, "t100": "54.06", "t200": "1:55.47"},
-    {"name": "Sebastian Huang", "commit": "Uncommitted", "big10": False, "t100": "54.70", "t200": "2:00.60"},
-    {"name": "Noah Hardy", "commit": "Louisville", "big10": False, "t100": "54.70", "t200": "2:01.10"},
-    {"name": "Josiah Collins", "commit": "Indiana (Big Ten)", "big10": True, "t100": "54.94", "t200": "1:57.94"},
-    {"name": "Ethan Zhou", "commit": "Penn", "big10": False, "t100": "55.03", "t200": "1:57.97"},
-    {"name": "Cullen Kahl", "commit": "Cal (Big Ten)", "big10": True, "t100": "55.17", "t200": "1:59.58"},
-    {"name": "Charlie Russell", "commit": "Uncommitted", "big10": False, "t100": "55.30", "t200": "1:58.50"},
-    {"name": "Lucas Young", "commit": "Uncommitted", "big10": False, "t100": "55.40", "t200": "1:59.80"},
-    {"name": "Luke Sullivan", "commit": "Georgia", "big10": False, "t100": "55.70", "t200": "—"},
-    {"name": "Joshua Carmichael", "commit": "North Carolina", "big10": False, "t100": "56.40", "t200": "1:59.70"},
-]
+def load_swimcloud_id_cache() -> dict[str, str]:
+    if SWIMCLOUD_IDS_FILE.exists():
+        try:
+            data = json.loads(SWIMCLOUD_IDS_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return {normalize_swimmer_key(k): str(v).strip() for k, v in data.items() if str(v).strip().isdigit()}
+        except Exception:
+            pass
+    return {}
+
+
+def save_swimcloud_id_cache(id_cache: dict[str, str]) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    clean_map = {k: v for k, v in sorted(id_cache.items()) if k and str(v).isdigit() and str(v) != "0000000"}
+    SWIMCLOUD_IDS_FILE.write_text(json.dumps(clean_map, indent=2), encoding="utf-8")
+
+
+def register_swimcloud_id(id_cache: dict[str, str], name: str, sc_id: str | int | None) -> None:
+    sid = str(sc_id or "").strip()
+    key = normalize_swimmer_key(name)
+    if key and sid.isdigit() and sid != "0000000":
+        id_cache[key] = sid
+
+
+def harvest_swimcloud_links_from_soup(soup: BeautifulSoup, id_cache: dict[str, str]) -> None:
+    for a in soup.select("a[href*='/swimmer/']"):
+        href = a.get("href", "")
+        m = re.search(r"/swimmer/(\d+)/?", href)
+        if m:
+            txt = a.get_text(" ", strip=True)
+            if len(txt) >= 3 and not txt.isdigit():
+                register_swimcloud_id(id_cache, txt, m.group(1))
+
+
+def resolve_swimcloud_id_via_search(page: Any, name: str, id_cache: dict[str, str]) -> str | None:
+    key = normalize_swimmer_key(name)
+    if not key:
+        return None
+    if key in id_cache:
+        return id_cache[key]
+    try:
+        q = urllib.parse.quote(name.strip())
+        resp = page.goto(f"{SWIMCLOUD_BASE}/search/?q={q}", wait_until="domcontentloaded", timeout=12000)
+        page.wait_for_timeout(1200)
+        html = page.content()
+        if (resp and resp.status in {403, 503}) or is_cloudflare_blocked(html):
+            return None
+        soup = BeautifulSoup(html, "lxml")
+        harvest_swimcloud_links_from_soup(soup, id_cache)
+        return id_cache.get(key)
+    except Exception:
+        return None
+
+
+def render_swimmer_link(
+    display_name: str,
+    id_cache: dict[str, str],
+    explicit_id: str | int | None = None,
+    bold: bool = True,
+) -> str:
+    sid = str(explicit_id or "").strip()
+    if not (sid.isdigit() and sid != "0000000"):
+        sid = id_cache.get(normalize_swimmer_key(display_name), "")
+    inner = f"<strong>{display_name}</strong>" if bold else display_name
+    if sid.isdigit() and sid != "0000000":
+        return f"<a class='swimmer-link' href='{SWIMCLOUD_BASE}/swimmer/{sid}/' target='_blank' rel='noopener noreferrer'>{inner}</a>"
+    return inner
 
 
 # ---------------------------------------------------------------------------
@@ -451,6 +493,7 @@ def build_competition_window(
     swimmer_name: str,
     swimmer_club: str,
     swimmer_pb_str: str,
+    swimmer_id: str = "",
     above: int = 5,
     below: int = 5,
 ) -> tuple[list[dict[str, Any]], int | None]:
@@ -474,6 +517,7 @@ def build_competition_window(
         entry = {
             "rank": r.get("rank", ""),
             "name": clean_leaderboard_text(r["name"]),
+            "swimcloud_id": swimmer_id if is_self else r.get("swimcloud_id", ""),
             "team": clean_leaderboard_text(r.get("team", "")),
             "lsc": r.get("lsc", ""),
             "time": r["time"],
@@ -503,6 +547,7 @@ def build_competition_window(
             {
                 "rank": est_rank,
                 "name": swimmer_name,
+                "swimcloud_id": swimmer_id,
                 "team": swimmer_club,
                 "lsc": "",
                 "time": swimmer_pb_str,
@@ -628,28 +673,35 @@ def normalize_swimcloud_event(raw_event: str, course_hint: str = "") -> str | No
     return None
 
 
-def try_scrape_swimcloud(page: Any, swimmer_id: str) -> tuple[dict[str, dict[str, str]], float | None, str]:
+def try_scrape_swimcloud(
+    page: Any, swimmer_id: str, id_cache: dict[str, str]
+) -> tuple[dict[str, dict[str, str]], float | None, str]:
     scraped_times: dict[str, dict[str, str]] = {}
     official_pi: float | None = None
     try:
         if not swimmer_id or swimmer_id == "0000000":
             return {}, None, "Live SwimStandards"
 
-        resp_prof = page.goto(f"https://www.swimcloud.com/swimmer/{swimmer_id}/", wait_until="domcontentloaded", timeout=18000)
+        resp_prof = page.goto(f"{SWIMCLOUD_BASE}/swimmer/{swimmer_id}/", wait_until="domcontentloaded", timeout=18000)
         page.wait_for_timeout(1800)
         prof_html = page.content()
         if (resp_prof and resp_prof.status in {403, 503}) or is_cloudflare_blocked(prof_html):
             return {}, None, "Live SwimStandards"
 
-        m_pi = re.search(r"Power\s*Index\s*[:\-]?\s*(\d{1,3}\.\d{2})", BeautifulSoup(prof_html, "lxml").get_text(" ", strip=True), re.I)
+        prof_soup = BeautifulSoup(prof_html, "lxml")
+        harvest_swimcloud_links_from_soup(prof_soup, id_cache)
+
+        m_pi = re.search(r"Power\s*Index\s*[:\-]?\s*(\d{1,3}\.\d{2})", prof_soup.get_text(" ", strip=True), re.I)
         if m_pi:
             official_pi = float(m_pi.group(1))
 
-        resp_times = page.goto(f"https://www.swimcloud.com/swimmer/{swimmer_id}/times/", wait_until="domcontentloaded", timeout=18000)
+        resp_times = page.goto(f"{SWIMCLOUD_BASE}/swimmer/{swimmer_id}/times/", wait_until="domcontentloaded", timeout=18000)
         page.wait_for_timeout(1800)
         times_html = page.content()
         if not ((resp_times and resp_times.status in {403, 503}) or is_cloudflare_blocked(times_html)):
-            for row in BeautifulSoup(times_html, "lxml").select("table tr"):
+            times_soup = BeautifulSoup(times_html, "lxml")
+            harvest_swimcloud_links_from_soup(times_soup, id_cache)
+            for row in times_soup.select("table tr"):
                 cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
                 if len(cells) >= 2:
                     joined = " ".join(cells).upper()
@@ -1010,7 +1062,11 @@ def render_progress_bar(label: str, cut_str: str, pb_sec: float, start_sec: floa
     """
 
 
-def render_competition_table_rows(window_rows: list[dict[str, Any]], empty_msg: str) -> str:
+def render_competition_table_rows(
+    window_rows: list[dict[str, Any]],
+    empty_msg: str,
+    id_cache: dict[str, str],
+) -> str:
     if not window_rows:
         return f"<tr><td colspan='5' class='muted'>{empty_msg}</td></tr>"
     out = []
@@ -1024,10 +1080,11 @@ def render_competition_table_rows(window_rows: list[dict[str, Any]], empty_msg: 
         else:
             delta_badge = "<span class='muted'>TIE (0.00s)</span>"
 
+        linked_name = render_swimmer_link(r["name"], id_cache, explicit_id=r.get("swimcloud_id"), bold=True)
         out.append(
             f"<tr class='{'highlight-row' if r['is_self'] else ''}'>"
             f"<td><strong>{r['display_rank']}</strong></td>"
-            f"<td><strong>{r['name']}</strong></td>"
+            f"<td>{linked_name}</td>"
             f"<td>{r['team']}</td>"
             f"<td class='mono'><strong>{r['time']}</strong></td>"
             f"<td class='mono'>{delta_badge}</td>"
@@ -1043,15 +1100,18 @@ def build_web_dashboard(
     history_runs: list[dict[str, Any]],
     nat_window: list[dict[str, Any]],
     lsc_window: list[dict[str, Any]],
-    radar_1718: list[dict[str, str]],
+    radar_older: list[dict[str, str]],
     recent_meets: list[str],
     news_items: list[dict[str, str]],
     pi_info: dict[str, Any],
     current_pi: float,
     data_source_label: str,
+    id_cache: dict[str, str],
 ) -> str:
     today = date.today()
     report_date = datetime.now(timezone.utc).strftime("%A, %b %d, %Y")
+    sid = str(swimmer["id"]).strip()
+    first_name = swimmer["name"].split()[0]
     gender = swimmer.get("gender", "M").upper()
     age_group = resolve_swimmer_age_group(swimmer, today)
     lsc = swimmer.get("lsc", "PC").upper()
@@ -1073,8 +1133,9 @@ def build_web_dashboard(
 
     primary_scy_ev = primary_hero["scy_ev"] if primary_hero else "100 Y Free"
     primary_scy_sec = primary_hero["scy_sec"] if (primary_hero and primary_hero["scy_sec"]) else None
+    primary_pb_str = current_pbs.get(primary_scy_ev, {}).get("time", "—")
 
-    # --- Trend Chart vs. Championship Countdowns ---
+    # --- Trend Chart (Shown Once >= 2 Distinct Historical Points Exist) ---
     distinct_points: list[dict[str, Any]] = []
     seen_dates: set[str] = set()
     for r in history_runs[-20:]:
@@ -1147,7 +1208,7 @@ def build_web_dashboard(
         </script>
         """
 
-    # --- Section 2: Top 3 Primary Races & Full Cut Progress (incl. Big Ten & 2.20x Pace Goal) ---
+    # --- Section 2: Top 3 Primary Races & Full Cut Progress ---
     role_tags = ["Primary Event", "Closest Olympic Trials Cut", "Biggest Power Index Upside"]
     hero_cards_html = []
     for idx, h in enumerate(hero_events):
@@ -1164,7 +1225,6 @@ def build_web_dashboard(
                         bars.append(render_progress_bar(cut_label, lcm_cuts[cut_label], h["lcm_sec"], c_sec + 3.5, c_sec))
 
         if h["scy_sec"] is not None:
-            # Add dynamic 2.20x Big Ten 200-to-100 pace target for 200 Y Breaststroke
             if scy_ev == "200 Y Breast":
                 s100_y = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", ""))
                 if s100_y:
@@ -1209,8 +1269,8 @@ def build_web_dashboard(
         lcm_pts = calc_event_points(primary_hero["lcm_ev"], primary_hero["lcm_sec"], gender)
         if scy_pts and lcm_pts and lcm_pts < scy_pts:
             coach_bullets.append(
-                f"<strong>1. Turns &amp; Pullouts Are &ldquo;Free&rdquo; Time:</strong> {swimmer['name'].split()[0]}'s Long Course {primary_hero['canonical']} "
-                f"(<strong>{primary_hero['lcm_time']}</strong>, {lcm_pts:.2f} recruiting pts) actually rates stronger than his Short Course {primary_hero['canonical']} "
+                f"<strong>1. Turns &amp; Pullouts Are &ldquo;Free&rdquo; Time:</strong> {first_name}'s Long Course {primary_hero['canonical']} "
+                f"(<strong>{primary_hero['lcm_time']}</strong>, {lcm_pts:.2f} recruiting pts) actually rates stronger than Short Course {primary_hero['canonical']} "
                 f"(<strong>{primary_hero['scy_time']}</strong>, {scy_pts:.2f} pts). Because Short Course has twice as many walls, tightening underwater pullouts and turns is the fastest way to drop."
             )
     s100_br = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", ""))
@@ -1221,14 +1281,14 @@ def build_web_dashboard(
         p_mins = int(proj_200 // 60)
         p_rem = proj_200 - p_mins * 60
         coach_bullets.append(
-            f"<strong>2. Carrying 100 Speed Into the 200:</strong> Right now {swimmer['name'].split()[0]}'s 200 Breast (<strong>{current_pbs['200 Y Breast']['time']}</strong>) "
-            f"runs at <strong>{ratio:.2f}x</strong> his 100 pace. Big Ten scoring breaststrokers typically hold 2.18x–2.21x—which means at his current 100 speed, "
+            f"<strong>2. Carrying 100 Speed Into the 200:</strong> Right now {first_name}'s 200 Breast (<strong>{current_pbs['200 Y Breast']['time']}</strong>) "
+            f"runs at <strong>{ratio:.2f}x</strong> 100 pace. Big Ten scoring breaststrokers typically hold 2.18x–2.21x—which means at current 100 speed, "
             f"improved back-half endurance projects to <strong>{p_mins}:{p_rem:05.2f}</strong> in the 200 Breast."
         )
     if "200 Y IM" in current_pbs:
         coach_bullets.append(
             f"<strong>3. Building a 3-Event College Lineup:</strong> Pairing the 100/200 Breast with a drop in the 200 IM (currently <strong>{current_pbs['200 Y IM']['time']}</strong>) "
-            f"creates a three-event Big Ten conference scorer alongside Medley Relay breaststroke legs."
+            f"creates a three-event conference scorer alongside Medley Relay breaststroke legs."
         )
 
     meet_rows = []
@@ -1247,30 +1307,86 @@ def build_web_dashboard(
         if coach_bullets else ""
     )
 
-    # --- Section 4: College Depth Chart ---
-    if college_commit and swimmer.get("id") == "2847057":
-        s100y = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", "")) or 55.92
-        s200y = current_pbs.get("200 Y Breast", {}).get("time", "2:05.48")
-        combined_psu = [
-            {"name": r["name"], "year": r["year"], "t100": r["t100"], "t200": r["t200"], "note": r["note"], "is_self": False}
-            for r in PSU_FALL_2028_ROSTER
-        ] + [{"name": f"{swimmer['name']} (Incoming Commit)", "year": "Freshman ('28–29)", "t100": f"{s100y:.2f}", "t200": s200y, "note": "Only 0.12s behind #3 spot", "is_self": True}]
-        combined_psu.sort(key=lambda x: time_to_seconds(x["t100"]) or 999)
-        rows = "".join(
-            f"<tr class='{'highlight-row' if r['is_self'] else ''}'><td>#{i}</td><td>{r['name']}</td><td>{r['year']}</td><td class='mono'>{r['t100']}</td><td class='mono'>{r['t200']}</td><td class='small'>{r['note']}</td></tr>"
-            for i, r in enumerate(combined_psu, 1)
-        )
-        pills = " &bull; ".join(f"<strong>{m['name']}</strong> ({m['specialty']})" for m in PSU_2028_INCOMING_CLASS if m["name"] != swimmer["name"])
+    # --- Section 4: Config-Driven College Depth Chart (Any Committed Swimmer) ---
+    college_depth_cfg = swimmer.get("college_depth") or {}
+    depth_tile_val = "QUALIFIED" if wj_qual_events else "In Pursuit"
+    depth_tile_hint = wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts"
+
+    if college_commit and college_depth_cfg.get("roster"):
+        ev_headers = college_depth_cfg.get("events", ["Primary 1", "Primary 2"])
+        ev1_label = ev_headers[0] if len(ev_headers) > 0 else "Event 1"
+        ev2_label = ev_headers[1] if len(ev_headers) > 1 else "Event 2"
+
+        self_t1 = current_pbs.get(f"{ev1_label.split()[0]} Y {ev1_label.split()[-1]}", {}).get("time", primary_pb_str)
+        self_t2 = current_pbs.get(f"{ev2_label.split()[0]} Y {ev2_label.split()[-1]}", {}).get("time", "—")
+        self_t1_sec = time_to_seconds(self_t1) or 999.0
+
+        combined_roster = [
+            {
+                "name": r["name"],
+                "swimcloud_id": r.get("swimcloud_id", ""),
+                "year": r.get("year", ""),
+                "t1": r.get("t1", "—"),
+                "t2": r.get("t2", "—"),
+                "note": r.get("note", "Returning Varsity"),
+                "is_self": False,
+            }
+            for r in college_depth_cfg["roster"]
+        ] + [
+            {
+                "name": f"{swimmer['name']} (Incoming Commit)",
+                "swimcloud_id": sid,
+                "year": f"Freshman ('{str(swimmer.get('grad_year', ''))[-2:]})",
+                "t1": self_t1,
+                "t2": self_t2,
+                "note": "Incoming Commit",
+                "is_self": True,
+            }
+        ]
+        combined_roster.sort(key=lambda x: time_to_seconds(x["t1"]) or 999.0)
+
+        self_pos = next((i for i, r in enumerate(combined_roster, 1) if r["is_self"]), None)
+        if self_pos is not None:
+            depth_tile_val = f"#{self_pos} in {ev1_label}"
+            if self_pos > 1:
+                ahead_sec = time_to_seconds(combined_roster[self_pos - 2]["t1"])
+                if ahead_sec is not None and self_t1_sec < 999.0:
+                    gap_ahead = round(self_t1_sec - ahead_sec, 2)
+                    combined_roster[self_pos - 1]["note"] = f"Only {gap_ahead:.2f}s behind #{self_pos - 1} spot"
+                    depth_tile_hint = f"Only {gap_ahead:.2f}s behind #{self_pos - 1}"
+            else:
+                depth_tile_hint = "Projected #1 on depth chart"
+
+        rows = []
+        for i, r in enumerate(combined_roster, 1):
+            linked = render_swimmer_link(r["name"], id_cache, explicit_id=r.get("swimcloud_id"), bold=True)
+            rows.append(
+                f"<tr class='{'highlight-row' if r['is_self'] else ''}'>"
+                f"<td>#{i}</td><td>{linked}</td><td>{r['year']}</td>"
+                f"<td class='mono'>{r['t1']}</td><td class='mono'>{r['t2']}</td><td class='small'>{r['note']}</td></tr>"
+            )
+
+        incoming_list = college_depth_cfg.get("incoming_class", [])
+        incoming_html = ""
+        if incoming_list:
+            pills = " &bull; ".join(
+                f"{render_swimmer_link(m['name'], id_cache, explicit_id=m.get('swimcloud_id'), bold=True)} ({m.get('specialty', '')})"
+                for m in incoming_list
+                if normalize_swimmer_key(m["name"]) != normalize_swimmer_key(swimmer["name"])
+            )
+            incoming_html = f"<div class='callout'><strong>Incoming '{str(swimmer.get('grad_year', ''))[-2:]} Classmates:</strong> {pills}</div>"
+
+        sub_note = college_depth_cfg.get("subtitle", "")
         section_4_html = f"""
-        <h2>4. {college_commit} Men's Swimming: Where {swimmer['name'].split()[0]} Fits in Fall {swimmer.get('grad_year', '')}</h2>
-        <div class="muted" style="margin-bottom:8px;">Projected Fall 2028 breaststroke depth chart (excluding Spring '27 graduates Toni Slavica and Alex Karahalis):</div>
+        <h2>4. {college_commit} Men's Swimming: Where {first_name} Fits in Fall {swimmer.get('grad_year', '')}</h2>
+        {f"<div class='muted' style='margin-bottom:8px;'>{sub_note}</div>" if sub_note else ""}
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rank</th><th>Swimmer</th><th>Class ('28–29)</th><th>100 Breast</th><th>200 Breast</th><th>Context</th></tr></thead>
-            <tbody>{rows}</tbody>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>Class</th><th>{ev1_label}</th><th>{ev2_label}</th><th>Context</th></tr></thead>
+            <tbody>{''.join(rows)}</tbody>
           </table>
         </div>
-        <div class="callout"><strong>Incoming Fall '28 Classmates:</strong> {pills}</div>
+        {incoming_html}
         """
     elif college_commit:
         section_4_html = f"""
@@ -1280,96 +1396,139 @@ def build_web_dashboard(
     else:
         section_4_html = ""
 
-    # --- Section 5: Tracked NorCal Peers, Class of 2028 Rivals, Live Field & 17-18 Breakout Radar ---
+    # --- Section 5: Config-Driven Tracked Peers, Class Rivals, Live Field & Breakout Radar ---
     custom_watchlists_html = ""
-    if swimmer.get("id") == "2847057":
-        s100y = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", "")) or 55.92
-        s200y = current_pbs.get("200 Y Breast", {}).get("time", "2:05.48")
+    tracked_peers_cfg = swimmer.get("tracked_peers") or []
+    class_rivals_cfg = swimmer.get("class_rivals") or []
 
-        # 5A. NorCal / PC Tracked Peers
-        norcal_combined = [dict(p, is_self=False) for p in DEFAULT_NORCAL_PEERS_2847057] + [
-            {"name": swimmer["name"], "club": "QuickSilver / Leland '28", "t100": f"{s100y:.2f}", "splits": "—", "is_self": True}
+    if tracked_peers_cfg and primary_scy_sec is not None:
+        peers_combined = [
+            {
+                "name": p["name"],
+                "swimcloud_id": p.get("swimcloud_id", ""),
+                "club": p.get("club", ""),
+                "time": p.get("time", "—"),
+                "splits": p.get("splits", "—"),
+                "is_self": False,
+            }
+            for p in tracked_peers_cfg
+        ] + [
+            {
+                "name": swimmer["name"],
+                "swimcloud_id": sid,
+                "club": f"{swimmer.get('club', '')} / {swimmer.get('high_school', '')} '{str(swimmer.get('grad_year', ''))[-2:]}",
+                "time": primary_pb_str,
+                "splits": "—",
+                "is_self": True,
+            }
         ]
-        norcal_combined.sort(key=lambda x: time_to_seconds(x["t100"]) or 999)
-        norcal_rows = []
-        for idx, p in enumerate(norcal_combined, 1):
-            p_sec = time_to_seconds(p["t100"]) or s100y
+        peers_combined.sort(key=lambda x: time_to_seconds(x["time"]) or 999.0)
+        peer_rows = []
+        for idx, p in enumerate(peers_combined, 1):
+            p_sec = time_to_seconds(p["time"]) or primary_scy_sec
             if p["is_self"]:
-                vs_lbl = "<span class='badge badge-blue'>James (Anchor)</span>"
-            elif p_sec < s100y:
-                vs_lbl = f"<span class='warn'>{s100y - p_sec:.2f}s faster than James</span>"
+                vs_lbl = f"<span class='badge badge-blue'>{first_name} (Anchor)</span>"
+            elif p_sec < primary_scy_sec:
+                vs_lbl = f"<span class='warn'>{primary_scy_sec - p_sec:.2f}s faster than {first_name}</span>"
             else:
-                vs_lbl = f"<span style='color:#15803d;font-weight:700;'>{p_sec - s100y:.2f}s behind James</span>"
-            norcal_rows.append(
-                f"<tr class='{'highlight-row' if p['is_self'] else ''}'><td>#{idx}</td><td><strong>{p['name']}</strong></td><td>{p['club']}</td>"
-                f"<td class='mono'><strong>{p['t100']}</strong></td><td class='mono small'>{p['splits']}</td><td>{vs_lbl}</td></tr>"
+                vs_lbl = f"<span style='color:#15803d;font-weight:700;'>{p_sec - primary_scy_sec:.2f}s behind {first_name}</span>"
+            linked = render_swimmer_link(p["name"], id_cache, explicit_id=p.get("swimcloud_id"), bold=True)
+            peer_rows.append(
+                f"<tr class='{'highlight-row' if p['is_self'] else ''}'><td>#{idx}</td><td>{linked}</td><td>{p['club']}</td>"
+                f"<td class='mono'><strong>{p['time']}</strong></td><td class='mono small'>{p['splits']}</td><td>{vs_lbl}</td></tr>"
             )
-
-        # 5B. National Class of 2028 Peers (Yellow = Big Ten Rival)
-        c28_combined = [dict(p, is_self=False) for p in DEFAULT_NATIONAL_CLASS2028_2847057] + [
-            {"name": swimmer["name"], "commit": "Penn State (Big Ten)", "big10": False, "t100": f"{s100y:.2f}", "t200": s200y, "is_self": True}
-        ]
-        c28_combined.sort(key=lambda x: time_to_seconds(x["t100"]) or 999)
-        c28_rows = []
-        for idx, p in enumerate(c28_combined, 1):
-            p_sec = time_to_seconds(p["t100"]) or s100y
-            if p["is_self"]:
-                row_cls = "highlight-row"
-                vs_lbl = "<span class='badge badge-blue'>James (Anchor)</span>"
-            else:
-                row_cls = "bigten-row" if p.get("big10") else ""
-                if p_sec < s100y:
-                    vs_lbl = f"<span class='warn'>{s100y - p_sec:.2f}s faster</span>"
-                else:
-                    vs_lbl = f"<span style='color:#15803d;font-weight:700;'>{p_sec - s100y:.2f}s behind James</span>"
-            c28_rows.append(
-                f"<tr class='{row_cls}'><td>#{idx}</td><td><strong>{p['name']}</strong></td><td>{p['commit']}</td>"
-                f"<td class='mono'><strong>{p['t100']}</strong></td><td class='mono'>{p['t200']}</td><td>{vs_lbl}</td></tr>"
-            )
-
-        custom_watchlists_html = f"""
-        <div class="small" style="font-weight:700;margin:8px 0 6px;">A. NorCal / Pacific Swimming Peers (100 Y Breast — Live Tracked)</div>
+        custom_watchlists_html += f"""
+        <div class="small" style="font-weight:700;margin:8px 0 6px;">A. {lsc} / Regional Tracked Peers ({primary_scy_ev} — Live Tracked)</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rank</th><th>Swimmer</th><th>Club</th><th>100 Breast</th><th>50 / 50 Splits</th><th>vs. James ({s100y:.2f})</th></tr></thead>
-            <tbody>{''.join(norcal_rows)}</tbody>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>Club</th><th>{primary_scy_ev}</th><th>Splits</th><th>vs. {first_name} ({primary_pb_str})</th></tr></thead>
+            <tbody>{''.join(peer_rows)}</tbody>
           </table>
         </div>
+        """
 
-        <div class="small" style="font-weight:700;margin:14px 0 6px;">B. National Class of 2028 Peers (Live Tracked &bull; <span style="background:#fef9c3;padding:1px 5px;border-radius:4px;">Yellow = Future Big Ten Rival</span>)</div>
+    if class_rivals_cfg and primary_scy_sec is not None:
+        ev_headers = college_depth_cfg.get("events", ["100 Breast", "200 Breast"])
+        ev1_lbl = ev_headers[0] if len(ev_headers) > 0 else primary_scy_ev
+        ev2_lbl = ev_headers[1] if len(ev_headers) > 1 else "Secondary"
+        self_t2 = current_pbs.get(f"{ev2_lbl.split()[0]} Y {ev2_lbl.split()[-1]}", {}).get("time", "—")
+
+        rivals_combined = [
+            {
+                "name": r["name"],
+                "swimcloud_id": r.get("swimcloud_id", ""),
+                "commit": r.get("commit", "Uncommitted"),
+                "highlight": bool(r.get("highlight")),
+                "t1": r.get("t1", "—"),
+                "t2": r.get("t2", "—"),
+                "is_self": False,
+            }
+            for r in class_rivals_cfg
+        ] + [
+            {
+                "name": swimmer["name"],
+                "swimcloud_id": sid,
+                "commit": f"{college_commit} (Big Ten)" if college_commit == "Penn State" else (college_commit or "Uncommitted"),
+                "highlight": False,
+                "t1": primary_pb_str,
+                "t2": self_t2,
+                "is_self": True,
+            }
+        ]
+        rivals_combined.sort(key=lambda x: time_to_seconds(x["t1"]) or 999.0)
+        rival_rows = []
+        for idx, p in enumerate(rivals_combined, 1):
+            p_sec = time_to_seconds(p["t1"]) or primary_scy_sec
+            if p["is_self"]:
+                row_cls = "highlight-row"
+                vs_lbl = f"<span class='badge badge-blue'>{first_name} (Anchor)</span>"
+            else:
+                row_cls = "bigten-row" if p.get("highlight") else ""
+                if p_sec < primary_scy_sec:
+                    vs_lbl = f"<span class='warn'>{primary_scy_sec - p_sec:.2f}s faster</span>"
+                else:
+                    vs_lbl = f"<span style='color:#15803d;font-weight:700;'>{p_sec - primary_scy_sec:.2f}s behind {first_name}</span>"
+            linked = render_swimmer_link(p["name"], id_cache, explicit_id=p.get("swimcloud_id"), bold=True)
+            rival_rows.append(
+                f"<tr class='{row_cls}'><td>#{idx}</td><td>{linked}</td><td>{p['commit']}</td>"
+                f"<td class='mono'><strong>{p['t1']}</strong></td><td class='mono'>{p['t2']}</td><td>{vs_lbl}</td></tr>"
+            )
+        custom_watchlists_html += f"""
+        <div class="small" style="font-weight:700;margin:14px 0 6px;">B. National Class of {swimmer.get('grad_year', '')} Peers (Live Tracked &bull; <span style="background:#fef9c3;padding:1px 5px;border-radius:4px;">Yellow = Conference Rival</span>)</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rank</th><th>Swimmer</th><th>College Commit</th><th>100 Breast</th><th>200 Breast</th><th>100 Br vs. James</th></tr></thead>
-            <tbody>{''.join(c28_rows)}</tbody>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>College Commit</th><th>{ev1_lbl}</th><th>{ev2_lbl}</th><th>{ev1_lbl} vs. {first_name}</th></tr></thead>
+            <tbody>{''.join(rival_rows)}</tbody>
           </table>
         </div>
         """
 
     nat_rows_html = render_competition_table_rows(
-        nat_window, "National competition window temporarily unavailable."
+        nat_window, "National competition window temporarily unavailable.", id_cache
     )
     lsc_rows_html = render_competition_table_rows(
-        lsc_window, f"No {lsc} LSC peers found for {primary_scy_ev}."
+        lsc_window, f"No {lsc} LSC peers found for {primary_scy_ev}.", id_cache
     )
 
     radar_rows_html = ""
-    if radar_1718:
+    if radar_older:
         r_trs = "".join(
-            f"<tr><td><strong>{r['name']}</strong></td><td class='mono'><strong>{r['time']}</strong></td><td>17–18 (#{r['rank']})</td><td>{r['team']}</td><td>National 17–18 Sub-56.00</td></tr>"
-            for r in radar_1718[:10]
+            f"<tr><td>{render_swimmer_link(r['name'], id_cache, explicit_id=r.get('swimcloud_id'), bold=True)}</td>"
+            f"<td class='mono'><strong>{r['time']}</strong></td><td>17–18 (#{r['rank']})</td><td>{r['team']}</td><td>National 17–18 Sub-56.00</td></tr>"
+            for r in radar_older[:10]
         )
         radar_rows_html = f"""
-        <div class="small" style="font-weight:700;margin:14px 0 6px;">E. Automatic Breakout Radar (Boys 17–18 Sub-56.00 National Field)</div>
+        <div class="small" style="font-weight:700;margin:14px 0 6px;">E. Automatic Breakout Radar (17–18 Sub-56.00 National Field)</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Swimmer</th><th>100 Breast</th><th>Bracket</th><th>Club</th><th>Trigger</th></tr></thead>
+            <thead><tr><th>Swimmer</th><th>{primary_scy_ev}</th><th>Bracket</th><th>Club</th><th>Trigger</th></tr></thead>
             <tbody>{r_trs}</tbody>
           </table>
         </div>
         """
 
     news_html = "".join(
-        f"<li><a href='{n['link']}' target='_blank' rel='noopener'>{n['title']}</a> <span class='muted'>({n['date']})</span><div class='muted'>{n['summary']}</div></li>"
+        f"<li><a href='{n['link']}' target='_blank' rel='noopener noreferrer'>{n['title']}</a> <span class='muted'>({n['date']})</span><div class='muted'>{n['summary']}</div></li>"
         for n in news_items
     ) or f"<li class='muted'>No new swimming headlines matched in the last {NEWS_MAX_AGE_DAYS} days.</li>"
 
@@ -1445,6 +1604,7 @@ def build_web_dashboard(
     .hero .kicker {{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#38bdf8; font-weight:700; }}
     .hero h1 {{ margin:4px 0; font-size:24px; }}
     .hero h1 a {{ color:#fff; text-decoration:none; }}
+    .hero h1 a:hover {{ text-decoration:underline; }}
     .hero .sub {{ font-size:13px; color:#cbd5e1; }}
     .grid-4 {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:10px; margin-bottom:16px; }}
     .stat {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }}
@@ -1475,6 +1635,8 @@ def build_web_dashboard(
     th {{ background:#f8fafc; font-size:12px; color:#334155; }}
     .highlight-row {{ background:#eff6ff; font-weight:700; }}
     .bigten-row {{ background:#fefce8; }}
+    a.swimmer-link {{ color:#0369a1; text-decoration:none; border-bottom:1px dotted #0369a1; }}
+    a.swimmer-link:hover {{ color:#0c4a6e; border-bottom-style:solid; }}
     .callout {{ background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px 14px; font-size:13px; margin-bottom:14px; }}
     .accordion {{ background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; overflow:hidden; }}
     .accordion summary {{ padding:11px 14px; font-weight:700; cursor:pointer; background:#f8fafc; }}
@@ -1489,10 +1651,10 @@ def build_web_dashboard(
   <div class="wrap">
     <div class="hero">
       <div class="kicker">Swim &amp; Recruiting Dashboard &bull; Feed: {data_source_label}</div>
-      <h1><a href="https://www.swimcloud.com/swimmer/{swimmer['id']}/" target="_blank" rel="noopener">{swimmer['name']}</a></h1>
+      <h1><a href="{SWIMCLOUD_BASE}/swimmer/{sid}/" target="_blank" rel="noopener noreferrer">{swimmer['name']}</a></h1>
       <div class="sub">
         {swimmer.get('club', '')} &bull; {swimmer.get('high_school', '')} '{str(swimmer.get('grad_year', ''))[-2:]}
-        {f" &bull; {college_commit} Men's Commit" if college_commit else ""} &bull; {report_date}
+        {f" &bull; {college_commit} Commit" if college_commit else ""} &bull; {report_date}
       </div>
     </div>
 
@@ -1506,12 +1668,12 @@ def build_web_dashboard(
         <div class="stat">
           <div class="lbl">Main Event ({primary_hero['canonical'] if primary_hero else 'Primary'})</div>
           <div class="val">{primary_hero['scy_time'] if primary_hero else '—'}</div>
-          <div class="hint">0.43s away from Winter Jr SCY</div>
+          <div class="hint">LCM: {primary_hero['lcm_time'] if primary_hero else '—'}</div>
         </div>
         <div class="stat">
           <div class="lbl">{f"{college_commit} '{str(swimmer.get('grad_year', ''))[-2:]} Depth" if college_commit else "Winter Juniors"}</div>
-          <div class="val" style="font-size:18px;color:#166534;">{"#4 in 100 Br" if swimmer.get('id') == '2847057' else ("QUALIFIED" if wj_qual_events else "In Pursuit")}</div>
-          <div class="hint">{"Only 0.12s behind #3" if swimmer.get('id') == '2847057' else (wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts")}</div>
+          <div class="val" style="font-size:18px;color:#166534;">{depth_tile_val}</div>
+          <div class="hint">{depth_tile_hint}</div>
         </div>
         <div class="stat">
           <div class="lbl">Olympic Trials Shot</div>
@@ -1529,14 +1691,14 @@ def build_web_dashboard(
 
     {trend_chart_html}
 
-    <h2>2. {swimmer['name'].split()[0]}'s 3 Core Races &amp; Goal Progress</h2>
+    <h2>2. {first_name}'s 3 Core Races &amp; Goal Progress</h2>
     {''.join(hero_cards_html)}
 
     <h2>3. Coach's Corner: Where the Next Time Drops Will Come From</h2>
     {coach_box_html}
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Target Meet / Deadline</th><th>Date &amp; Location</th><th>Countdown</th><th>Where {swimmer['name'].split()[0]} Stands</th></tr></thead>
+        <thead><tr><th>Target Meet / Deadline</th><th>Date &amp; Location</th><th>Countdown</th><th>Where {first_name} Stands</th></tr></thead>
         <tbody>{''.join(meet_rows)}</tbody>
       </table>
     </div>
@@ -1546,18 +1708,18 @@ def build_web_dashboard(
     <h2>5. Who to Watch: Local {lsc}, Class of {swimmer.get('grad_year', '')} &amp; National Rivals</h2>
     {custom_watchlists_html}
 
-    <div class="small" style="font-weight:700;margin:14px 0 6px;">C. Live USA {age_group} National Field Around {swimmer['name'].split()[0]} ({primary_scy_ev})</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">C. Live USA {age_group} National Field Around {first_name} ({primary_scy_ev})</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {swimmer['name'].split()[0]}</th></tr></thead>
+        <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {first_name}</th></tr></thead>
         <tbody>{nat_rows_html}</tbody>
       </table>
     </div>
 
-    <div class="small" style="font-weight:700;margin:14px 0 6px;">D. Live {lsc} LSC Peers Around {swimmer['name'].split()[0]} ({primary_scy_ev})</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">D. Live {lsc} LSC Peers Around {first_name} ({primary_scy_ev})</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>{lsc} Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {swimmer['name'].split()[0]}</th></tr></thead>
+        <thead><tr><th>{lsc} Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {first_name}</th></tr></thead>
         <tbody>{lsc_rows_html}</tbody>
       </table>
     </div>
@@ -1578,7 +1740,7 @@ def build_web_dashboard(
     {''.join(stroke_accordions)}
 
     <footer>
-      Private Family Dashboard &bull; Data from Swimcloud (ID {swimmer['id']}), SwimSwam, GoPSUsports, SwimStandards, ScoreMeUp &amp; USA Swimming (2026–2028 &amp; 2028 Olympic Trials).
+      Private Family Dashboard &bull; Data from Swimcloud (ID {sid}), SwimSwam, GoPSUsports, SwimStandards, ScoreMeUp &amp; USA Swimming (2026–2028 &amp; 2028 Olympic Trials).
     </footer>
   </div>
 </body>
@@ -1702,6 +1864,18 @@ def main() -> None:
     secrets_map = json.loads(os.environ.get("SWIMMER_SECRETS_JSON") or "{}")
     swimmers = [s for s in config.get("swimmers", []) if s.get("id") and s.get("id") != "0000000"]
 
+    id_cache = load_swimcloud_id_cache()
+    for s in swimmers:
+        register_swimcloud_id(id_cache, s.get("name", ""), s.get("id"))
+        for entry in (s.get("college_depth") or {}).get("roster", []):
+            register_swimcloud_id(id_cache, entry.get("name", ""), entry.get("swimcloud_id"))
+        for entry in (s.get("college_depth") or {}).get("incoming_class", []):
+            register_swimcloud_id(id_cache, entry.get("name", ""), entry.get("swimcloud_id"))
+        for entry in s.get("tracked_peers") or []:
+            register_swimcloud_id(id_cache, entry.get("name", ""), entry.get("swimcloud_id"))
+        for entry in s.get("class_rivals") or []:
+            register_swimcloud_id(id_cache, entry.get("name", ""), entry.get("swimcloud_id"))
+
     SITE_DIR.mkdir(parents=True, exist_ok=True)
     (SITE_DIR / "index.html").write_text(
         """<!DOCTYPE html>
@@ -1750,9 +1924,23 @@ def main() -> None:
             prev_nat_rank = last_run.get("nat_rank")
             prev_lsc_peers = last_run.get("lsc_peers", {})
 
-            sc_times, official_pi, source_label = try_scrape_swimcloud(page, sid)
+            sc_times, official_pi, source_label = try_scrape_swimcloud(page, sid, id_cache)
             ss_times, recent_meets = parse_swimstandards_profile(page, swimmer.get("swimstandards_slug", ""))
             current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), {**ss_times, **sc_times}, prev_pbs)
+
+            # Opportunistically resolve missing Swimcloud IDs for configured watchlists
+            watchlist_names = [
+                e.get("name", "")
+                for e in (
+                    (swimmer.get("college_depth") or {}).get("roster", [])
+                    + (swimmer.get("college_depth") or {}).get("incoming_class", [])
+                    + (swimmer.get("tracked_peers") or [])
+                    + (swimmer.get("class_rivals") or [])
+                )
+            ]
+            for w_name in watchlist_names:
+                if w_name and normalize_swimmer_key(w_name) not in id_cache:
+                    resolve_swimcloud_id_via_search(page, w_name, id_cache)
 
             pi_info = calculate_power_index(current_pbs, gender)
             current_pi = official_pi if official_pi is not None else pi_info["composite"]
@@ -1783,7 +1971,7 @@ def main() -> None:
                 leaderboard_cache[lsc_key] = lsc_rows
             lsc_board = leaderboard_cache[lsc_key]
 
-            radar_1718: list[dict[str, str]] = []
+            radar_older: list[dict[str, str]] = []
             if primary_scy_ev == "100 Y Breast" and gender == "M":
                 key_1718 = (f"{primary_scy_ev}|M|17-18", "usa")
                 if key_1718 not in leaderboard_cache:
@@ -1791,7 +1979,7 @@ def main() -> None:
                     if not r17:
                         r17 = scrape_scoremeup_fallback(page, primary_scy_ev, "M", "17-18")
                     leaderboard_cache[key_1718] = r17
-                radar_1718 = [
+                radar_older = [
                     r for r in leaderboard_cache[key_1718]
                     if (time_to_seconds(r.get("time", "")) or 99) < 56.00
                 ]
@@ -1801,6 +1989,7 @@ def main() -> None:
                 swimmer_name=swimmer["name"],
                 swimmer_club=swimmer.get("club", ""),
                 swimmer_pb_str=primary_pb_str,
+                swimmer_id=sid,
                 above=5,
                 below=5,
             )
@@ -1810,6 +1999,7 @@ def main() -> None:
                 swimmer_name=swimmer["name"],
                 swimmer_club=swimmer.get("club", ""),
                 swimmer_pb_str=primary_pb_str,
+                swimmer_id=sid,
                 above=4,
                 below=4,
             )
@@ -1860,12 +2050,13 @@ def main() -> None:
                 history_runs=history["runs"],
                 nat_window=nat_window,
                 lsc_window=lsc_window,
-                radar_1718=radar_1718,
+                radar_older=radar_older,
                 recent_meets=recent_meets,
                 news_items=deduped_news[:5],
                 pi_info=pi_info,
                 current_pi=current_pi,
                 data_source_label=source_label,
+                id_cache=id_cache,
             )
 
             out_filename = f"{sid}-{token}.html"
@@ -1897,6 +2088,7 @@ def main() -> None:
 
             page.wait_for_timeout(2000)
 
+        save_swimcloud_id_cache(id_cache)
         browser.close()
 
 
