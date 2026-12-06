@@ -53,6 +53,18 @@
             "name": "James Brandall",
             "swimcloud_id": "2847057",
             "specialty": "100/200 Breast, 200 IM"
+          },
+          {
+            "name": "Cesare Gagiola",
+            "specialty": "100/200 Back"
+          },
+          {
+            "name": "Adam Giersch",
+            "specialty": "200/500/1650 Free, 100/200 Fly"
+          },
+          {
+            "name": "Levente Varga",
+            "specialty": "200/400 IM, Distance Free"
           }
         ]
       },
