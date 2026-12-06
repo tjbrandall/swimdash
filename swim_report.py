@@ -172,7 +172,7 @@ DEFAULT_NATIONAL_STANDARDS: dict[str, dict[str, dict[str, str]]] = {
         "100 Y Fly": {"Sectionals (SCY)": "57.19", "Futures (SCY)": "55.59", "Winter Juniors (SCY)": "53.79"},
         "200 Y Fly": {"Sectionals (SCY)": "2:06.89", "Futures (SCY)": "2:03.19", "Winter Juniors (SCY)": "1:59.19"},
         "200 Y IM": {"Sectionals (SCY)": "2:07.49", "Futures (SCY)": "2:03.89", "Winter Juniors (SCY)": "1:59.79"},
-        "400 Y IM": {"Sectionals (SCY)": "4:31.99", "Futures (SCY)": "4:24.19", "Winter Juniors (SCY)": "4:15.49"},
+        "400 Y IM": {"AAAA": "4:22.49", "AAA": "4:34.99", "AA": "4:47.49", "A": "4:59.99"},
         "100 L Breast": {"Futures (LCM)": "1:13.89", "Winter Juniors (LCM)": "1:11.49", "2028 U.S. Olympic Trials": "1:08.49"},
         "100 L Free": {"Futures (LCM)": "58.19", "Winter Juniors (LCM)": "56.49", "2028 U.S. Olympic Trials": "54.79"},
     },
@@ -276,8 +276,20 @@ def calculate_power_index(pbs: dict[str, dict[str, str]], gender: str) -> dict[s
 
 
 def select_hero_events(pbs: dict[str, dict[str, str]], gender: str) -> list[dict[str, Any]]:
+    """
+    Rank distinct canonical events by performance while prioritizing standard
+    championship/recruiting distances (100, 200, 400, 500, 1000, 1650) over 50s.
+    """
     pi_info = calculate_power_index(pbs, gender)
-    top_canons = [item["canonical"] for item in pi_info["ranked_distinct"][:3]]
+    ranked = pi_info["ranked_distinct"]
+
+    def _hero_sort_key(item: dict[str, Any]) -> tuple[int, float]:
+        dist_str = item["canonical"].split(" ", 1)[0]
+        is_non_50 = 0 if dist_str != "50" else 1
+        return (is_non_50, item["points"])
+
+    prioritized = sorted(ranked, key=_hero_sort_key)
+    top_canons = [item["canonical"] for item in prioritized[:3]]
     if not top_canons:
         top_canons = [get_canonical_event(ev) for ev in list(pbs.keys())[:3]]
 
@@ -307,11 +319,6 @@ def compute_achieved_cuts(
     gender: str,
     age_group: str,
 ) -> set[str]:
-    """
-    Return a canonical set of all achieved motivational and championship cuts
-    (e.g. '100 Y Breast|AAAA', '100 Y Breast|Winter Juniors (SCY)') so newly
-    crossed cuts are detected reliably without duplicate alerts.
-    """
     achieved: set[str] = set()
     mot_table = MOTIVATIONAL_CUTS.get((gender.upper(), age_group), {})
     nat_table = DEFAULT_NATIONAL_STANDARDS.get(gender.upper(), DEFAULT_NATIONAL_STANDARDS["M"])
@@ -350,19 +357,10 @@ def detect_swimmer_changes(
     previous_lsc_peers: dict[str, str],
     primary_event_label: str,
 ) -> dict[str, list[str]]:
-    """
-    Evaluate all 5 change triggers against the swimmer's previous state:
-      - 'pb'    : Any event time improvement
-      - 'cut'   : Newly crossed motivational (A..AAAA) or national championship cut
-      - 'pi'    : Swimcloud Power Index improvement >= pi_threshold
-      - 'rank'  : Entry into National Top 50 or meaningful rank climb (>= 3 spots)
-      - 'rival' : Local LSC peer drops time in swimmer's primary event
-    """
     enabled = {t.strip().lower() for t in swimmer.get("notify_triggers", DEFAULT_TRIGGERS)}
     pi_threshold = float(swimmer.get("pi_threshold", 0.25))
     changes: dict[str, list[str]] = {"pb": [], "cut": [], "pi": [], "rank": [], "rival": []}
 
-    # 1. Personal Best Drops
     if "pb" in enabled and previous_pbs:
         for ev, info in current_pbs.items():
             curr_s = time_to_seconds(info.get("time", ""))
@@ -372,14 +370,12 @@ def detect_swimmer_changes(
                     f"{ev}: {previous_pbs[ev]['time']} → {info['time']} (-{prev_s - curr_s:.2f}s)"
                 )
 
-    # 2. Newly Achieved Motivational or Championship Cuts
     if "cut" in enabled and previous_pbs:
         for cut_token in sorted(current_cuts - previous_cuts):
             ev, label = cut_token.split("|", 1)
             pb_t = current_pbs.get(ev, {}).get("time", "")
             changes["cut"].append(f"{ev} ({pb_t}) — Unlocked {label} standard")
 
-    # 3. Power Index Milestone Drop (lower = faster)
     if "pi" in enabled and previous_pi is not None:
         pi_drop = previous_pi - current_pi
         if pi_drop >= pi_threshold:
@@ -387,7 +383,6 @@ def detect_swimmer_changes(
                 f"Recruiting Power Index improved by {pi_drop:.2f} pts ({previous_pi:.2f} → {current_pi:.2f})"
             )
 
-    # 4. National Top-50 Ranking Entry or Climb
     if "rank" in enabled and current_nat_rank is not None:
         if previous_nat_rank is None:
             changes["rank"].append(
@@ -398,7 +393,6 @@ def detect_swimmer_changes(
                 f"Climbed {previous_nat_rank - current_nat_rank} spots in USA National Rankings ({primary_event_label}: #{previous_nat_rank} → #{current_nat_rank})"
             )
 
-    # 5. Local LSC Peer Drop in Primary Event
     if "rival" in enabled and previous_lsc_peers:
         lsc = swimmer.get("lsc", "LSC").upper()
         for peer_name, new_t in current_lsc_peers.items():
@@ -502,15 +496,17 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
             if len(cells) >= 2:
                 ev_raw, t_raw = cells[0], cells[1]
                 if re.match(r"^\d+\s+[YLS]\s+(Free|Back|Breast|Fly|IM)$", ev_raw, re.I) and time_to_seconds(t_raw) is not None:
+                    meet_name = cells[2] if len(cells) > 2 else ""
+                    meet_date = cells[3] if len(cells) > 3 else ""
                     scraped_times[ev_raw] = {
                         "time": t_raw,
                         "course": "LCM" if " L " in f" {ev_raw.upper()} " else "SCY",
                         "stroke": detect_stroke(ev_raw),
-                        "meet": cells[2] if len(cells) > 2 else "",
-                        "date": cells[3] if len(cells) > 3 else "",
+                        "meet": meet_name,
+                        "date": meet_date,
                     }
-                    if len(cells) > 2 and cells[2]:
-                        recent_meets.append(f"{cells[2]} ({cells[3] if len(cells) > 3 else 'Recent'})")
+                    if meet_name:
+                        recent_meets.append(f"{meet_name} ({meet_date or 'Recent'})")
     except Exception as exc:
         print(f"[WARN] SwimStandards scrape skipped for {slug}: {exc}")
     return scraped_times, list(dict.fromkeys(recent_meets))[:4]
@@ -664,6 +660,31 @@ def save_swimmer_history(swimmer_id: str, history: dict[str, Any]) -> None:
     path.write_text(json.dumps(history, indent=2), encoding="utf-8")
 
 
+def record_history_run(
+    history: dict[str, Any],
+    run_entry: dict[str, Any],
+    has_meaningful_change: bool,
+) -> None:
+    """
+    Append a run only when it's the first run or when PBs / Power Index / cuts
+    changed—and replace any earlier run on the same calendar day so weekend
+    reruns never produce duplicate flat lines on the chart.
+    """
+    runs = history.setdefault("runs", [])
+    today_str = date.today().isoformat()
+
+    if not runs:
+        runs.append(run_entry)
+        return
+
+    last_run = runs[-1]
+    last_day = (last_run.get("timestamp") or "")[:10]
+    if last_day == today_str:
+        runs[-1] = run_entry
+    elif has_meaningful_change:
+        runs.append(run_entry)
+
+
 def merge_pbs(seed_map: dict[str, str], scraped: dict[str, dict[str, str]], prev_pbs: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
     merged: dict[str, dict[str, str]] = {}
     for ev, t_str in seed_map.items():
@@ -757,15 +778,96 @@ def build_web_dashboard(
             if pb_s is not None and c_s is not None and pb_s <= c_s:
                 wj_qual_events.append(f"{ev} ({info['time']})")
 
-    chart_labels = [r.get("timestamp", "")[:10] for r in history_runs[-16:]] + [today.isoformat()]
-    chart_pi = [r.get("power_index", current_pi) for r in history_runs[-16:]] + [current_pi]
+    # Build distinct historical points; only render Chart.js when >= 2 distinct dates exist
     primary_scy_ev = primary_hero["scy_ev"] if primary_hero else "100 Y Free"
     primary_scy_sec = primary_hero["scy_sec"] if (primary_hero and primary_hero["scy_sec"]) else None
-    chart_ev_times = []
-    for r in history_runs[-16:]:
-        t_val = time_to_seconds(r.get("pbs", {}).get(primary_scy_ev, {}).get("time", ""))
-        chart_ev_times.append(t_val if t_val is not None else primary_scy_sec)
-    chart_ev_times.append(primary_scy_sec)
+
+    distinct_points: list[dict[str, Any]] = []
+    seen_dates: set[str] = set()
+    for r in history_runs[-20:]:
+        day = (r.get("timestamp") or "")[:10]
+        if not day or day in seen_dates:
+            continue
+        seen_dates.add(day)
+        ev_sec = time_to_seconds(r.get("pbs", {}).get(primary_scy_ev, {}).get("time", ""))
+        distinct_points.append({
+            "date": day,
+            "pi": r.get("power_index", current_pi),
+            "sec": ev_sec if ev_sec is not None else primary_scy_sec,
+        })
+
+    today_iso = today.isoformat()
+    if not distinct_points or distinct_points[-1]["date"] != today_iso:
+        distinct_points.append({"date": today_iso, "pi": current_pi, "sec": primary_scy_sec})
+    else:
+        distinct_points[-1] = {"date": today_iso, "pi": current_pi, "sec": primary_scy_sec}
+
+    has_real_trend = len(distinct_points) >= 2 and (
+        len({round(pt["pi"], 2) for pt in distinct_points}) > 1
+        or len({round(pt["sec"], 2) for pt in distinct_points if pt["sec"] is not None}) > 1
+    )
+
+    if has_real_trend:
+        chart_labels = [pt["date"] for pt in distinct_points]
+        chart_pi = [pt["pi"] for pt in distinct_points]
+        chart_ev_times = [pt["sec"] for pt in distinct_points]
+        section_1_html = f"""
+        <h2>1. Season Progression Trend</h2>
+        <div class="chart-box">
+          <canvas id="trendChart" height="110"></canvas>
+        </div>
+        <script>
+          const ctx = document.getElementById('trendChart');
+          new Chart(ctx, {{
+            type: 'line',
+            data: {{
+              labels: {json.dumps(chart_labels)},
+              datasets: [
+                {{
+                  label: 'Recruiting Power Index (Lower = Faster)',
+                  data: {json.dumps(chart_pi)},
+                  borderColor: '#4338ca',
+                  backgroundColor: 'rgba(67,56,202,0.1)',
+                  yAxisID: 'y',
+                  tension: 0.25
+                }},
+                {{
+                  label: '{primary_scy_ev} (Seconds)',
+                  data: {json.dumps(chart_ev_times)},
+                  borderColor: '#0284c7',
+                  backgroundColor: 'rgba(2,132,199,0.1)',
+                  yAxisID: 'y1',
+                  tension: 0.25
+                }}
+              ]
+            }},
+            options: {{
+              responsive: true,
+              interaction: {{ mode: 'index', intersect: false }},
+              scales: {{
+                y: {{ type: 'linear', position: 'left', title: {{ display: true, text: 'Power Index' }} }},
+                y1: {{ type: 'linear', position: 'right', grid: {{ drawOnChartArea: false }}, title: {{ display: true, text: 'Seconds' }} }}
+              }}
+            }}
+          }});
+        </script>
+        """
+    else:
+        # Compact meet-countdown & baseline summary instead of a flat line chart
+        upcoming_pills = []
+        for m in CHAMPIONSHIP_MEET_DEFINITIONS:
+            if m["end_date"] >= today:
+                d_left = (m["date"] - today).days
+                lbl = "THIS WEEK" if d_left <= 0 else (f"in {d_left} days" if d_left < 14 else f"in {d_left // 7} wks")
+                upcoming_pills.append(f"<div class='stat'><div class='lbl'>{m['name']}</div><div class='val' style='font-size:16px;color:#0369a1;'>{lbl}</div><div class='hint'>{m['date'].strftime('%b %d, %Y')} &bull; {m['location']}</div></div>")
+                if len(upcoming_pills) >= 3:
+                    break
+        section_1_html = f"""
+        <h2>1. Upcoming Championship Countdowns</h2>
+        <div class="grid-4" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:18px;">
+          {''.join(upcoming_pills)}
+        </div>
+        """
 
     hero_cards_html = []
     for h in hero_events:
@@ -1004,10 +1106,7 @@ def build_web_dashboard(
       </div>
     </div>
 
-    <h2>1. Season Progression Trend</h2>
-    <div class="chart-box">
-      <canvas id="trendChart" height="110"></canvas>
-    </div>
+    {section_1_html}
 
     <h2>2. Top 3 Primary Races &amp; Cut Progress</h2>
     {''.join(hero_cards_html)}
@@ -1041,42 +1140,6 @@ def build_web_dashboard(
       Private Family Dashboard &bull; Updated automatically via Swimcloud, SwimStandards, ScoreMeUp &amp; SwimSwam.
     </footer>
   </div>
-
-  <script>
-    const ctx = document.getElementById('trendChart');
-    new Chart(ctx, {{
-      type: 'line',
-      data: {{
-        labels: {json.dumps(chart_labels)},
-        datasets: [
-          {{
-            label: 'Recruiting Power Index (Lower = Faster)',
-            data: {json.dumps(chart_pi)},
-            borderColor: '#4338ca',
-            backgroundColor: 'rgba(67,56,202,0.1)',
-            yAxisID: 'y',
-            tension: 0.25
-          }},
-          {{
-            label: '{primary_scy_ev} (Seconds)',
-            data: {json.dumps(chart_ev_times)},
-            borderColor: '#0284c7',
-            backgroundColor: 'rgba(2,132,199,0.1)',
-            yAxisID: 'y1',
-            tension: 0.25
-          }}
-        ]
-      }},
-      options: {{
-        responsive: true,
-        interaction: {{ mode: 'index', intersect: false }},
-        scales: {{
-          y: {{ type: 'linear', position: 'left', title: {{ display: true, text: 'Power Index' }} }},
-          y1: {{ type: 'linear', position: 'right', grid: {{ drawOnChartArea: false }}, title: {{ display: true, text: 'Seconds' }} }}
-        }}
-      }}
-    }});
-  </script>
 </body>
 </html>
 """
@@ -1277,7 +1340,6 @@ def main() -> None:
                 primary_event_label=primary_scy_ev,
             )
 
-            # Gather recency-filtered news tailored to this swimmer
             rss_recruiting = fetch_rss_items(SWIMSWAM_RECRUITING_RSS, gender=gender, max_items=40)
             keywords = [swimmer["name"].lower(), str(swimmer.get("grad_year", "")), lsc.lower(), swimmer.get("club", "").lower()]
             if swimmer.get("college_commit"):
@@ -1315,15 +1377,24 @@ def main() -> None:
             out_filename = f"{sid}-{token}.html"
             (SITE_DIR / out_filename).write_text(html, encoding="utf-8")
 
-            history["runs"].append(
-                {
+            has_meaningful_change = bool(
+                detected_changes.get("pb")
+                or detected_changes.get("cut")
+                or detected_changes.get("pi")
+                or prev_pi is None
+                or abs(current_pi - prev_pi) >= 0.01
+            )
+            record_history_run(
+                history=history,
+                run_entry={
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                     "power_index": current_pi,
                     "nat_rank": current_nat_rank,
                     "achieved_cuts": sorted(current_cuts),
                     "lsc_peers": current_lsc_peers_map,
                     "pbs": current_pbs,
-                }
+                },
+                has_meaningful_change=has_meaningful_change,
             )
             save_swimmer_history(sid, history)
 
