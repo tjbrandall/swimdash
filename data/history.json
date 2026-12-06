@@ -496,6 +496,157 @@
         }
       },
       "rivals": {}
+    },
+    {
+      "timestamp": "2026-12-06T01:46:10.069826+00:00",
+      "power_index": 20.97,
+      "pbs": {
+        "50 Y Breast": {
+          "time": "25.73",
+          "course": "SCY",
+          "stroke": "Breaststroke",
+          "canonical": "50 Breast"
+        },
+        "100 Y Breast": {
+          "time": "55.92",
+          "course": "SCY",
+          "stroke": "Breaststroke",
+          "canonical": "100 Breast"
+        },
+        "200 Y Breast": {
+          "time": "2:05.48",
+          "course": "SCY",
+          "stroke": "Breaststroke",
+          "canonical": "200 Breast"
+        },
+        "50 L Breast": {
+          "time": "29.20",
+          "course": "LCM",
+          "stroke": "Breaststroke",
+          "canonical": "50 Breast"
+        },
+        "100 L Breast": {
+          "time": "1:04.48",
+          "course": "LCM",
+          "stroke": "Breaststroke",
+          "canonical": "100 Breast"
+        },
+        "200 L Breast": {
+          "time": "2:26.39",
+          "course": "LCM",
+          "stroke": "Breaststroke",
+          "canonical": "200 Breast"
+        },
+        "50 Y Free": {
+          "time": "22.47",
+          "course": "SCY",
+          "stroke": "Freestyle",
+          "canonical": "50 Free"
+        },
+        "100 Y Free": {
+          "time": "48.79",
+          "course": "SCY",
+          "stroke": "Freestyle",
+          "canonical": "100 Free"
+        },
+        "200 Y Free": {
+          "time": "1:51.50",
+          "course": "SCY",
+          "stroke": "Freestyle",
+          "canonical": "200 Free"
+        },
+        "500 Y Free": {
+          "time": "5:29.64",
+          "course": "SCY",
+          "stroke": "Freestyle",
+          "canonical": "500 Free"
+        },
+        "50 L Free": {
+          "time": "25.55",
+          "course": "LCM",
+          "stroke": "Freestyle",
+          "canonical": "50 Free"
+        },
+        "100 L Free": {
+          "time": "55.80",
+          "course": "LCM",
+          "stroke": "Freestyle",
+          "canonical": "100 Free"
+        },
+        "100 Y IM": {
+          "time": "1:01.96",
+          "course": "SCY",
+          "stroke": "IM",
+          "canonical": "100 IM"
+        },
+        "200 Y IM": {
+          "time": "1:58.40",
+          "course": "SCY",
+          "stroke": "IM",
+          "canonical": "200 IM"
+        },
+        "400 Y IM": {
+          "time": "4:33.52",
+          "course": "SCY",
+          "stroke": "IM",
+          "canonical": "400 IM"
+        },
+        "200 L IM": {
+          "time": "2:17.20",
+          "course": "LCM",
+          "stroke": "IM",
+          "canonical": "200 IM"
+        },
+        "50 L Fly": {
+          "time": "26.92",
+          "course": "LCM",
+          "stroke": "Butterfly",
+          "canonical": "50 Fly"
+        },
+        "100 Y Fly": {
+          "time": "54.04",
+          "course": "SCY",
+          "stroke": "Butterfly",
+          "canonical": "100 Fly"
+        },
+        "200 Y Fly": {
+          "time": "2:13.48",
+          "course": "SCY",
+          "stroke": "Butterfly",
+          "canonical": "200 Fly"
+        },
+        "50 Y Back": {
+          "time": "30.63",
+          "course": "SCY",
+          "stroke": "Backstroke",
+          "canonical": "50 Back"
+        },
+        "50 L Back": {
+          "time": "34.56",
+          "course": "LCM",
+          "stroke": "Backstroke",
+          "canonical": "50 Back"
+        },
+        "100 Y Back": {
+          "time": "59.80",
+          "course": "SCY",
+          "stroke": "Backstroke",
+          "canonical": "100 Back"
+        },
+        "100 L Back": {
+          "time": "1:11.86",
+          "course": "LCM",
+          "stroke": "Backstroke",
+          "canonical": "100 Back"
+        },
+        "200 Y Back": {
+          "time": "2:25.22",
+          "course": "SCY",
+          "stroke": "Backstroke",
+          "canonical": "200 Back"
+        }
+      },
+      "rivals": {}
     }
   ]
 }
