@@ -178,7 +178,7 @@
       }
     },
     {
-      "timestamp": "2026-12-06T19:28:47.294610+00:00",
+      "timestamp": "2026-12-06T19:42:54.502754+00:00",
       "power_index": 20.97,
       "nat_rank": null,
       "achieved_cuts": [
@@ -230,7 +230,13 @@
         "50 Y Free|A",
         "50 Y Free|AA"
       ],
-      "lsc_peers": {},
+      "lsc_peers": {
+        "Ryan Wong": "57.28",
+        "Jesse Yuan": "57.34",
+        "Nathan Bareilles": "57.38",
+        "Preet Agrawal": "57.40",
+        "James Hossler": "57.59"
+      },
       "pbs": {
         "50 Y Breast": {
           "time": "25.73",
