@@ -220,7 +220,7 @@ CHAMPIONSHIP_MEET_DEFINITIONS: list[dict[str, Any]] = [
 
 
 # ---------------------------------------------------------------------------
-# Dynamic Swimcloud ID Cache & Hyperlink Builder
+# Dynamic Swimcloud ID Cache & Table-Time Lookup
 # ---------------------------------------------------------------------------
 def normalize_swimmer_key(name: str) -> str:
     cleaned = re.sub(r"\(.*?\)", "", name or "")
@@ -252,34 +252,107 @@ def register_swimcloud_id(id_cache: dict[str, str], name: str, sc_id: str | int 
         id_cache[key] = sid
 
 
-def harvest_swimcloud_links_from_soup(soup: BeautifulSoup, id_cache: dict[str, str]) -> None:
+def harvest_swimcloud_links_from_soup(soup: BeautifulSoup, id_cache: dict[str, str]) -> list[tuple[str, str, str]]:
+    found: list[tuple[str, str, str]] = []
     for a in soup.select("a[href*='/swimmer/']"):
         href = a.get("href", "")
         m = re.search(r"/swimmer/(\d+)/?", href)
-        if m:
-            txt = a.get_text(" ", strip=True)
-            if len(txt) >= 3 and not txt.isdigit():
-                register_swimcloud_id(id_cache, txt, m.group(1))
+        if not m:
+            continue
+        sid = m.group(1)
+        txt = " ".join(a.get_text(" ", strip=True).split())
+        if len(txt) < 3 or txt.isdigit():
+            continue
+        parent_txt = " ".join((a.parent.get_text(" ", strip=True) if a.parent else "").split())
+        register_swimcloud_id(id_cache, txt, sid)
+        found.append((normalize_swimmer_key(txt), sid, parent_txt.lower()))
+    return found
 
 
-def resolve_swimcloud_id_via_search(page: Any, name: str, id_cache: dict[str, str]) -> str | None:
-    key = normalize_swimmer_key(name)
+def lookup_swimcloud_id_for_swimmer(
+    page: Any,
+    name: str,
+    club_hint: str,
+    id_cache: dict[str, str],
+) -> str | None:
+    clean_name = " ".join(re.sub(r"\(.*?\)", "", name or "").split()).strip()
+    key = normalize_swimmer_key(clean_name)
     if not key:
         return None
     if key in id_cache:
         return id_cache[key]
-    try:
-        q = urllib.parse.quote(name.strip())
-        resp = page.goto(f"{SWIMCLOUD_BASE}/search/?q={q}", wait_until="domcontentloaded", timeout=12000)
-        page.wait_for_timeout(1200)
-        html = page.content()
-        if (resp and resp.status in {403, 503}) or is_cloudflare_blocked(html):
-            return None
-        soup = BeautifulSoup(html, "lxml")
-        harvest_swimcloud_links_from_soup(soup, id_cache)
-        return id_cache.get(key)
-    except Exception:
-        return None
+
+    queries: list[str] = []
+    clean_club = " ".join(re.sub(r"\(.*?\)", "", club_hint or "").split()).strip()
+    if clean_club and clean_club.lower() not in {"usa swimming", "—"}:
+        queries.append(f"{clean_name} {clean_club}")
+    queries.append(clean_name)
+
+    name_tokens = [t for t in key.split() if len(t) > 1]
+    club_tokens = [t for t in re.sub(r"[^a-z0-9\s]", "", clean_club.lower()).split() if len(t) > 2]
+
+    for q_str in queries:
+        try:
+            q_enc = urllib.parse.quote(q_str)
+            resp = page.goto(f"{SWIMCLOUD_BASE}/search/?q={q_enc}", wait_until="domcontentloaded", timeout=12000)
+            page.wait_for_timeout(1200)
+            html = page.content()
+            if (resp and resp.status in {403, 503}) or is_cloudflare_blocked(html):
+                return None
+
+            soup = BeautifulSoup(html, "lxml")
+            candidates = harvest_swimcloud_links_from_soup(soup, id_cache)
+
+            best_sid: str | None = None
+            best_score = -1
+            for cand_key, cand_sid, ctx_text in candidates:
+                if not all(tok in cand_key for tok in name_tokens):
+                    continue
+                score = 10 if cand_key == key else 5
+                if club_tokens:
+                    score += sum(3 for ctok in club_tokens if ctok in ctx_text)
+                if score > best_score:
+                    best_score = score
+                    best_sid = cand_sid
+
+            if best_sid:
+                id_cache[key] = best_sid
+                return best_sid
+        except Exception:
+            continue
+
+    return id_cache.get(key)
+
+
+def resolve_table_swimmer_ids(
+    page: Any,
+    candidates: list[dict[str, str]],
+    id_cache: dict[str, str],
+    max_lookups: int = 25,
+) -> None:
+    """Resolve Swimcloud IDs specifically for swimmers appearing in rendered tables."""
+    lookups_done = 0
+    seen_keys: set[str] = set()
+
+    for c in candidates:
+        raw_name = c.get("name", "")
+        explicit_id = str(c.get("swimcloud_id") or "").strip()
+        if explicit_id.isdigit() and explicit_id != "0000000":
+            register_swimcloud_id(id_cache, raw_name, explicit_id)
+            continue
+
+        key = normalize_swimmer_key(raw_name)
+        if not key or key in seen_keys or key in id_cache:
+            continue
+        seen_keys.add(key)
+
+        if lookups_done >= max_lookups:
+            break
+
+        found = lookup_swimcloud_id_for_swimmer(page, raw_name, c.get("club", ""), id_cache)
+        lookups_done += 1
+        if found:
+            print(f"[ID] Matched Swimcloud ID {found} for '{raw_name}'")
 
 
 def render_swimmer_link(
@@ -1307,7 +1380,7 @@ def build_web_dashboard(
         if coach_bullets else ""
     )
 
-    # --- Section 4: Config-Driven College Depth Chart (Any Committed Swimmer) ---
+    # --- Section 4: Config-Driven College Depth Chart ---
     college_depth_cfg = swimmer.get("college_depth") or {}
     depth_tile_val = "QUALIFIED" if wj_qual_events else "In Pursuit"
     depth_tile_hint = wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts"
@@ -1867,14 +1940,6 @@ def main() -> None:
     id_cache = load_swimcloud_id_cache()
     for s in swimmers:
         register_swimcloud_id(id_cache, s.get("name", ""), s.get("id"))
-        for entry in (s.get("college_depth") or {}).get("roster", []):
-            register_swimcloud_id(id_cache, entry.get("name", ""), entry.get("swimcloud_id"))
-        for entry in (s.get("college_depth") or {}).get("incoming_class", []):
-            register_swimcloud_id(id_cache, entry.get("name", ""), entry.get("swimcloud_id"))
-        for entry in s.get("tracked_peers") or []:
-            register_swimcloud_id(id_cache, entry.get("name", ""), entry.get("swimcloud_id"))
-        for entry in s.get("class_rivals") or []:
-            register_swimcloud_id(id_cache, entry.get("name", ""), entry.get("swimcloud_id"))
 
     SITE_DIR.mkdir(parents=True, exist_ok=True)
     (SITE_DIR / "index.html").write_text(
@@ -1927,20 +1992,6 @@ def main() -> None:
             sc_times, official_pi, source_label = try_scrape_swimcloud(page, sid, id_cache)
             ss_times, recent_meets = parse_swimstandards_profile(page, swimmer.get("swimstandards_slug", ""))
             current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), {**ss_times, **sc_times}, prev_pbs)
-
-            # Opportunistically resolve missing Swimcloud IDs for configured watchlists
-            watchlist_names = [
-                e.get("name", "")
-                for e in (
-                    (swimmer.get("college_depth") or {}).get("roster", [])
-                    + (swimmer.get("college_depth") or {}).get("incoming_class", [])
-                    + (swimmer.get("tracked_peers") or [])
-                    + (swimmer.get("class_rivals") or [])
-                )
-            ]
-            for w_name in watchlist_names:
-                if w_name and normalize_swimmer_key(w_name) not in id_cache:
-                    resolve_swimcloud_id_via_search(page, w_name, id_cache)
 
             pi_info = calculate_power_index(current_pbs, gender)
             current_pi = official_pi if official_pi is not None else pi_info["composite"]
@@ -2006,6 +2057,26 @@ def main() -> None:
             current_lsc_peers_map = {
                 r["name"]: r["time"] for r in lsc_board if swimmer["name"].lower() not in r["name"].lower()
             }
+
+            # Resolve Swimcloud IDs specifically for swimmers in the rendered tables right before building HTML
+            table_candidates: list[dict[str, str]] = []
+            for r in (swimmer.get("college_depth") or {}).get("roster", []):
+                table_candidates.append({"name": r.get("name", ""), "club": swimmer.get("college_commit", ""), "swimcloud_id": r.get("swimcloud_id", "")})
+            for m in (swimmer.get("college_depth") or {}).get("incoming_class", []):
+                table_candidates.append({"name": m.get("name", ""), "club": m.get("specialty", ""), "swimcloud_id": m.get("swimcloud_id", "")})
+            for p in swimmer.get("tracked_peers") or []:
+                table_candidates.append({"name": p.get("name", ""), "club": p.get("club", ""), "swimcloud_id": p.get("swimcloud_id", "")})
+            for r in swimmer.get("class_rivals") or []:
+                table_candidates.append({"name": r.get("name", ""), "club": r.get("commit", ""), "swimcloud_id": r.get("swimcloud_id", "")})
+            for row in nat_window:
+                table_candidates.append({"name": row.get("name", ""), "club": row.get("team", ""), "swimcloud_id": row.get("swimcloud_id", "")})
+            for row in lsc_window:
+                table_candidates.append({"name": row.get("name", ""), "club": row.get("team", ""), "swimcloud_id": row.get("swimcloud_id", "")})
+            for row in radar_older[:10]:
+                table_candidates.append({"name": row.get("name", ""), "club": row.get("team", ""), "swimcloud_id": row.get("swimcloud_id", "")})
+
+            resolve_table_swimmer_ids(page, table_candidates, id_cache, max_lookups=25)
+            save_swimcloud_id_cache(id_cache)
 
             detected_changes = detect_swimmer_changes(
                 swimmer=swimmer,
