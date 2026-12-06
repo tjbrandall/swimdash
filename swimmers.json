@@ -1,0 +1,62 @@
+{
+  "site_base_url": "https://quicksilver-swim-digest.pages.dev",
+  "swimmers": [
+    {
+      "id": "2847057",
+      "token": "k9x4m2p8",
+      "name": "James Brandall",
+      "swimstandards_slug": "james-brandall",
+      "gender": "M",
+      "age_group": "15-16",
+      "grad_year": 2028,
+      "lsc": "PC",
+      "club": "QuickSilver Swimming",
+      "high_school": "Leland High School",
+      "college_commit": "Penn State",
+      "notify_email": "",
+      "notify_only_on_pb": false,
+      "baseline_pbs": {
+        "50 Y Breast": "25.73",
+        "100 Y Breast": "55.92",
+        "200 Y Breast": "2:05.48",
+        "50 L Breast": "29.20",
+        "100 L Breast": "1:04.48",
+        "200 L Breast": "2:26.39",
+        "50 Y Free": "22.47",
+        "100 Y Free": "48.79",
+        "200 Y Free": "1:51.50",
+        "500 Y Free": "5:29.64",
+        "50 L Free": "25.55",
+        "100 L Free": "55.80",
+        "100 Y IM": "1:01.96",
+        "200 Y IM": "1:58.40",
+        "400 Y IM": "4:33.52",
+        "200 L IM": "2:17.20",
+        "50 L Fly": "26.92",
+        "100 Y Fly": "54.04",
+        "200 Y Fly": "2:13.48",
+        "50 Y Back": "30.63",
+        "50 L Back": "34.56",
+        "100 Y Back": "59.80",
+        "100 L Back": "1:11.86",
+        "200 Y Back": "2:25.22"
+      }
+    },
+    {
+      "id": "0000000",
+      "token": "r7v3n8q1",
+      "name": "Example Teammate",
+      "swimstandards_slug": "example-teammate",
+      "gender": "F",
+      "age_group": "15-16",
+      "grad_year": 2028,
+      "lsc": "PC",
+      "club": "QuickSilver Swimming",
+      "high_school": "Leland High School",
+      "college_commit": null,
+      "notify_email": "",
+      "notify_only_on_pb": true,
+      "baseline_pbs": {}
+    }
+  ]
+}
