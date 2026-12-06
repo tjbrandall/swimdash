@@ -23,6 +23,7 @@ SWIMCLOUD_SWIMMER_ID = os.environ.get("SWIMCLOUD_SWIMMER_ID", "2847057").strip()
 
 SWIMSTANDARDS_URL = "https://swimstandards.com/swimmer/james-brandall"
 SCOREMEUP_15_16_100BR = "https://www.scoremeup.com/countries/USA/rankings/100-y-breast-boys-15-16?page=1"
+SCOREMEUP_17_18_100BR = "https://www.scoremeup.com/countries/USA/rankings/100-y-breast-boys-17-18?page=1"
 PSU_NEWS_URL = "https://gopsusports.com/sports/mens-swimming-and-diving/news"
 SWIMSWAM_PSU_RSS = "https://swimswam.com/tag/penn-state/feed/"
 SWIMSWAM_RECRUITING_RSS = "https://swimswam.com/tag/college-recruiting/feed/"
@@ -135,7 +136,7 @@ KEY_CHAMPIONSHIP_MEETS: list[dict[str, Any]] = [
 ]
 
 # ---------------------------------------------------------------------------
-# Competition Cohorts & Penn State Depth
+# Competition Cohorts & Penn State Depth (All 17 Swimmers Scraped Live)
 # ---------------------------------------------------------------------------
 NORCAL_CLUB_PEERS: list[dict[str, str]] = [
     {"name": "Shareef Elaydi", "team": "Santa Clara (PC)", "100br": "53.12", "splits": "24.95 / 28.17", "slug": "shareef-elaydi"},
@@ -404,7 +405,6 @@ def detect_stroke(event_name: str) -> str:
 
 
 def normalize_swimcloud_event(raw_event: str, course_hint: str = "") -> str | None:
-    """Convert Swimcloud labels ('100 Breast' + 'SCY' or '100 Y Breast') to '100 Y Breast'."""
     clean = " ".join(raw_event.strip().split())
     m_direct = re.match(r"^(\d+)\s+([YLS])\s+(Free|Back|Breast|Fly|IM)$", clean, re.I)
     if m_direct:
@@ -594,10 +594,6 @@ def is_cloudflare_blocked(html_text: str) -> bool:
 
 
 def try_scrape_swimcloud(page: Any) -> tuple[dict[str, dict[str, str]], float | None, str]:
-    """
-    Attempt to scrape James Brandall's official Power Index and best times from Swimcloud.
-    Returns (scraped_times, official_pi, status_label). Gracefully returns empty if Cloudflare blocks.
-    """
     swimmer_id = SWIMCLOUD_SWIMMER_ID
     scraped_times: dict[str, dict[str, str]] = {}
     official_pi: float | None = None
@@ -610,7 +606,7 @@ def try_scrape_swimcloud(page: Any) -> tuple[dict[str, dict[str, str]], float | 
             content = page.content()
             if (resp and resp.status in {403, 503}) or is_cloudflare_blocked(content):
                 print("[INFO] Swimcloud search blocked by Cloudflare; falling back to SwimStandards.")
-                return {}, None, "SwimStandards (Swimcloud Cloudflare-protected)"
+                return {}, None, "Live SwimStandards"
 
             soup = BeautifulSoup(content, "lxml")
             for a in soup.select("a[href*='/swimmer/']"):
@@ -623,17 +619,15 @@ def try_scrape_swimcloud(page: Any) -> tuple[dict[str, dict[str, str]], float | 
                         break
 
         if not swimmer_id:
-            print("[INFO] Could not resolve Swimcloud numeric ID; falling back to SwimStandards.")
-            return {}, None, "SwimStandards (Swimcloud ID not resolved)"
+            return {}, None, "Live SwimStandards"
 
-        # Fetch Swimcloud overview page for official Power Index
         profile_url = f"https://www.swimcloud.com/swimmer/{swimmer_id}/"
         resp_prof = page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
         page.wait_for_timeout(2000)
         prof_html = page.content()
         if (resp_prof and resp_prof.status in {403, 503}) or is_cloudflare_blocked(prof_html):
             print("[INFO] Swimcloud profile blocked by Cloudflare; falling back to SwimStandards.")
-            return {}, None, "SwimStandards (Swimcloud Cloudflare-protected)"
+            return {}, None, "Live SwimStandards"
 
         prof_soup = BeautifulSoup(prof_html, "lxml")
         prof_text = prof_soup.get_text(" ", strip=True)
@@ -642,7 +636,6 @@ def try_scrape_swimcloud(page: Any) -> tuple[dict[str, dict[str, str]], float | 
             official_pi = float(m_pi.group(1))
             print(f"[OK] Scraped live Swimcloud Power Index: {official_pi:.2f}")
 
-        # Fetch Swimcloud /times/ tab for personal bests
         times_url = f"https://www.swimcloud.com/swimmer/{swimmer_id}/times/"
         resp_times = page.goto(times_url, wait_until="domcontentloaded", timeout=20000)
         page.wait_for_timeout(2000)
@@ -673,7 +666,7 @@ def try_scrape_swimcloud(page: Any) -> tuple[dict[str, dict[str, str]], float | 
     except Exception as exc:
         print(f"[WARN] Swimcloud scrape attempt failed ({exc}); falling back to SwimStandards.")
 
-    return {}, None, "SwimStandards (Swimcloud fallback)"
+    return {}, None, "Live SwimStandards"
 
 
 def parse_swimmer_profile_page(page: Any, url: str) -> tuple[dict[str, dict[str, str]], list[str]]:
@@ -681,7 +674,7 @@ def parse_swimmer_profile_page(page: Any, url: str) -> tuple[dict[str, dict[str,
     recent_meets: list[str] = []
     try:
         page.goto(url, wait_until="networkidle", timeout=25000)
-        page.wait_for_timeout(1500)
+        page.wait_for_timeout(1200)
         soup = BeautifulSoup(page.content(), "lxml")
         for row in soup.select("table tr"):
             cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
@@ -706,23 +699,114 @@ def parse_swimmer_profile_page(page: Any, url: str) -> tuple[dict[str, dict[str,
     return scraped_times, list(dict.fromkeys(recent_meets))[:4]
 
 
+def scrape_scoremeup_leaderboard(page: Any, url: str, age_group_label: str, limit: int = 50) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    try:
+        page.goto(url, wait_until="domcontentloaded", timeout=20000)
+        page.wait_for_timeout(1500)
+        soup = BeautifulSoup(page.content(), "lxml")
+        for row in soup.select("table tr"):
+            cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
+            if len(cells) >= 6 and cells[0].isdigit() and time_to_seconds(cells[2]) is not None:
+                rows.append(
+                    {
+                        "rank": cells[0],
+                        "name": cells[1],
+                        "time": cells[2],
+                        "age": cells[3],
+                        "lsc": cells[4] if len(cells) > 4 else "",
+                        "team": cells[5],
+                        "date": cells[6] if len(cells) > 6 else "",
+                        "age_group": age_group_label,
+                    }
+                )
+                if len(rows) >= limit:
+                    break
+    except Exception as exc:
+        print(f"[WARN] ScoreMeUp {age_group_label} scrape skipped: {exc}")
+    return rows
+
+
+def detect_breakout_rivals(
+    board_15_16: list[dict[str, str]],
+    board_17_18: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    """
+    Automatically flag swimmers outside James's 17-person watchlist who post
+    a sub-56.00 100 Y Breast or swim for Pacific Swimming (PC).
+    """
+    known_names = {SWIMMER_NAME.lower()}
+    for p in NORCAL_CLUB_PEERS:
+        known_names.add(p["name"].strip().lower())
+    for p in NATIONAL_2028_PEERS:
+        known_names.add(p["name"].strip().lower())
+
+    discovered: dict[str, dict[str, str]] = {}
+    for entry in board_15_16 + board_17_18:
+        norm_name = " ".join(entry["name"].strip().split()).lower()
+        if not norm_name or norm_name in known_names:
+            continue
+
+        t_sec = time_to_seconds(entry["time"])
+        if t_sec is None:
+            continue
+
+        lsc_upper = entry.get("lsc", "").upper()
+        team_upper = entry.get("team", "").upper()
+        is_pacific = lsc_upper == "PC" or "(PC)" in team_upper or "PACIFIC" in lsc_upper
+        is_sub_56 = t_sec < 56.00
+
+        if not (is_pacific or is_sub_56):
+            continue
+
+        reason = (
+            "Pacific Swimming + Sub-56.00"
+            if (is_pacific and is_sub_56)
+            else ("Pacific Swimming (NorCal)" if is_pacific else f"National {entry['age_group']} Sub-56.00")
+        )
+
+        existing = discovered.get(norm_name)
+        existing_sec = time_to_seconds(existing["time"]) if existing else None
+        if existing is None or (existing_sec is not None and t_sec < existing_sec):
+            discovered[norm_name] = {
+                "name": entry["name"].strip(),
+                "time": entry["time"],
+                "age_group": entry["age_group"],
+                "rank": entry["rank"],
+                "team": entry["team"],
+                "lsc": entry.get("lsc", ""),
+                "date": entry.get("date", ""),
+                "reason": reason,
+            }
+
+    return sorted(discovered.values(), key=lambda x: time_to_seconds(x["time"]) or 999)[:10]
+
+
+def build_full_rival_watchlist() -> list[dict[str, str]]:
+    """Collect all 17 unique swimmers across Section 5A and Section 5B for live weekly scraping."""
+    seen_slugs: set[str] = set()
+    watchlist: list[dict[str, str]] = []
+    for peer in NORCAL_CLUB_PEERS:
+        if peer["slug"] not in seen_slugs:
+            seen_slugs.add(peer["slug"])
+            watchlist.append({"name": peer["name"], "label": f"{peer['name']} ({peer['team']})", "slug": peer["slug"]})
+    for peer in NATIONAL_2028_PEERS:
+        if peer["slug"] not in seen_slugs:
+            seen_slugs.add(peer["slug"])
+            watchlist.append({"name": peer["name"], "label": f"{peer['name']} ({peer['commit']})", "slug": peer["slug"]})
+    return watchlist
+
+
 def scrape_all_competitive_data() -> dict[str, Any]:
     james_times: dict[str, dict[str, str]] = {}
     recent_meets: list[str] = []
     live_top_15_16: list[dict[str, str]] = []
+    breakout_rivals: list[dict[str, str]] = []
     rival_pbs: dict[str, dict[str, str]] = {}
     official_swimcloud_pi: float | None = None
-    data_source_label = "SwimStandards"
+    data_source_label = "Live SwimStandards"
 
-    priority_rivals = [
-        ("Shareef Elaydi (Santa Clara)", "shareef-elaydi"),
-        ("Jack Cameron (QuickSilver)", "jack-cameron"),
-        ("Wilson York (Cal '28)", "wilson-york"),
-        ("Adam Barlow (Indiana '28)", "adam-barlow"),
-        ("Josiah Collins (Indiana '28)", "josiah-collins"),
-        ("Ethan Zhou (Penn '28)", "ethan-zhou"),
-        ("Cullen Kahl (Cal '28)", "cullen-kahl"),
-    ]
+    rivals_watchlist = build_full_rival_watchlist()
 
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -753,37 +837,23 @@ def scrape_all_competitive_data() -> dict[str, Any]:
         ss_times, recent_meets = parse_swimmer_profile_page(page, SWIMSTANDARDS_URL)
         james_times = {**ss_times, **sc_times}
 
-        # 3. Scrape live USA Boys 15-16 100 Y Breast Top Leaderboard
-        try:
-            page.goto(SCOREMEUP_15_16_100BR, wait_until="domcontentloaded", timeout=20000)
-            page.wait_for_timeout(1500)
-            soup = BeautifulSoup(page.content(), "lxml")
-            for row in soup.select("table tr"):
-                cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
-                if len(cells) >= 6 and cells[0].isdigit() and time_to_seconds(cells[2]) is not None:
-                    live_top_15_16.append(
-                        {
-                            "rank": cells[0],
-                            "name": cells[1],
-                            "time": cells[2],
-                            "age": cells[3],
-                            "team": cells[5],
-                            "date": cells[6] if len(cells) > 6 else "",
-                        }
-                    )
-                    if len(live_top_15_16) >= 10:
-                        break
-        except Exception as exc:
-            print(f"[WARN] Live 15-16 leaderboard scrape skipped: {exc}")
+        # 3. Scrape live USA Boys 15-16 and 17-18 Top 50 Leaderboards for Top 10 + Breakout Radar
+        board_15_16 = scrape_scoremeup_leaderboard(page, SCOREMEUP_15_16_100BR, "15–16", limit=50)
+        board_17_18 = scrape_scoremeup_leaderboard(page, SCOREMEUP_17_18_100BR, "17–18", limit=50)
+        live_top_15_16 = board_15_16[:10]
+        breakout_rivals = detect_breakout_rivals(board_15_16, board_17_18)
 
-        # 4. Priority Rival Watchlist
-        for label, slug in priority_rivals:
-            r_times, _ = parse_swimmer_profile_page(page, f"https://swimstandards.com/swimmer/{slug}")
+        # 4. Live Scrape All 17 Tracked Rivals (5 NorCal + 12 Class of 2028)
+        for rival in rivals_watchlist:
+            r_times, _ = parse_swimmer_profile_page(page, f"https://swimstandards.com/swimmer/{rival['slug']}")
             if r_times:
-                rival_pbs[label] = {
-                    ev: info["time"]
-                    for ev, info in r_times.items()
-                    if ev in {"100 Y Breast", "200 Y Breast", "200 Y IM"}
+                rival_pbs[rival["slug"]] = {
+                    "label": rival["label"],
+                    **{
+                        ev: info["time"]
+                        for ev, info in r_times.items()
+                        if ev in {"100 Y Breast", "200 Y Breast", "200 Y IM"}
+                    },
                 }
 
         browser.close()
@@ -792,6 +862,7 @@ def scrape_all_competitive_data() -> dict[str, Any]:
         "james_times": james_times,
         "recent_meets": recent_meets,
         "live_top_15_16": live_top_15_16,
+        "breakout_rivals": breakout_rivals,
         "rival_pbs": rival_pbs,
         "official_swimcloud_pi": official_swimcloud_pi,
         "data_source_label": data_source_label,
@@ -857,12 +928,25 @@ def render_news_list(items: list[dict[str, str]], empty_msg: str) -> str:
     return f"<ul style='font-size:13px;line-height:1.5;padding-left:18px;margin:8px 0;'>{''.join(lis)}</ul>"
 
 
+def get_best_rival_time(current_rivals: dict[str, dict[str, str]], slug: str, event_name: str, fallback_str: str) -> str:
+    scraped_t = current_rivals.get(slug, {}).get(event_name)
+    if not scraped_t:
+        return fallback_str
+    s_new = time_to_seconds(scraped_t)
+    s_old = time_to_seconds(fallback_str)
+    if s_new is not None and (s_old is None or s_new <= s_old):
+        return scraped_t
+    return fallback_str
+
+
 def build_html_report(
     current_pbs: dict[str, dict[str, str]],
     previous_pbs: dict[str, dict[str, str]],
     current_rivals: dict[str, dict[str, str]],
     previous_rivals: dict[str, dict[str, str]],
     live_top_15_16: list[dict[str, str]],
+    breakout_rivals: list[dict[str, str]],
+    previous_breakouts: list[str],
     recent_meets: list[str],
     comp_news: list[dict[str, str]],
     psu_news: list[dict[str, str]],
@@ -892,7 +976,7 @@ def build_html_report(
     sim_pbs["200 Y Breast"]["time"] = "2:02.50"
     sim_pi = calculate_composite_power_index(sim_pbs)["composite"]
 
-    # Weekly PB Drops (James + Rivals)
+    # Weekly PB Drops (James + All 17 Rivals)
     weekly_drops = []
     for event, info in current_pbs.items():
         curr_s = time_to_seconds(info["time"])
@@ -904,15 +988,28 @@ def build_html_report(
             )
 
     rival_alerts = []
-    for rival_name, events in current_rivals.items():
-        prev_ev_map = previous_rivals.get(rival_name, {})
-        for ev, new_t in events.items():
+    for rival_key, data in current_rivals.items():
+        display_name = data.get("label", rival_key)
+        prev_ev_map = previous_rivals.get(rival_key) or previous_rivals.get(display_name, {})
+        for ev in ("100 Y Breast", "200 Y Breast", "200 Y IM"):
+            new_t = data.get(ev)
             old_t = prev_ev_map.get(ev)
+            if not new_t or not old_t:
+                continue
             new_s = time_to_seconds(new_t)
-            old_s = time_to_seconds(old_t) if old_t else None
+            old_s = time_to_seconds(old_t)
             if new_s is not None and old_s is not None and new_s < old_s:
                 rival_alerts.append(
-                    f"<strong>Rival Drop &mdash; {rival_name} ({ev}):</strong> {old_t} &rarr; <strong>{new_t}</strong> ({old_s - new_s:.2f}s faster)"
+                    f"<strong>Rival Drop &mdash; {display_name} ({ev}):</strong> {old_t} &rarr; <strong>{new_t}</strong> ({old_s - new_s:.2f}s faster)"
+                )
+
+    prev_breakout_set = {n.lower() for n in previous_breakouts}
+    new_breakout_alerts = []
+    if prev_breakout_set:
+        for b in breakout_rivals:
+            if b["name"].lower() not in prev_breakout_set:
+                new_breakout_alerts.append(
+                    f"<strong>New Breakout Radar Swimmer:</strong> {b['name']} ({b['team']}) posted <strong>{b['time']}</strong> in 100 Y Breast ({b['reason']})."
                 )
 
     # Core Breaststroke Metrics
@@ -952,9 +1049,9 @@ def build_html_report(
     )
 
     pulse_line = (
-        " ".join(weekly_drops + rival_alerts)
-        if (weekly_drops or rival_alerts)
-        else "Quiet week on the clock—no new personal bests posted for James or his 7 tracked rivals."
+        " ".join(weekly_drops + rival_alerts + new_breakout_alerts)
+        if (weekly_drops or rival_alerts or new_breakout_alerts)
+        else "Quiet week on the clock—no new personal bests posted for James or his 17 tracked rivals."
     )
 
     # Progress Bars for the 3 Core Races
@@ -1018,19 +1115,45 @@ def build_html_report(
         f"<strong>{m['name']}</strong> ({m['specialty']})" for m in PSU_2028_INCOMING_CLASS if m["name"] != "James Brandall"
     )
 
-    # Rivals Tables (With Plain-English "vs. James" Column)
+    # 5A: NorCal Peers + James Highlighted Anchor Row (Sorted by 100 Y Breast)
+    norcal_cohort = [
+        {
+            "name": peer["name"],
+            "team": peer["team"],
+            "100br": get_best_rival_time(current_rivals, peer["slug"], "100 Y Breast", peer["100br"]),
+            "splits": peer["splits"],
+            "is_james": False,
+        }
+        for peer in NORCAL_CLUB_PEERS
+    ] + [
+        {
+            "name": "James Brandall",
+            "team": "QuickSilver / Leland '28",
+            "100br": pb_100y_str,
+            "splits": "—",
+            "is_james": True,
+        }
+    ]
+    norcal_cohort.sort(key=lambda x: time_to_seconds(x["100br"]) or 999)
+
     norcal_rows = []
-    for peer in NORCAL_CLUB_PEERS:
-        p_sec = time_to_seconds(peer["100br"]) or 0.0
-        diff = s_100y - p_sec
-        comp_str = (
-            f"<span style='color:#b45309;font-weight:600;'>{diff:.2f}s faster than James</span>"
-            if diff > 0
-            else f"<span style='color:#15803d;font-weight:600;'>{abs(diff):.2f}s behind James</span>"
-        )
+    for idx, peer in enumerate(norcal_cohort, start=1):
+        if peer["is_james"]:
+            row_bg = "background:#eff6ff;font-weight:700;"
+            comp_str = "<span style='color:#1d4ed8;'>James (Anchor)</span>"
+        else:
+            row_bg = ""
+            p_sec = time_to_seconds(peer["100br"]) or 0.0
+            diff = s_100y - p_sec
+            comp_str = (
+                f"<span style='color:#b45309;font-weight:600;'>{diff:.2f}s faster than James</span>"
+                if diff > 0
+                else f"<span style='color:#15803d;font-weight:600;'>{abs(diff):.2f}s behind James</span>"
+            )
         norcal_rows.append(
             f"""
-            <tr>
+            <tr style="{row_bg}">
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">#{idx}</td>
               <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">{peer['name']}</td>
               <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#475569;">{peer['team']}</td>
               <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{peer['100br']}</td>
@@ -1040,31 +1163,104 @@ def build_html_report(
             """
         )
 
+    # 5B: National Class of 2028 Peers + James Highlighted Anchor Row (Sorted by 100 Y Breast)
+    nat28_cohort = [
+        {
+            "name": peer["name"],
+            "commit": peer["commit"],
+            "100br": get_best_rival_time(current_rivals, peer["slug"], "100 Y Breast", peer["100br"]),
+            "200br": get_best_rival_time(current_rivals, peer["slug"], "200 Y Breast", peer["200br"]),
+            "is_james": False,
+        }
+        for peer in NATIONAL_2028_PEERS
+    ] + [
+        {
+            "name": "James Brandall",
+            "commit": "Penn State (Big Ten)",
+            "100br": pb_100y_str,
+            "200br": pb_200y_str,
+            "is_james": True,
+        }
+    ]
+    nat28_cohort.sort(key=lambda x: time_to_seconds(x["100br"]) or 999)
+
     nat28_rows = []
-    for peer in NATIONAL_2028_PEERS:
-        live_map = next((v for k, v in current_rivals.items() if peer["name"].lower() in k.lower()), {})
-        t100 = live_map.get("100 Y Breast", peer["100br"])
-        t200 = live_map.get("200 Y Breast", peer["200br"])
-        p_sec = time_to_seconds(t100) or 0.0
-        diff = s_100y - p_sec
-        comp_str = (
-            f"<span style='color:#b45309;'>{diff:.2f}s faster</span>"
-            if diff > 0
-            else f"<span style='color:#15803d;font-weight:600;'>{abs(diff):.2f}s behind James</span>"
-        )
-        is_big_ten = "Big Ten" in peer["commit"]
-        row_bg = "background:#fefce8;" if is_big_ten else ""
+    for idx, peer in enumerate(nat28_cohort, start=1):
+        if peer["is_james"]:
+            row_bg = "background:#eff6ff;font-weight:700;"
+            comp_str = "<span style='color:#1d4ed8;'>James (Anchor)</span>"
+        else:
+            is_big_ten = "Big Ten" in peer["commit"]
+            row_bg = "background:#fefce8;" if is_big_ten else ""
+            p_sec = time_to_seconds(peer["100br"]) or 0.0
+            diff = s_100y - p_sec
+            comp_str = (
+                f"<span style='color:#b45309;'>{diff:.2f}s faster</span>"
+                if diff > 0
+                else f"<span style='color:#15803d;font-weight:600;'>{abs(diff):.2f}s behind James</span>"
+            )
         nat28_rows.append(
             f"""
             <tr style="{row_bg}">
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">#{idx}</td>
               <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">{peer['name']}</td>
               <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;">{peer['commit']}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{t100}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{t200}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{peer['100br']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{peer['200br']}</td>
               <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;">{comp_str}</td>
             </tr>
             """
         )
+
+    # 5C: Automatic Breakout Radar (New Pacific Swimming or Sub-56.00 Swimmers Outside Watchlist)
+    if breakout_rivals:
+        b_rows = []
+        for b in breakout_rivals:
+            is_new = prev_breakout_set and (b["name"].lower() not in prev_breakout_set)
+            new_badge = (
+                "<span style='background:#dc2626;color:#fff;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:700;margin-left:5px;'>NEW</span>"
+                if is_new
+                else ""
+            )
+            b_rows.append(
+                f"""
+                <tr>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">{b['name']}{new_badge}</td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-weight:700;">{b['time']}</td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;">{b['age_group']} (#{b['rank']})</td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#475569;">{b['team']}</td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:11.5px;color:#0369a1;font-weight:600;">{b['reason']}</td>
+                </tr>
+                """
+            )
+        breakout_html = f"""
+        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:12px 14px;margin:14px 0;">
+          <div style="font-size:13px;font-weight:700;color:#0369a1;margin-bottom:4px;">
+            C. Automatic Breakout Radar (Pacific Swimming &amp; Sub-56.00 Outside Watchlist)
+          </div>
+          <p style="font-size:12px;color:#334155;margin:0 0 8px;">
+            Auto-discovered from USA Boys 15–16 &amp; 17–18 national top-50 rankings (swimmers not in 5A/5B):
+          </p>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;background:#ffffff;">
+            <thead>
+              <tr style="background:#e0f2fe;">
+                <th style="padding:6px 8px;">Swimmer</th>
+                <th style="padding:6px 8px;">100 Breast</th>
+                <th style="padding:6px 8px;">Bracket</th>
+                <th style="padding:6px 8px;">Club</th>
+                <th style="padding:6px 8px;">Trigger</th>
+              </tr>
+            </thead>
+            <tbody>{''.join(b_rows)}</tbody>
+          </table>
+        </div>
+        """
+    else:
+        breakout_html = """
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;font-size:12px;color:#475569;margin:12px 0;">
+          <strong>C. Automatic Breakout Radar:</strong> Scanned USA Boys 15–16 &amp; 17–18 top-50 rankings—no new Pacific Swimming or sub-56.00 swimmers outside James's 17-person watchlist this week.
+        </div>
+        """
 
     live_1516_html = ""
     if live_top_15_16:
@@ -1353,11 +1549,12 @@ def build_html_report(
           </h2>
 
           <div style="font-size:13px;font-weight:700;color:#0f172a;margin:10px 0 6px;">
-            A. NorCal / Pacific Swimming Peers (100 Y Breast)
+            A. NorCal / Pacific Swimming Peers (100 Y Breast &mdash; Live Tracked)
           </div>
           <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;margin-bottom:16px;">
             <thead>
               <tr style="background:#f1f5f9;">
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Rank</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Swimmer</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Club</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">100 Breast</th>
@@ -1369,11 +1566,12 @@ def build_html_report(
           </table>
 
           <div style="font-size:13px;font-weight:700;color:#0f172a;margin:12px 0 6px;">
-            B. National Class of 2028 Peers (Yellow = Future Big Ten Conference Rival)
+            B. National Class of 2028 Peers (Live Tracked &bull; Yellow = Future Big Ten Rival)
           </div>
           <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;margin-bottom:14px;">
             <thead>
               <tr style="background:#f1f5f9;">
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Rank</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Swimmer</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">College Commit</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">100 Breast</th>
@@ -1383,6 +1581,8 @@ def build_html_report(
             </thead>
             <tbody>{''.join(nat28_rows)}</tbody>
           </table>
+
+          {breakout_html}
 
           {live_1516_html}
 
@@ -1466,11 +1666,13 @@ def main() -> None:
     last_run = history["runs"][-1] if history["runs"] else {}
     previous_pbs = last_run.get("pbs", BASELINE_PBS)
     previous_rivals = last_run.get("rivals", {})
+    previous_breakouts = last_run.get("breakouts", [])
     previous_pi = last_run.get("power_index")
 
     scraped = scrape_all_competitive_data()
     current_pbs = merge_with_baseline(scraped["james_times"])
     current_rivals = scraped["rival_pbs"]
+    breakout_rivals = scraped["breakout_rivals"]
     comp_news = gather_competition_news()
     psu_news = gather_penn_state_news()
 
@@ -1480,6 +1682,8 @@ def main() -> None:
         current_rivals=current_rivals,
         previous_rivals=previous_rivals,
         live_top_15_16=scraped["live_top_15_16"],
+        breakout_rivals=breakout_rivals,
+        previous_breakouts=previous_breakouts,
         recent_meets=scraped["recent_meets"],
         comp_news=comp_news,
         psu_news=psu_news,
@@ -1494,6 +1698,7 @@ def main() -> None:
             "power_index": current_pi,
             "pbs": current_pbs,
             "rivals": current_rivals,
+            "breakouts": [b["name"] for b in breakout_rivals],
         }
     )
     save_history(history)
