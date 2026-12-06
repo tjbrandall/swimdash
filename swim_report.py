@@ -21,7 +21,6 @@ from playwright.sync_api import sync_playwright
 CONFIG_FILE = Path("swimmers.json")
 DATA_DIR = Path("data")
 HISTORY_DIR = DATA_DIR / "history"
-STANDARDS_CACHE_FILE = DATA_DIR / "standards_cache.json"
 SITE_DIR = Path("site")
 
 SWIMSTANDARDS_BASE = "https://swimstandards.com"
@@ -32,6 +31,7 @@ SWIMSWAM_BIGTEN_RSS = "https://swimswam.com/tag/big-ten/feed/"
 SWIMSWAM_RECRUITING_RSS = "https://swimswam.com/tag/college-recruiting/feed/"
 
 NEWS_MAX_AGE_DAYS = 45
+DEFAULT_TRIGGERS = ["pb", "cut", "pi", "rank", "rival"]
 
 # ---------------------------------------------------------------------------
 # Swimcloud Power Index Base Standards (Boys & Girls 2028 Standards)
@@ -60,7 +60,7 @@ SWIMCLOUD_BASE_SECONDS: dict[str, dict[str, float]] = {
 }
 
 # ---------------------------------------------------------------------------
-# USA Swimming Motivational Time Standards (13-14 & 15-16 Boys & Girls)
+# USA Swimming Motivational & National Time Standards
 # ---------------------------------------------------------------------------
 MOTIVATIONAL_CUTS: dict[tuple[str, str], dict[str, dict[str, str]]] = {
     ("M", "13-14"): {
@@ -179,59 +179,13 @@ DEFAULT_NATIONAL_STANDARDS: dict[str, dict[str, dict[str, str]]] = {
 }
 
 CHAMPIONSHIP_MEET_DEFINITIONS: list[dict[str, Any]] = [
-    {
-        "id": "winter_jr_2026",
-        "name": "2026 Speedo Winter Junior Championships – West",
-        "date": date(2026, 12, 9),
-        "end_date": date(2026, 12, 12),
-        "location": "Austin, TX",
-        "primary_cut_keys": ["Winter Juniors (SCY)", "Winter Juniors (LCM)"],
-        "bonus_cut_keys": ["Winter Juniors Bonus (SCY)", "Winter Juniors Bonus (LCM)"],
-        "highlight": True,
-    },
-    {
-        "id": "futures_2027",
-        "name": "2027 TYR Futures Championships (Long Course)",
-        "date": date(2027, 7, 28),
-        "end_date": date(2027, 7, 31),
-        "location": "Multi-Site (West)",
-        "primary_cut_keys": ["Futures (LCM)", "Futures (SCY)"],
-        "bonus_cut_keys": [],
-        "highlight": False,
-    },
-    {
-        "id": "summer_jr_2027",
-        "name": "2027 Speedo Summer Junior Nationals (Long Course)",
-        "date": date(2027, 8, 2),
-        "end_date": date(2027, 8, 6),
-        "location": "Huntsville, AL",
-        "primary_cut_keys": ["Summer Juniors (LCM)", "Summer Juniors (SCY)"],
-        "bonus_cut_keys": [],
-        "highlight": False,
-    },
-    {
-        "id": "winter_jr_2027",
-        "name": "2027 Speedo Winter Junior Championships",
-        "date": date(2027, 12, 8),
-        "end_date": date(2027, 12, 11),
-        "location": "West Site (TBD)",
-        "primary_cut_keys": ["Winter Juniors (SCY)", "Winter Juniors (LCM)"],
-        "bonus_cut_keys": ["Winter Juniors Bonus (SCY)", "Winter Juniors Bonus (LCM)"],
-        "highlight": False,
-    },
-    {
-        "id": "olympic_trials_2028",
-        "name": "2028 U.S. Olympic Team Trials (Long Course)",
-        "date": date(2028, 6, 9),
-        "end_date": date(2028, 6, 17),
-        "location": "Indianapolis, IN",
-        "primary_cut_keys": ["2028 U.S. Olympic Trials"],
-        "bonus_cut_keys": [],
-        "highlight": True,
-    },
+    {"id": "winter_jr_2026", "name": "2026 Speedo Winter Junior Championships – West", "date": date(2026, 12, 9), "end_date": date(2026, 12, 12), "location": "Austin, TX"},
+    {"id": "futures_2027", "name": "2027 TYR Futures Championships (Long Course)", "date": date(2027, 7, 28), "end_date": date(2027, 7, 31), "location": "Multi-Site (West)"},
+    {"id": "summer_jr_2027", "name": "2027 Speedo Summer Junior Nationals (Long Course)", "date": date(2027, 8, 2), "end_date": date(2027, 8, 6), "location": "Huntsville, AL"},
+    {"id": "winter_jr_2027", "name": "2027 Speedo Winter Junior Championships", "date": date(2027, 12, 8), "end_date": date(2027, 12, 11), "location": "West Site (TBD)"},
+    {"id": "olympic_trials_2028", "name": "2028 U.S. Olympic Team Trials (Long Course)", "date": date(2028, 6, 9), "end_date": date(2028, 6, 17), "location": "Indianapolis, IN"},
 ]
 
-# Hand-curated cohort data used when Penn State / James's cohort is active
 PSU_2028_INCOMING_CLASS: list[dict[str, str]] = [
     {"name": "James Brandall", "specialty": "Breaststroke"},
     {"name": "Cesare Gagiola", "specialty": "Backstroke (Italy)"},
@@ -250,7 +204,7 @@ PSU_FALL_2028_ROSTER: list[dict[str, str]] = [
 
 
 # ---------------------------------------------------------------------------
-# Helpers: Time Math, Points, Event Auto-Detection
+# Time Math, Points & Event Auto-Detection
 # ---------------------------------------------------------------------------
 def time_to_seconds(time_str: str) -> float | None:
     if not time_str:
@@ -287,9 +241,7 @@ def get_canonical_event(event_name: str) -> str:
 
 
 def event_to_scoremeup_slug(event_name: str, gender: str, age_group: str) -> str:
-    # Example: "100 Y Breast", "M", "15-16" -> "100-y-breast-boys-15-16"
-    parts = event_name.lower().split()
-    ev_slug = "-".join(parts)
+    ev_slug = "-".join(event_name.lower().split())
     g_word = "boys" if gender.upper() == "M" else "girls"
     return f"{ev_slug}-{g_word}-{age_group}"
 
@@ -305,8 +257,6 @@ def calc_event_points(event_name: str, time_sec: float | None, gender: str) -> f
 
 def calculate_power_index(pbs: dict[str, dict[str, str]], gender: str) -> dict[str, Any]:
     best_by_canonical: dict[str, dict[str, Any]] = {}
-    all_scored: list[dict[str, Any]] = []
-
     for ev, info in pbs.items():
         t_sec = time_to_seconds(info.get("time", ""))
         pts = calc_event_points(ev, t_sec, gender)
@@ -314,37 +264,20 @@ def calculate_power_index(pbs: dict[str, dict[str, str]], gender: str) -> dict[s
             continue
         canon = get_canonical_event(ev)
         entry = {"event": ev, "canonical": canon, "time": info["time"], "time_sec": t_sec, "points": pts}
-        all_scored.append(entry)
         if canon not in best_by_canonical or pts < best_by_canonical[canon]["points"]:
             best_by_canonical[canon] = entry
 
     ranked = sorted(best_by_canonical.values(), key=lambda x: x["points"])
-    all_scored.sort(key=lambda x: x["points"])
-
     weights = [1.00, 1.00, 0.25, 0.02]
-    total_w = sum(weights)
     w_sum = 0.0
-    slots = []
     for idx, w in enumerate(weights):
-        if idx < len(ranked):
-            item = ranked[idx]
-            slots.append({"slot": idx + 1, "event": item["event"], "time": item["time"], "points": item["points"], "weight_pct": int(w * 100)})
-            w_sum += item["points"] * w
-        else:
-            slots.append({"slot": idx + 1, "event": "Unfilled", "time": "—", "points": 100.00, "weight_pct": int(w * 100)})
-            w_sum += 100.00 * w
-
-    return {"composite": round(w_sum / total_w, 2), "slots": slots, "ranked_distinct": ranked, "all_scored": all_scored}
+        w_sum += (ranked[idx]["points"] if idx < len(ranked) else 100.00) * w
+    return {"composite": round(w_sum / sum(weights), 2), "ranked_distinct": ranked}
 
 
 def select_hero_events(pbs: dict[str, dict[str, str]], gender: str) -> list[dict[str, Any]]:
-    """
-    Automatically pick the swimmer's top 3 strongest distinct events (preferring SCY
-    with matching LCM paired) so any stroke specialty works without hardcoding.
-    """
     pi_info = calculate_power_index(pbs, gender)
     top_canons = [item["canonical"] for item in pi_info["ranked_distinct"][:3]]
-
     if not top_canons:
         top_canons = [get_canonical_event(ev) for ev in list(pbs.keys())[:3]]
 
@@ -367,6 +300,119 @@ def select_hero_events(pbs: dict[str, dict[str, str]], gender: str) -> list[dict
             }
         )
     return hero_cards
+
+
+def compute_achieved_cuts(
+    pbs: dict[str, dict[str, str]],
+    gender: str,
+    age_group: str,
+) -> set[str]:
+    """
+    Return a canonical set of all achieved motivational and championship cuts
+    (e.g. '100 Y Breast|AAAA', '100 Y Breast|Winter Juniors (SCY)') so newly
+    crossed cuts are detected reliably without duplicate alerts.
+    """
+    achieved: set[str] = set()
+    mot_table = MOTIVATIONAL_CUTS.get((gender.upper(), age_group), {})
+    nat_table = DEFAULT_NATIONAL_STANDARDS.get(gender.upper(), DEFAULT_NATIONAL_STANDARDS["M"])
+
+    for ev, info in pbs.items():
+        pb_s = time_to_seconds(info.get("time", ""))
+        if pb_s is None:
+            continue
+        for tier, c_str in mot_table.get(ev, {}).items():
+            c_s = time_to_seconds(c_str)
+            if c_s is not None and pb_s <= c_s:
+                achieved.add(f"{ev}|{tier}")
+        for label, c_str in nat_table.get(ev, {}).items():
+            if "Bonus" in label:
+                continue
+            c_s = time_to_seconds(c_str)
+            if c_s is not None and pb_s <= c_s:
+                achieved.add(f"{ev}|{label}")
+    return achieved
+
+
+# ---------------------------------------------------------------------------
+# Multi-Trigger Change Detection Engine
+# ---------------------------------------------------------------------------
+def detect_swimmer_changes(
+    swimmer: dict[str, Any],
+    current_pbs: dict[str, dict[str, str]],
+    previous_pbs: dict[str, dict[str, str]],
+    current_pi: float,
+    previous_pi: float | None,
+    current_cuts: set[str],
+    previous_cuts: set[str],
+    current_nat_rank: int | None,
+    previous_nat_rank: int | None,
+    current_lsc_peers: dict[str, str],
+    previous_lsc_peers: dict[str, str],
+    primary_event_label: str,
+) -> dict[str, list[str]]:
+    """
+    Evaluate all 5 change triggers against the swimmer's previous state:
+      - 'pb'    : Any event time improvement
+      - 'cut'   : Newly crossed motivational (A..AAAA) or national championship cut
+      - 'pi'    : Swimcloud Power Index improvement >= pi_threshold
+      - 'rank'  : Entry into National Top 50 or meaningful rank climb (>= 3 spots)
+      - 'rival' : Local LSC peer drops time in swimmer's primary event
+    """
+    enabled = {t.strip().lower() for t in swimmer.get("notify_triggers", DEFAULT_TRIGGERS)}
+    pi_threshold = float(swimmer.get("pi_threshold", 0.25))
+    changes: dict[str, list[str]] = {"pb": [], "cut": [], "pi": [], "rank": [], "rival": []}
+
+    # 1. Personal Best Drops
+    if "pb" in enabled and previous_pbs:
+        for ev, info in current_pbs.items():
+            curr_s = time_to_seconds(info.get("time", ""))
+            prev_s = time_to_seconds(previous_pbs.get(ev, {}).get("time", ""))
+            if curr_s is not None and prev_s is not None and curr_s < prev_s:
+                changes["pb"].append(
+                    f"{ev}: {previous_pbs[ev]['time']} → {info['time']} (-{prev_s - curr_s:.2f}s)"
+                )
+
+    # 2. Newly Achieved Motivational or Championship Cuts
+    if "cut" in enabled and previous_pbs:
+        for cut_token in sorted(current_cuts - previous_cuts):
+            ev, label = cut_token.split("|", 1)
+            pb_t = current_pbs.get(ev, {}).get("time", "")
+            changes["cut"].append(f"{ev} ({pb_t}) — Unlocked {label} standard")
+
+    # 3. Power Index Milestone Drop (lower = faster)
+    if "pi" in enabled and previous_pi is not None:
+        pi_drop = previous_pi - current_pi
+        if pi_drop >= pi_threshold:
+            changes["pi"].append(
+                f"Recruiting Power Index improved by {pi_drop:.2f} pts ({previous_pi:.2f} → {current_pi:.2f})"
+            )
+
+    # 4. National Top-50 Ranking Entry or Climb
+    if "rank" in enabled and current_nat_rank is not None:
+        if previous_nat_rank is None:
+            changes["rank"].append(
+                f"Entered USA National Top 50 in {primary_event_label} at #{current_nat_rank}"
+            )
+        elif (previous_nat_rank - current_nat_rank) >= 3:
+            changes["rank"].append(
+                f"Climbed {previous_nat_rank - current_nat_rank} spots in USA National Rankings ({primary_event_label}: #{previous_nat_rank} → #{current_nat_rank})"
+            )
+
+    # 5. Local LSC Peer Drop in Primary Event
+    if "rival" in enabled and previous_lsc_peers:
+        lsc = swimmer.get("lsc", "LSC").upper()
+        for peer_name, new_t in current_lsc_peers.items():
+            old_t = previous_lsc_peers.get(peer_name)
+            if not old_t:
+                continue
+            new_s = time_to_seconds(new_t)
+            old_s = time_to_seconds(old_t)
+            if new_s is not None and old_s is not None and new_s < old_s:
+                changes["rival"].append(
+                    f"{lsc} Peer {peer_name} ({primary_event_label}): {old_t} → {new_t} (-{old_s - new_s:.2f}s)"
+                )
+
+    return {k: v for k, v in changes.items() if v}
 
 
 # ---------------------------------------------------------------------------
@@ -603,7 +649,7 @@ def scrape_gopsusports_mens_news(page: Any) -> list[dict[str, str]]:
 
 
 # ---------------------------------------------------------------------------
-# Per-Swimmer History & HTML Dashboard Renderer (Chart.js + Mobile Accordions)
+# Per-Swimmer History & HTML Dashboard Renderer
 # ---------------------------------------------------------------------------
 def load_swimmer_history(swimmer_id: str) -> dict[str, Any]:
     path = HISTORY_DIR / f"{swimmer_id}.json"
@@ -682,15 +728,15 @@ def render_progress_bar(label: str, cut_str: str, pb_sec: float, start_sec: floa
 def build_web_dashboard(
     swimmer: dict[str, Any],
     current_pbs: dict[str, dict[str, str]],
-    previous_pbs: dict[str, dict[str, str]],
+    detected_changes: dict[str, list[str]],
     history_runs: list[dict[str, Any]],
     leaderboard_top: list[dict[str, str]],
     lsc_peers: list[dict[str, str]],
     recent_meets: list[str],
     news_items: list[dict[str, str]],
-    official_pi: float | None,
+    current_pi: float,
     data_source_label: str,
-) -> tuple[str, float, list[str]]:
+) -> str:
     today = date.today()
     report_date = datetime.now(timezone.utc).strftime("%A, %b %d, %Y")
     gender = swimmer.get("gender", "M").upper()
@@ -699,20 +745,9 @@ def build_web_dashboard(
     college_commit = swimmer.get("college_commit")
     nat_standards = DEFAULT_NATIONAL_STANDARDS.get(gender, DEFAULT_NATIONAL_STANDARDS["M"])
 
-    pi_data = calculate_power_index(current_pbs, gender)
-    current_pi = official_pi if official_pi is not None else pi_data["composite"]
     hero_events = select_hero_events(current_pbs, gender)
     primary_hero = hero_events[0] if hero_events else None
 
-    # Weekly PB Drops
-    weekly_drops: list[str] = []
-    for ev, info in current_pbs.items():
-        curr_s = time_to_seconds(info["time"])
-        prev_s = time_to_seconds(previous_pbs.get(ev, {}).get("time", ""))
-        if curr_s is not None and prev_s is not None and curr_s < prev_s:
-            weekly_drops.append(f"{ev}: {previous_pbs[ev]['time']} → {info['time']} (-{prev_s - curr_s:.2f}s)")
-
-    # Cross-course Winter Juniors check
     wj_qual_events: list[str] = []
     for ev, info in current_pbs.items():
         pb_s = time_to_seconds(info["time"])
@@ -722,7 +757,6 @@ def build_web_dashboard(
             if pb_s is not None and c_s is not None and pb_s <= c_s:
                 wj_qual_events.append(f"{ev} ({info['time']})")
 
-    # Build Trend Chart Series from history_runs
     chart_labels = [r.get("timestamp", "")[:10] for r in history_runs[-16:]] + [today.isoformat()]
     chart_pi = [r.get("power_index", current_pi) for r in history_runs[-16:]] + [current_pi]
     primary_scy_ev = primary_hero["scy_ev"] if primary_hero else "100 Y Free"
@@ -733,7 +767,6 @@ def build_web_dashboard(
         chart_ev_times.append(t_val if t_val is not None else primary_scy_sec)
     chart_ev_times.append(primary_scy_sec)
 
-    # Render Hero Race Cards
     hero_cards_html = []
     for h in hero_events:
         scy_ev, lcm_ev = h["scy_ev"], h["lcm_ev"]
@@ -776,7 +809,6 @@ def build_web_dashboard(
             """
         )
 
-    # Section 4: College Depth (if committed) OR High School / Club Roadmap
     if college_commit and swimmer.get("id") == "2847057":
         s100y = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", "")) or 55.92
         s200y = current_pbs.get("200 Y Breast", {}).get("time", "2:05.48")
@@ -808,7 +840,6 @@ def build_web_dashboard(
         </div>
         """
     else:
-        # Uncommitted / Age-Group Roadmap
         meet_rows = []
         for m in CHAMPIONSHIP_MEET_DEFINITIONS:
             if m["end_date"] < today:
@@ -828,11 +859,10 @@ def build_web_dashboard(
         </div>
         """
 
-    # Section 5: Auto-Discovered LSC Peers & National Leaderboard
     lsc_rows = "".join(
         f"<tr><td>#{r['rank']}</td><td><strong>{r['name']}</strong></td><td>{r['team']}</td><td class='mono'>{r['time']}</td><td class='muted'>{r['date']}</td></tr>"
         for r in lsc_peers[:8]
-    ) or "<tr><td colspan='5' class='muted'>No LSC top-50 entries matched this week.</td></tr>"
+    ) or "<tr><td colspan='5' class='muted'>No LSC top-50 entries matched this run.</td></tr>"
 
     nat_rows = "".join(
         f"<tr class='{'highlight-row' if swimmer['name'].lower() in r['name'].lower() else ''}'><td>#{r['rank']}</td><td><strong>{r['name']}</strong></td><td>{r['team']}</td><td class='mono'>{r['time']}</td><td class='muted'>{r['date']}</td></tr>"
@@ -844,7 +874,6 @@ def build_web_dashboard(
         for n in news_items
     ) or f"<li class='muted'>No new swimming headlines matched in the last {NEWS_MAX_AGE_DAYS} days.</li>"
 
-    # Full Event Sheet inside Mobile-Friendly <details> Accordions
     stroke_accordions = []
     for stroke in ("Breaststroke", "Freestyle", "IM", "Butterfly", "Backstroke"):
         evs = [(ev, info) for ev, info in current_pbs.items() if info.get("stroke", detect_stroke(ev)) == stroke]
@@ -872,19 +901,20 @@ def build_web_dashboard(
             """
         )
 
+    all_change_lines = [line for group in detected_changes.values() for line in group]
     pulse_summary = (
-        " &bull; ".join(f"<strong>{d}</strong>" for d in weekly_drops)
-        if weekly_drops
-        else "Quiet week on the clock—no new personal bests posted since last Monday."
+        " &bull; ".join(f"<strong>{d}</strong>" for d in all_change_lines)
+        if all_change_lines
+        else "Quiet on the clock—no new personal bests, cuts, or ranking shifts since last check."
     )
 
-    html = f"""<!DOCTYPE html>
+    return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>{swimmer['name']} — Weekly Swim &amp; Recruiting Dashboard</title>
+  <title>{swimmer['name']} — Swim &amp; Recruiting Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {{ --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0284c7; --navy:#0f172a; }}
@@ -937,7 +967,7 @@ def build_web_dashboard(
 <body>
   <div class="wrap">
     <div class="hero">
-      <div class="kicker">Monday Swim &amp; Recruiting Dashboard</div>
+      <div class="kicker">Swim &amp; Recruiting Dashboard</div>
       <h1><a href="https://www.swimcloud.com/swimmer/{swimmer['id']}/" target="_blank" rel="noopener">{swimmer['name']}</a></h1>
       <div class="sub">
         {swimmer.get('club', '')} &bull; {swimmer.get('high_school', '')} '{str(swimmer.get('grad_year', ''))[-2:]}
@@ -969,7 +999,7 @@ def build_web_dashboard(
         </div>
       </div>
       <div style="font-size:13.5px;">
-        <strong>This Week's Clock:</strong> {pulse_summary}
+        <strong>Latest Changes:</strong> {pulse_summary}
         {f"<div class='muted' style='margin-top:4px;'>Recent Meets: {', '.join(recent_meets[:3])}</div>" if recent_meets else ""}
       </div>
     </div>
@@ -1008,7 +1038,7 @@ def build_web_dashboard(
     {''.join(stroke_accordions)}
 
     <footer>
-      Private Family Dashboard &bull; Updated automatically every Monday via Swimcloud, SwimStandards, ScoreMeUp &amp; SwimSwam.
+      Private Family Dashboard &bull; Updated automatically via Swimcloud, SwimStandards, ScoreMeUp &amp; SwimSwam.
     </footer>
   </div>
 
@@ -1050,17 +1080,28 @@ def build_web_dashboard(
 </body>
 </html>
 """
-    return html, current_pi, weekly_drops
 
 
 # ---------------------------------------------------------------------------
-# Optional Lightweight Email Notification (Link + PB Drops)
+# Multi-Trigger Alert Emailer (Fires Only When at Least 1 Trigger Matches)
 # ---------------------------------------------------------------------------
-def send_dashboard_alert(swimmer: dict[str, Any], dashboard_url: str, current_pi: float, weekly_drops: list[str]) -> None:
+TRIGGER_LABELS = {
+    "pb": "New Personal Bests",
+    "cut": "New Time Standards Unlocked",
+    "pi": "Recruiting Power Index Milestone",
+    "rank": "National Ranking Jump",
+    "rival": "Local LSC Peer Activity",
+}
+
+
+def send_multi_trigger_alert(
+    swimmer: dict[str, Any],
+    dashboard_url: str,
+    current_pi: float,
+    detected_changes: dict[str, list[str]],
+) -> None:
     recipient = (swimmer.get("notify_email") or "").strip()
-    if not recipient:
-        return
-    if swimmer.get("notify_only_on_pb", True) and not weekly_drops:
+    if not recipient or not detected_changes:
         return
 
     smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
@@ -1069,36 +1110,68 @@ def send_dashboard_alert(swimmer: dict[str, Any], dashboard_url: str, current_pi
     if not (smtp_user and smtp_pass):
         return
 
-    msg = MIMEMultipart("alternative")
-    subject_prefix = "New PB Drop!" if weekly_drops else "Monday Swim Dashboard Updated"
-    msg["Subject"] = f"{subject_prefix} {swimmer['name']} (Index {current_pi:.2f})"
-    msg["From"] = smtp_user
-    msg["To"] = recipient
+    # Build a crisp, informative subject line reflecting the top milestone
+    if "cut" in detected_changes:
+        headline = f"New Cut Unlocked! {swimmer['name']}"
+    elif "pb" in detected_changes:
+        headline = f"New PB Drop! {swimmer['name']}"
+    elif "rank" in detected_changes:
+        headline = f"National Ranking Move! {swimmer['name']}"
+    elif "pi" in detected_changes:
+        headline = f"Recruiting Index Improved! {swimmer['name']}"
+    else:
+        headline = f"Swim Alert: {swimmer['name']}"
 
-    drops_html = (
-        "<ul>" + "".join(f"<li><strong>{d}</strong></li>" for d in weekly_drops) + "</ul>"
-        if weekly_drops
-        else "<p>No new personal bests this week, but rankings and meet countdowns have been refreshed.</p>"
-    )
+    sections_html = []
+    plain_lines = [f"{swimmer['name']} — New Swim Alert (Index {current_pi:.2f}):", ""]
+    for key in ("cut", "pb", "pi", "rank", "rival"):
+        items = detected_changes.get(key, [])
+        if not items:
+            continue
+        label = TRIGGER_LABELS[key]
+        lis = "".join(f"<li style='margin-bottom:4px;'><strong>{it}</strong></li>" for it in items)
+        sections_html.append(
+            f"""
+            <div style="margin-bottom:12px;">
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;">{label}</div>
+              <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#1e293b;">{lis}</ul>
+            </div>
+            """
+        )
+        plain_lines.append(f"{label}:")
+        plain_lines.extend(f"  - {it}" for it in items)
+
+    plain_lines.append(f"\nView full dashboard: {dashboard_url}")
+
     html_body = f"""
-    <div style="font-family:sans-serif;max-width:560px;padding:16px;">
-      <h2 style="margin:0 0 8px;">{swimmer['name']} — Weekly Swim Update</h2>
-      {drops_html}
-      <p style="margin-top:16px;">
-        <a href="{dashboard_url}" style="background:#0284c7;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:700;">
-          Open Interactive Swim Dashboard &rarr;
-        </a>
-      </p>
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:580px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+      <div style="background:#0f172a;color:#ffffff;padding:16px 20px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8;font-weight:700;">Swim Milestone Alert</div>
+        <h2 style="margin:4px 0 0;font-size:18px;">{swimmer['name']} &bull; Index {current_pi:.2f}</h2>
+      </div>
+      <div style="padding:18px 20px;">
+        {''.join(sections_html)}
+        <div style="margin-top:18px;">
+          <a href="{dashboard_url}" style="display:inline-block;background:#0284c7;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:700;font-size:13.5px;">
+            Open Interactive Swim Dashboard &rarr;
+          </a>
+        </div>
+      </div>
     </div>
     """
-    msg.attach(MIMEText(f"View {swimmer['name']}'s updated swim dashboard: {dashboard_url}", "plain"))
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"{headline} (Index {current_pi:.2f})"
+    msg["From"] = smtp_user
+    msg["To"] = recipient
+    msg.attach(MIMEText("\n".join(plain_lines), "plain"))
     msg.attach(MIMEText(html_body, "html"))
 
     context = ssl.create_default_context()
     with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=30) as server:
         server.login(smtp_user, smtp_pass)
         server.sendmail(smtp_user, [recipient], msg.as_string())
-    print(f"[OK] Sent dashboard link email to {recipient}")
+    print(f"[OK] Sent multi-trigger alert ({', '.join(detected_changes.keys())}) to {recipient}")
 
 
 # ---------------------------------------------------------------------------
@@ -1113,13 +1186,12 @@ def main() -> None:
     swimmers = [s for s in config.get("swimmers", []) if s.get("id") and s.get("id") != "0000000"]
 
     SITE_DIR.mkdir(parents=True, exist_ok=True)
-    # Minimal noindex landing page with zero links to any swimmer dashboard
     (SITE_DIR / "index.html").write_text(
         """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Swim Digest</title></head>
 <body style="font-family:sans-serif;color:#475569;padding:40px;text-align:center;">
   <h3>Private Swim &amp; Recruiting Dashboards</h3>
-  <p>Please use your family's direct bookmark link to view your swimmer's weekly dashboard.</p>
+  <p>Please use your family's direct bookmark link to view your swimmer's dashboard.</p>
 </body></html>
 """,
         encoding="utf-8",
@@ -1148,11 +1220,20 @@ def main() -> None:
             print(f"[INFO] Processing {swimmer['name']} (ID {sid})...")
             history = load_swimmer_history(sid)
             last_run = history["runs"][-1] if history["runs"] else {}
+
             prev_pbs = last_run.get("pbs", {})
+            prev_pi = last_run.get("power_index")
+            prev_cuts = set(last_run.get("achieved_cuts", []))
+            prev_nat_rank = last_run.get("nat_rank")
+            prev_lsc_peers = last_run.get("lsc_peers", {})
 
             sc_times, official_pi, source_label = try_scrape_swimcloud(page, sid)
             ss_times, recent_meets = parse_swimstandards_profile(page, swimmer.get("swimstandards_slug", ""))
             current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), {**ss_times, **sc_times}, prev_pbs)
+
+            pi_info = calculate_power_index(current_pbs, gender)
+            current_pi = official_pi if official_pi is not None else pi_info["composite"]
+            current_cuts = compute_achieved_cuts(current_pbs, gender, age_group)
 
             hero_events = select_hero_events(current_pbs, gender)
             primary_scy_ev = hero_events[0]["scy_ev"] if hero_events else "100 Y Free"
@@ -1161,11 +1242,34 @@ def main() -> None:
             if board_slug not in leaderboard_cache:
                 leaderboard_cache[board_slug] = scrape_scoremeup_leaderboard(page, board_slug, limit=50)
             full_board = leaderboard_cache[board_slug]
-            lsc_peers = [
+
+            current_nat_rank: int | None = None
+            for row in full_board:
+                if swimmer["name"].lower() in row["name"].lower():
+                    current_nat_rank = int(row["rank"])
+                    break
+
+            lsc_peers_list = [
                 r for r in full_board
                 if (r.get("lsc", "").upper() == lsc or f"({lsc})" in r.get("team", "").upper())
                 and swimmer["name"].lower() not in r["name"].lower()
             ]
+            current_lsc_peers_map = {r["name"]: r["time"] for r in lsc_peers_list}
+
+            detected_changes = detect_swimmer_changes(
+                swimmer=swimmer,
+                current_pbs=current_pbs,
+                previous_pbs=prev_pbs,
+                current_pi=current_pi,
+                previous_pi=prev_pi,
+                current_cuts=current_cuts,
+                previous_cuts=prev_cuts,
+                current_nat_rank=current_nat_rank,
+                previous_nat_rank=prev_nat_rank,
+                current_lsc_peers=current_lsc_peers_map,
+                previous_lsc_peers=prev_lsc_peers,
+                primary_event_label=primary_scy_ev,
+            )
 
             # Gather recency-filtered news tailored to this swimmer
             rss_recruiting = fetch_rss_items(SWIMSWAM_RECRUITING_RSS, gender=gender, max_items=40)
@@ -1189,16 +1293,16 @@ def main() -> None:
                     seen_titles.add(item["title"].lower())
                     deduped_news.append(item)
 
-            html, current_pi, weekly_drops = build_web_dashboard(
+            html = build_web_dashboard(
                 swimmer=swimmer,
                 current_pbs=current_pbs,
-                previous_pbs=prev_pbs,
+                detected_changes=detected_changes,
                 history_runs=history["runs"],
                 leaderboard_top=full_board[:10],
-                lsc_peers=lsc_peers,
+                lsc_peers=lsc_peers_list,
                 recent_meets=recent_meets,
                 news_items=deduped_news[:5],
-                official_pi=official_pi,
+                current_pi=current_pi,
                 data_source_label=source_label,
             )
 
@@ -1209,13 +1313,16 @@ def main() -> None:
                 {
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                     "power_index": current_pi,
+                    "nat_rank": current_nat_rank,
+                    "achieved_cuts": sorted(current_cuts),
+                    "lsc_peers": current_lsc_peers_map,
                     "pbs": current_pbs,
                 }
             )
             save_swimmer_history(sid, history)
 
-            if site_base_url:
-                send_dashboard_alert(swimmer, f"{site_base_url}/{out_filename}", current_pi, weekly_drops)
+            if site_base_url and detected_changes:
+                send_multi_trigger_alert(swimmer, f"{site_base_url}/{out_filename}", current_pi, detected_changes)
 
             page.wait_for_timeout(2000)
 
