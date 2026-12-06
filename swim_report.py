@@ -927,10 +927,11 @@ def scrape_scoremeup_fallback(page: Any, event_name: str, gender: str, age_group
     slug = f"{ev_slug}-{g_word}-{age_group}"
     rows: list[dict[str, str]] = []
     cut_tokens = {"aaaa", "aaa", "aa", "a", "bb", "b", "min", "jr", "fut", "sec", "ot"}
-    for pg in range(1, 3):
+    for pg in range(1, 4):
         try:
             page.goto(f"{SCOREMEUP_BASE}/{slug}?page={pg}", wait_until="domcontentloaded", timeout=18000)
             page.wait_for_timeout(1300)
+            page_rows = 0
             for row in BeautifulSoup(page.content(), "lxml").select("table tr"):
                 cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in row.find_all(["td", "th"])]
                 if len(cells) >= 4 and cells[0].isdigit() and time_to_seconds(cells[2]) is not None:
@@ -952,10 +953,12 @@ def scrape_scoremeup_fallback(page: Any, event_name: str, gender: str, age_group
                             "date": "",
                         }
                     )
+                    page_rows += 1
+            if page_rows == 0:
+                break
         except Exception:
             break
     return rows
-
 
 # ---------------------------------------------------------------------------
 # Recency-Filtered News Scrapers (<= 45 Days)
