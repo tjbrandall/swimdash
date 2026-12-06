@@ -24,7 +24,6 @@ HISTORY_DIR = DATA_DIR / "history"
 SITE_DIR = Path("docs")
 
 SWIMSTANDARDS_BASE = "https://swimstandards.com"
-SCOREMEUP_BASE = "https://www.scoremeup.com/countries/USA/rankings"
 PSU_NEWS_URL = "https://gopsusports.com/sports/mens-swimming-and-diving/news"
 SWIMSWAM_PSU_RSS = "https://swimswam.com/tag/penn-state-swimming-and-diving/feed/"
 SWIMSWAM_BIGTEN_RSS = "https://swimswam.com/tag/big-ten/feed/"
@@ -32,23 +31,6 @@ SWIMSWAM_RECRUITING_RSS = "https://swimswam.com/tag/college-recruiting/feed/"
 
 NEWS_MAX_AGE_DAYS = 45
 DEFAULT_TRIGGERS = ["pb", "cut", "pi", "rank", "rival"]
-
-# Major LSC club keywords so regional peer matching works even when leaderboards
-# display club names instead of 2-letter LSC codes
-LSC_CLUB_KEYWORDS: dict[str, list[str]] = {
-    "PC": [
-        "quicksilver", "qss", "santa clara", "scsc", "de anza", "daca",
-        "palo alto", "pasa", "alto", "crow canyon", "crow", "terrapins", "tera",
-        "pleasanton", "pls", "orinda", "oaq", "san ramon", "srva", "walnut creek",
-        "wcab", "almaden", "peak", "south bay", "morgan hill", "mako", "neptune",
-        "north bay", "marin", "sunnyvale", "los altos", "menlo", "burlingame",
-        "san mateo", "fog city", "pacific", "california capital", "cca", "sierra marlins",
-        "smst", "dart", "davis", "woodland", "napa", "vallejo", "el cerrito",
-    ],
-    "SCS": ["nova", "irvine", "mission viejo", "nadadores", "rose bowl", "sandpipers", "socal", "la mirada", "canyons"],
-    "PV": ["nation's capital", "ncap", "machine", "rms", "rockville", "york", "arlington", "snow"],
-    "MA": ["suburban", "germantown", "north baltimore", "nbac", "delaware", "parkland", "emmaus"],
-}
 
 # ---------------------------------------------------------------------------
 # Swimcloud Power Index Base Standards (Boys & Girls 2028 Standards)
@@ -111,6 +93,13 @@ MOTIVATIONAL_CUTS: dict[tuple[str, str], dict[str, dict[str, str]]] = {
         "200 Y Fly": {"AAAA": "1:52.29", "AAA": "1:57.69", "AA": "2:02.99", "A": "2:08.39"},
         "100 Y Back": {"AAAA": "51.09", "AAA": "53.49", "AA": "55.99", "A": "58.39"},
         "200 Y Back": {"AAAA": "1:51.39", "AAA": "1:56.69", "AA": "2:01.99", "A": "2:07.29"},
+    },
+    ("M", "17-18"): {
+        "50 Y Breast": {"AAAA": "25.89", "AAA": "27.09", "AA": "28.29", "A": "29.49"},
+        "100 Y Breast": {"AAAA": "56.19", "AAA": "58.79", "AA": "1:01.49", "A": "1:04.09"},
+        "200 Y Breast": {"AAAA": "2:02.49", "AAA": "2:08.29", "AA": "2:14.09", "A": "2:19.99"},
+        "100 L Breast": {"AAAA": "1:04.49", "AAA": "1:07.49", "AA": "1:10.59", "A": "1:13.69"},
+        "200 L Breast": {"AAAA": "2:20.89", "AAA": "2:27.59", "AA": "2:34.29", "A": "2:40.99"},
     },
     ("F", "13-14"): {
         "50 Y Free": {"AAAA": "24.09", "AAA": "25.19", "AA": "26.39", "A": "27.49"},
@@ -223,6 +212,11 @@ PSU_FALL_2028_ROSTER: list[dict[str, str]] = [
 # ---------------------------------------------------------------------------
 # Time Math, Points & Event Auto-Detection
 # ---------------------------------------------------------------------------
+def clean_leaderboard_text(raw: str) -> str:
+    cleaned = re.sub(r"\\+", "", raw or "")
+    return " ".join(cleaned.split()).strip()
+
+
 def time_to_seconds(time_str: str) -> float | None:
     if not time_str:
         return None
@@ -257,10 +251,35 @@ def get_canonical_event(event_name: str) -> str:
     return re.sub(r"\s+[YLS]\s+", " ", event_name.strip(), flags=re.I)
 
 
-def event_to_scoremeup_slug(event_name: str, gender: str, age_group: str) -> str:
-    ev_slug = "-".join(event_name.lower().split())
-    g_word = "boys" if gender.upper() == "M" else "girls"
-    return f"{ev_slug}-{g_word}-{age_group}"
+def resolve_swimmer_age_group(swimmer: dict[str, Any], ref_date: date | None = None) -> str:
+    dob_str = (swimmer.get("dob") or "").strip()
+    if dob_str:
+        try:
+            dob = date.fromisoformat(dob_str)
+            today = ref_date or date.today()
+            age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+            if age <= 10:
+                return "9-10"
+            if age <= 12:
+                return "11-12"
+            if age <= 14:
+                return "13-14"
+            if age <= 16:
+                return "15-16"
+            return "17-18"
+        except ValueError:
+            pass
+    return str(swimmer.get("age_group", "15-16"))
+
+
+def event_to_swimstandards_rank_url(event_name: str, gender: str, age_group: str, region: str = "usa") -> str:
+    parts = event_name.strip().split()
+    dist = parts[0]
+    course = "lcm" if parts[1].upper() == "L" else ("scm" if parts[1].upper() == "S" else "scy")
+    stroke_map = {"free": "fr", "back": "bk", "breast": "br", "fly": "fl", "im": "im"}
+    stroke_code = stroke_map.get(parts[2].lower(), parts[2].lower())
+    g_word = "male" if gender.upper() == "M" else "female"
+    return f"{SWIMSTANDARDS_BASE}/rankings/{dist}{stroke_code}-{course}-{age_group}-{g_word}-{region.lower()}"
 
 
 def calc_event_points(event_name: str, time_sec: float | None, gender: str) -> float | None:
@@ -356,20 +375,6 @@ def compute_achieved_cuts(
 # ---------------------------------------------------------------------------
 # Head-to-Head Competition Window (Directly Above & Below Swimmer)
 # ---------------------------------------------------------------------------
-def is_lsc_match(row: dict[str, str], target_lsc: str) -> bool:
-    lsc_up = target_lsc.strip().upper()
-    if not lsc_up:
-        return False
-    row_lsc = row.get("lsc", "").strip().upper()
-    team_str = row.get("team", "").strip().lower()
-    if row_lsc == lsc_up or f"({lsc_up.lower()})" in team_str or f"-{lsc_up.lower()}" in team_str:
-        return True
-    for kw in LSC_CLUB_KEYWORDS.get(lsc_up, []):
-        if kw in team_str:
-            return True
-    return False
-
-
 def build_competition_window(
     board: list[dict[str, str]],
     swimmer_name: str,
@@ -378,25 +383,18 @@ def build_competition_window(
     above: int = 5,
     below: int = 5,
 ) -> tuple[list[dict[str, Any]], int | None]:
-    """
-    Build a head-to-head slice centered directly around the swimmer's live PB,
-    returning rows with exact time deltas (negative = faster ahead of swimmer,
-    positive = slower behind swimmer) and the swimmer's rank within the list.
-    """
     pb_sec = time_to_seconds(swimmer_pb_str)
     if not board or pb_sec is None:
         return [], None
 
-    # Deduplicate swimmers on the board keeping each swimmer's fastest entry
     deduped: list[dict[str, Any]] = []
     seen_names: set[str] = set()
-    self_idx: int | None = None
 
     for r in board:
         t_s = time_to_seconds(r.get("time", ""))
         if t_s is None:
             continue
-        name_key = r["name"].strip().lower()
+        name_key = clean_leaderboard_text(r["name"]).lower()
         if name_key in seen_names:
             continue
         seen_names.add(name_key)
@@ -404,26 +402,21 @@ def build_competition_window(
         is_self = swimmer_name.lower() in name_key
         entry = {
             "rank": r.get("rank", ""),
-            "name": r["name"],
-            "team": r.get("team", ""),
+            "name": clean_leaderboard_text(r["name"]),
+            "team": clean_leaderboard_text(r.get("team", "")),
             "lsc": r.get("lsc", ""),
             "time": r["time"],
             "time_sec": t_s,
             "date": r.get("date", ""),
             "is_self": is_self,
         }
-        if is_self:
-            # Prefer the swimmer's fastest known PB if newer than leaderboard cache
-            if pb_sec < t_s:
-                entry["time"] = swimmer_pb_str
-                entry["time_sec"] = pb_sec
-            self_idx = len(deduped)
+        if is_self and pb_sec < t_s:
+            entry["time"] = swimmer_pb_str
+            entry["time_sec"] = pb_sec
         deduped.append(entry)
 
-    # Sort strictly by time ascending
     deduped.sort(key=lambda x: x["time_sec"])
 
-    # Re-locate or insert swimmer at their exact PB slot if not found in scraped pages
     self_idx = next((i for i, e in enumerate(deduped) if e["is_self"]), None)
     if self_idx is None:
         insert_pos = next((i for i, e in enumerate(deduped) if e["time_sec"] > pb_sec), len(deduped))
@@ -444,12 +437,12 @@ def build_competition_window(
         self_idx = insert_pos
 
     for idx, e in enumerate(deduped):
-        if not str(e["rank"]).startswith("~") and not str(e["rank"]).startswith(">"):
-            e["display_rank"] = f"#{idx + 1}"
+        raw_r = str(e["rank"]).lstrip("#~>")
+        if raw_r.isdigit():
+            e["display_rank"] = f"#{raw_r}"
         else:
-            e["display_rank"] = str(e["rank"])
-        diff = e["time_sec"] - pb_sec
-        e["delta_sec"] = round(diff, 2)
+            e["display_rank"] = f"~{idx + 1}"
+        e["delta_sec"] = round(e["time_sec"] - pb_sec, 2)
 
     start = max(0, self_idx - above)
     end = min(len(deduped), self_idx + below + 1)
@@ -527,7 +520,7 @@ def detect_swimmer_changes(
 
 
 # ---------------------------------------------------------------------------
-# Live Scraping (Swimcloud, SwimStandards, ScoreMeUp, GoPSUsports, SwimSwam)
+# Live Scraping (Swimcloud, SwimStandards Rankings, GoPSUsports, SwimSwam)
 # ---------------------------------------------------------------------------
 def is_cloudflare_blocked(html_text: str) -> bool:
     markers = ["just a moment...", "attention required! | cloudflare", "cf-browser-verification", "challenge-platform"]
@@ -609,7 +602,7 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
         page.wait_for_timeout(2000)
         soup = BeautifulSoup(page.content(), "lxml")
         for row in soup.select("table tr"):
-            cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
+            cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in row.find_all(["td", "th"])]
             if len(cells) >= 2:
                 ev_raw, t_raw = cells[0], cells[1]
                 if re.match(r"^\d+\s+[YLS]\s+(Free|Back|Breast|Fly|IM)$", ev_raw, re.I) and time_to_seconds(t_raw) is not None:
@@ -629,53 +622,50 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
     return scraped_times, list(dict.fromkeys(recent_meets))[:4]
 
 
-def scrape_scoremeup_leaderboard(page: Any, event_slug: str, pages: int = 3) -> list[dict[str, str]]:
+def scrape_open_leaderboard(page: Any, event_name: str, gender: str, age_group: str, region: str = "usa") -> list[dict[str, str]]:
     """
-    Scrape multiple pages of ScoreMeUp rankings and dynamically detect which column
-    holds the club/LSC vs. motivational standard badge ('AAAA Min', etc.).
+    Scrape open rankings starting at Rank #1 from SwimStandards (both USA national
+    and LSC-specific URLs like '-pc').
     """
     rows: list[dict[str, str]] = []
-    cut_tokens = {"aaaa", "aaa", "aa", "a", "bb", "b", "min", "jr", "fut", "sec", "ot"}
-    for pg in range(1, pages + 1):
-        try:
-            page.goto(f"{SCOREMEUP_BASE}/{event_slug}?page={pg}", wait_until="domcontentloaded", timeout=18000)
-            page.wait_for_timeout(1300)
-            tr_list = BeautifulSoup(page.content(), "lxml").select("table tr")
-            added = 0
-            for row in tr_list:
-                cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
-                if len(cells) >= 4 and cells[0].isdigit() and time_to_seconds(cells[2]) is not None:
-                    # Extract club/LSC from remaining columns, skipping motivational cut labels
-                    club_val = ""
-                    lsc_val = ""
-                    date_val = ""
-                    for extra in cells[3:]:
-                        low = extra.lower()
-                        if re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", extra) or re.match(r"^20\d{2}-\d{2}-\d{2}$", extra):
-                            date_val = extra
-                        elif any(tok == low.split()[0] for tok in cut_tokens if low):
-                            continue
-                        elif len(extra) == 2 and extra.isupper():
-                            lsc_val = extra
-                        elif not club_val and len(extra) > 2:
-                            club_val = extra
+    url = event_to_swimstandards_rank_url(event_name, gender, age_group, region=region)
+    try:
+        page.goto(url, wait_until="domcontentloaded", timeout=20000)
+        page.wait_for_timeout(2000)
+        for row in BeautifulSoup(page.content(), "lxml").select("table tr"):
+            cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in row.find_all(["td", "th"])]
+            if len(cells) < 5:
+                continue
+            rank_digits = re.sub(r"[^\d]", "", cells[0])
+            if not rank_digits:
+                continue
 
-                    rows.append(
-                        {
-                            "rank": cells[0],
-                            "name": cells[1],
-                            "time": cells[2],
-                            "lsc": lsc_val,
-                            "team": club_val or lsc_val or "USA Swimming",
-                            "date": date_val,
-                        }
-                    )
-                    added += 1
-            if added == 0:
-                break
-        except Exception as exc:
-            print(f"[WARN] ScoreMeUp scrape skipped for {event_slug} page {pg}: {exc}")
-            break
+            name_val = re.sub(r"^Name\s+", "", cells[1], flags=re.I).strip()
+            team_val = ""
+            time_val = ""
+            date_val = ""
+            for cell in cells[2:]:
+                c_clean = re.sub(r"^(Team|Time|Meet Start)\s+", "", cell, flags=re.I).strip()
+                if not time_val and re.match(r"^\d{1,2}:\d{2}\.\d{2}$|^\d{2}\.\d{2}$", c_clean):
+                    time_val = c_clean
+                elif not date_val and (re.match(r"^\d{1,2}/\d{1,2}/\d{4}$", c_clean) or re.match(r"^20\d{2}-\d{2}-\d{2}$", c_clean)):
+                    date_val = c_clean
+                elif not team_val and not c_clean.isdigit() and len(c_clean) >= 2 and c_clean not in {"—", "-"}:
+                    team_val = c_clean
+
+            if name_val and time_to_seconds(time_val) is not None:
+                rows.append(
+                    {
+                        "rank": rank_digits,
+                        "name": name_val,
+                        "time": time_val,
+                        "lsc": region.upper() if region.lower() != "usa" else "",
+                        "team": team_val or "USA Swimming",
+                        "date": date_val,
+                    }
+                )
+    except Exception as exc:
+        print(f"[WARN] SwimStandards ranking scrape skipped ({url}): {exc}")
     return rows
 
 
@@ -923,7 +913,7 @@ def build_web_dashboard(
     today = date.today()
     report_date = datetime.now(timezone.utc).strftime("%A, %b %d, %Y")
     gender = swimmer.get("gender", "M").upper()
-    age_group = swimmer.get("age_group", "15-16")
+    age_group = resolve_swimmer_age_group(swimmer, today)
     lsc = swimmer.get("lsc", "PC").upper()
     college_commit = swimmer.get("college_commit")
     nat_standards = DEFAULT_NATIONAL_STANDARDS.get(gender, DEFAULT_NATIONAL_STANDARDS["M"])
@@ -1125,7 +1115,7 @@ def build_web_dashboard(
         nat_window, "National competition window temporarily unavailable."
     )
     lsc_rows_html = render_competition_table_rows(
-        lsc_window, f"No {lsc} LSC peers found in the top 150 national database for {primary_scy_ev}."
+        lsc_window, f"No {lsc} LSC peers found for {primary_scy_ev}."
     )
 
     news_html = "".join(
@@ -1274,7 +1264,7 @@ def build_web_dashboard(
     <div class="small" style="font-weight:700;margin:8px 0 6px;">A. USA {age_group} National Field (5 Ahead &amp; 5 Behind)</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club / LSC</th><th>Best Time</th><th>Gap vs. {swimmer['name'].split()[0]}</th></tr></thead>
+        <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {swimmer['name'].split()[0]}</th></tr></thead>
         <tbody>{nat_rows_html}</tbody>
       </table>
     </div>
@@ -1294,7 +1284,7 @@ def build_web_dashboard(
     {''.join(stroke_accordions)}
 
     <footer>
-      Private Family Dashboard &bull; Updated automatically via Swimcloud, SwimStandards, ScoreMeUp &amp; SwimSwam.
+      Private Family Dashboard &bull; Updated automatically via Swimcloud, SwimStandards &amp; SwimSwam.
     </footer>
   </div>
 </body>
@@ -1405,9 +1395,6 @@ def send_multi_trigger_alert(
         except Exception as exc_465:
             print(f"[WARN] Email alert skipped (587: {exc_587} | 465: {exc_465})")
 
-    except Exception as exc_465:
-        print(f"[WARN] Email alert skipped (587: {exc_587} | 465: {exc_465})")
-
 
 # ---------------------------------------------------------------------------
 # Main Batch Runner
@@ -1444,7 +1431,7 @@ def main() -> None:
         page = context.new_page()
 
         official_psu_news = scrape_gopsusports_mens_news(page)
-        leaderboard_cache: dict[str, list[dict[str, str]]] = {}
+        leaderboard_cache: dict[tuple[str, str], list[dict[str, str]]] = {}
 
         for swimmer in swimmers:
             sid = str(swimmer["id"]).strip()
@@ -1456,10 +1443,10 @@ def main() -> None:
                 swimmer["notify_email"] = secret_entry["email"]
 
             gender = swimmer.get("gender", "M").upper()
-            age_group = swimmer.get("age_group", "15-16")
+            age_group = resolve_swimmer_age_group(swimmer)
             lsc = swimmer.get("lsc", "PC").upper()
 
-            print(f"[INFO] Processing {swimmer['name']} (ID {sid})...")
+            print(f"[INFO] Processing {swimmer['name']} (ID {sid}, age group {age_group})...")
             history = load_swimmer_history(sid)
             last_run = history["runs"][-1] if history["runs"] else {}
 
@@ -1480,11 +1467,16 @@ def main() -> None:
             hero_events = select_hero_events(current_pbs, gender)
             primary_scy_ev = hero_events[0]["scy_ev"] if hero_events else "100 Y Free"
             primary_pb_str = current_pbs.get(primary_scy_ev, {}).get("time", "")
-            board_slug = event_to_scoremeup_slug(primary_scy_ev, gender, age_group)
 
-            if board_slug not in leaderboard_cache:
-                leaderboard_cache[board_slug] = scrape_scoremeup_leaderboard(page, board_slug, pages=3)
-            full_board = leaderboard_cache[board_slug]
+            usa_key = (f"{primary_scy_ev}|{gender}|{age_group}", "usa")
+            if usa_key not in leaderboard_cache:
+                leaderboard_cache[usa_key] = scrape_open_leaderboard(page, primary_scy_ev, gender, age_group, region="usa")
+            full_board = leaderboard_cache[usa_key]
+
+            lsc_key = (f"{primary_scy_ev}|{gender}|{age_group}", lsc.lower())
+            if lsc_key not in leaderboard_cache:
+                leaderboard_cache[lsc_key] = scrape_open_leaderboard(page, primary_scy_ev, gender, age_group, region=lsc.lower())
+            lsc_board = leaderboard_cache[lsc_key]
 
             nat_window, current_nat_rank = build_competition_window(
                 board=full_board,
@@ -1495,12 +1487,8 @@ def main() -> None:
                 below=5,
             )
 
-            lsc_subset = [
-                r for r in full_board
-                if is_lsc_match(r, lsc) or swimmer["name"].lower() in r["name"].lower()
-            ]
             lsc_window, _ = build_competition_window(
-                board=lsc_subset,
+                board=lsc_board,
                 swimmer_name=swimmer["name"],
                 swimmer_club=swimmer.get("club", ""),
                 swimmer_pb_str=primary_pb_str,
@@ -1508,7 +1496,7 @@ def main() -> None:
                 below=4,
             )
             current_lsc_peers_map = {
-                r["name"]: r["time"] for r in lsc_subset if swimmer["name"].lower() not in r["name"].lower()
+                r["name"]: r["time"] for r in lsc_board if swimmer["name"].lower() not in r["name"].lower()
             }
 
             detected_changes = detect_swimmer_changes(
