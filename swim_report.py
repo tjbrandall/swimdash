@@ -608,6 +608,8 @@ def build_competition_window(
 
     first_raw_rank = int(re.sub(r"[^\d]", "", str(deduped[0]["rank"])) or 1)
     self_idx = next((i for i, e in enumerate(deduped) if e["is_self"]), None)
+    was_missing = self_idx is None
+
     if self_idx is None:
         insert_pos = next((i for i, e in enumerate(deduped) if e["time_sec"] > pb_sec), len(deduped))
         if insert_pos == 0 and first_raw_rank > 1:
@@ -642,11 +644,19 @@ def build_competition_window(
             e["display_rank"] = f"~{idx + 1}"
         e["delta_sec"] = round(e["time_sec"] - pb_sec, 2)
 
-    start = max(0, self_idx - above)
-    end = min(len(deduped), self_idx + below + 1)
+    if was_missing and self_idx < above and len(deduped) > 1:
+        others = [e for e in deduped if not e["is_self"]]
+        top_above = others[:above]
+        remaining = [e for e in others[above:] if e["time_sec"] >= pb_sec][:below]
+        window = top_above + [deduped[self_idx]] + remaining
+    else:
+        start = max(0, self_idx - above)
+        end = min(len(deduped), self_idx + below + 1)
+        window = deduped[start:end]
+
     self_raw = str(deduped[self_idx]["rank"]).lstrip("#")
     true_rank = int(self_raw) if self_raw.isdigit() else None
-    return deduped[start:end], true_rank
+    return window, true_rank
 
 
 # ---------------------------------------------------------------------------
@@ -1958,7 +1968,6 @@ def send_weekly_monday_digest(
     hero_events = select_hero_events(current_pbs, gender)
     ot_shot = find_closest_olympic_trials_shot(current_pbs, gender)
 
-    # Compare against ~7 days ago in history_runs to summarize the week's movement
     week_ago_iso = (today - timedelta(days=7)).isoformat()
     baseline_run = None
     for r in history_runs:
@@ -2025,7 +2034,7 @@ def send_weekly_monday_digest(
         "",
         f"Open full dashboard: {dashboard_url}",
     ]
-    
+
     html_body = f"""
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
       <div style="background:#0f172a;color:#ffffff;padding:18px 20px;">
@@ -2205,8 +2214,8 @@ def main() -> None:
                 swimmer_club=swimmer.get("club", ""),
                 swimmer_pb_str=primary_pb_str,
                 swimmer_id=sid,
-                above=4,
-                below=4,
+                above=5,
+                below=5,
             )
             current_lsc_peers_map = {
                 r["name"]: r["time"] for r in lsc_board if swimmer["name"].lower() not in r["name"].lower()
