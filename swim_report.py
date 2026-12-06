@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import re
@@ -1208,7 +1209,6 @@ def build_web_dashboard(
     primary_scy_sec = primary_hero["scy_sec"] if (primary_hero and primary_hero["scy_sec"]) else None
     primary_pb_str = current_pbs.get(primary_scy_ev, {}).get("time", "—")
 
-    # --- Trend Chart (Shown Once >= 2 Distinct Historical Points Exist) ---
     distinct_points: list[dict[str, Any]] = []
     seen_dates: set[str] = set()
     for r in history_runs[-20:]:
@@ -1281,7 +1281,6 @@ def build_web_dashboard(
         </script>
         """
 
-    # --- Section 2: Top 3 Primary Races & Full Cut Progress ---
     role_tags = ["Primary Event", "Closest Olympic Trials Cut", "Biggest Power Index Upside"]
     hero_cards_html = []
     for idx, h in enumerate(hero_events):
@@ -1335,7 +1334,6 @@ def build_web_dashboard(
             """
         )
 
-    # --- Section 3: Coach's Corner & Target Championship / Olympic Trials Timeline ---
     coach_bullets: list[str] = []
     if primary_hero and primary_hero["scy_sec"] and primary_hero["lcm_sec"]:
         scy_pts = calc_event_points(primary_hero["scy_ev"], primary_hero["scy_sec"], gender)
@@ -1380,7 +1378,6 @@ def build_web_dashboard(
         if coach_bullets else ""
     )
 
-    # --- Section 4: Config-Driven College Depth Chart ---
     college_depth_cfg = swimmer.get("college_depth") or {}
     depth_tile_val = "QUALIFIED" if wj_qual_events else "In Pursuit"
     depth_tile_hint = wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts"
@@ -1469,7 +1466,6 @@ def build_web_dashboard(
     else:
         section_4_html = ""
 
-    # --- Section 5: Config-Driven Tracked Peers, Class Rivals, Live Field & Breakout Radar ---
     custom_watchlists_html = ""
     tracked_peers_cfg = swimmer.get("tracked_peers") or []
     class_rivals_cfg = swimmer.get("class_rivals") or []
@@ -1605,7 +1601,6 @@ def build_web_dashboard(
         for n in news_items
     ) or f"<li class='muted'>No new swimming headlines matched in the last {NEWS_MAX_AGE_DAYS} days.</li>"
 
-    # --- Appendix: 4-Slot Power Index Cards & Full 5-Stroke PB Sheet ---
     slot_cards = "".join(
         f"<div class='stat'><div class='lbl'>Slot #{s['slot']} ({s['weight']} Weight)</div><div class='val' style='font-size:17px;'>{s['event']}</div>"
         f"<div class='hint'><strong>{s['time']}</strong> &rarr; {s['points']:.2f} pts</div></div>"
@@ -1822,7 +1817,7 @@ def build_web_dashboard(
 
 
 # ---------------------------------------------------------------------------
-# Multi-Trigger Alert Emailer (Fires Only When at Least 1 Trigger Matches)
+# Email Delivery (Real-Time Multi-Trigger Alerts + Monday Weekly Digest)
 # ---------------------------------------------------------------------------
 TRIGGER_LABELS = {
     "pb": "New Personal Bests",
@@ -1833,6 +1828,40 @@ TRIGGER_LABELS = {
 }
 
 
+def dispatch_smtp_email(recipient: str, subject: str, plain_body: str, html_body: str, log_tag: str) -> None:
+    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = "".join(os.environ.get("SMTP_PASS", "").split())
+    if not (recipient and smtp_user and smtp_pass):
+        return
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = smtp_user
+    msg["To"] = recipient
+    msg.attach(MIMEText(plain_body, "plain"))
+    msg.attach(MIMEText(html_body, "html"))
+
+    context = ssl.create_default_context()
+    try:
+        with smtplib.SMTP(smtp_host, 587, timeout=30) as server:
+            server.ehlo()
+            server.starttls(context=context)
+            server.ehlo()
+            server.login(smtp_user, smtp_pass)
+            server.sendmail(smtp_user, [recipient], msg.as_string())
+        print(f"[OK] Sent {log_tag} to {recipient}")
+    except Exception as exc_587:
+        try:
+            with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=30) as server:
+                server.ehlo()
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_user, [recipient], msg.as_string())
+            print(f"[OK] Sent {log_tag} via SSL to {recipient}")
+        except Exception as exc_465:
+            print(f"[WARN] {log_tag} skipped (587: {exc_587} | 465: {exc_465})")
+
+
 def send_multi_trigger_alert(
     swimmer: dict[str, Any],
     dashboard_url: str,
@@ -1841,12 +1870,6 @@ def send_multi_trigger_alert(
 ) -> None:
     recipient = (swimmer.get("notify_email") or "").strip()
     if not recipient or not detected_changes:
-        return
-
-    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
-    smtp_user = os.environ.get("SMTP_USER", "").strip()
-    smtp_pass = "".join(os.environ.get("SMTP_PASS", "").split())
-    if not (smtp_user and smtp_pass):
         return
 
     if "cut" in detected_changes:
@@ -1898,37 +1921,152 @@ def send_multi_trigger_alert(
     </div>
     """
 
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"{headline} (Index {current_pi:.2f})"
-    msg["From"] = smtp_user
-    msg["To"] = recipient
-    msg.attach(MIMEText("\n".join(plain_lines), "plain"))
-    msg.attach(MIMEText(html_body, "html"))
+    dispatch_smtp_email(
+        recipient=recipient,
+        subject=f"{headline} (Index {current_pi:.2f})",
+        plain_body="\n".join(plain_lines),
+        html_body=html_body,
+        log_tag=f"multi-trigger alert ({', '.join(detected_changes.keys())})",
+    )
 
-    context = ssl.create_default_context()
-    try:
-        with smtplib.SMTP(smtp_host, 587, timeout=30) as server:
-            server.ehlo()
-            server.starttls(context=context)
-            server.ehlo()
-            server.login(smtp_user, smtp_pass)
-            server.sendmail(smtp_user, [recipient], msg.as_string())
-        print(f"[OK] Sent multi-trigger alert ({', '.join(detected_changes.keys())}) to {recipient}")
-    except Exception as exc_587:
-        try:
-            with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=30) as server:
-                server.ehlo()
-                server.login(smtp_user, smtp_pass)
-                server.sendmail(smtp_user, [recipient], msg.as_string())
-            print(f"[OK] Sent multi-trigger alert via SSL ({', '.join(detected_changes.keys())}) to {recipient}")
-        except Exception as exc_465:
-            print(f"[WARN] Email alert skipped (587: {exc_587} | 465: {exc_465})")
+
+def send_weekly_monday_digest(
+    swimmer: dict[str, Any],
+    dashboard_url: str,
+    current_pi: float,
+    current_pbs: dict[str, dict[str, str]],
+    history_runs: list[dict[str, Any]],
+    current_nat_rank: int | None,
+) -> None:
+    """Guaranteed Monday morning summary email regardless of overnight changes."""
+    recipient = (swimmer.get("notify_email") or "").strip()
+    if not recipient:
+        return
+
+    today = date.today()
+    gender = swimmer.get("gender", "M").upper()
+    hero_events = select_hero_events(current_pbs, gender)
+    ot_shot = find_closest_olympic_trials_shot(current_pbs, gender)
+
+    # Compare against ~7 days ago in history_runs to summarize the week's movement
+    week_ago_iso = (today - timedelta(days=7)).isoformat()
+    baseline_run = None
+    for r in history_runs:
+        ts = (r.get("timestamp") or "")[:10]
+        if ts and ts <= week_ago_iso:
+            baseline_run = r
+    if baseline_run is None and history_runs:
+        baseline_run = history_runs[0]
+
+    weekly_drops: list[str] = []
+    if baseline_run:
+        old_pbs = baseline_run.get("pbs", {})
+        for ev, info in current_pbs.items():
+            curr_s = time_to_seconds(info.get("time", ""))
+            old_s = time_to_seconds(old_pbs.get(ev, {}).get("time", ""))
+            if curr_s is not None and old_s is not None and curr_s < old_s:
+                weekly_drops.append(f"{ev}: {old_pbs[ev]['time']} → {info['time']} (-{old_s - curr_s:.2f}s)")
+
+    next_meet = next((m for m in CHAMPIONSHIP_MEET_DEFINITIONS if m["end_date"] >= today), None)
+    next_meet_txt = "None scheduled"
+    if next_meet:
+        d_left = (next_meet["date"] - today).days
+        when_str = "THIS WEEK" if d_left <= 0 else f"in {d_left // 7} wks ({d_left}d)"
+        next_meet_txt = f"{next_meet['name']} — {when_str} ({next_meet['date'].strftime('%b %d, %Y')})"
+
+    hero_rows_html = "".join(
+        f"<tr><td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;'><strong>{h['canonical']}</strong></td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;'>{h['scy_time']}</td>"
+        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;'>{h['lcm_time']}</td></tr>"
+        for h in hero_events
+    )
+
+    weekly_summary_html = (
+        "<ul style='margin:4px 0 0;padding-left:18px;'>" + "".join(f"<li><strong>{d}</strong></li>" for d in weekly_drops) + "</ul>"
+        if weekly_drops
+        else "<span style='color:#64748b;'>No new personal best drops recorded over the past 7 days.</span>"
+    )
+
+    nat_rank_line = (
+        f"#{current_nat_rank} nationally in {hero_events[0]['scy_ev']}"
+        if (current_nat_rank and hero_events)
+        else "Tracking national rankings"
+    )
+    ot_line = (
+        f"{ot_shot['event']}: {ot_shot['pb']} ({ot_shot['gap']:.2f}s away from {ot_shot['cut']} cut)"
+        if (ot_shot and ot_shot["gap"] > 0)
+        else ("QUALIFIED" if ot_shot else "Tracking LCM cuts")
+    )
+
+    plain_lines = [
+        f"Monday Swim Digest: {swimmer['name']} (Recruiting Index {current_pi:.2f})",
+        f"National Standing: {nat_rank_line}",
+        f"Next Big Meet: {next_meet_txt}",
+        f"2028 Olympic Trials Shot: {ot_line}",
+        "",
+        "Past 7 Days Highlights:",
+        *(f"  - {d}" for d in weekly_drops) if weekly_drops else ["  - No new personal bests over the past 7 days."],
+        "",
+        f"Open full dashboard: {dashboard_url}",
+    ]
+
+    html_body = f"""
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+      <div style="background:#0f172a;color:#ffffff;padding:18px 20px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8;font-weight:700;">Monday Morning Weekly Digest &bull; {today.strftime('%b %d, %Y')}</div>
+        <h2 style="margin:4px 0 0;font-size:19px;">{swimmer['name']} &bull; Index {current_pi:.2f}</h2>
+      </div>
+      <div style="padding:18px 20px;font-size:13.5px;color:#1e293b;line-height:1.55;">
+        <div style="margin-bottom:12px;">
+          <div><strong>National Standing:</strong> {nat_rank_line}</div>
+          <div><strong>Next Big Meet:</strong> {next_meet_txt}</div>
+          <div><strong>2028 Olympic Trials Shot:</strong> {ot_line}</div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;">Past 7 Days Movement</div>
+          {weekly_summary_html}
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+          <thead>
+            <tr style="background:#f8fafc;text-align:left;">
+              <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Core Event</th>
+              <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">SCY Best</th>
+              <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">LCM Best</th>
+            </tr>
+          </thead>
+          <tbody>{hero_rows_html}</tbody>
+        </table>
+
+        <a href="{dashboard_url}" style="display:inline-block;background:#0284c7;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:700;font-size:13.5px;">
+          Open Full Interactive Swim Dashboard &rarr;
+        </a>
+      </div>
+    </div>
+    """
+
+    dispatch_smtp_email(
+        recipient=recipient,
+        subject=f"Monday Swim Digest: {swimmer['name']} (Index {current_pi:.2f})",
+        plain_body="\n".join(plain_lines),
+        html_body=html_body,
+        log_tag="weekly Monday digest",
+    )
 
 
 # ---------------------------------------------------------------------------
 # Main Batch Runner
 # ---------------------------------------------------------------------------
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate swim dashboards and send alerts/digests.")
+    parser.add_argument(
+        "--weekly-digest",
+        action="store_true",
+        help="Force send the Monday morning weekly summary email even if no new changes occurred.",
+    )
+    args = parser.parse_args()
+
     if not CONFIG_FILE.exists():
         raise FileNotFoundError("swimmers.json not found.")
 
@@ -2058,7 +2196,6 @@ def main() -> None:
                 r["name"]: r["time"] for r in lsc_board if swimmer["name"].lower() not in r["name"].lower()
             }
 
-            # Resolve Swimcloud IDs specifically for swimmers in the rendered tables right before building HTML
             table_candidates: list[dict[str, str]] = []
             for r in (swimmer.get("college_depth") or {}).get("roster", []):
                 table_candidates.append({"name": r.get("name", ""), "club": swimmer.get("college_commit", ""), "swimcloud_id": r.get("swimcloud_id", "")})
@@ -2154,8 +2291,19 @@ def main() -> None:
             )
             save_swimmer_history(sid, history)
 
-            if site_base_url and detected_changes:
-                send_multi_trigger_alert(swimmer, f"{site_base_url}/{out_filename}", current_pi, detected_changes)
+            if site_base_url:
+                dash_url = f"{site_base_url}/{out_filename}"
+                if args.weekly_digest:
+                    send_weekly_monday_digest(
+                        swimmer=swimmer,
+                        dashboard_url=dash_url,
+                        current_pi=current_pi,
+                        current_pbs=current_pbs,
+                        history_runs=history["runs"],
+                        current_nat_rank=current_nat_rank,
+                    )
+                elif detected_changes:
+                    send_multi_trigger_alert(swimmer, dash_url, current_pi, detected_changes)
 
             page.wait_for_timeout(2000)
 
