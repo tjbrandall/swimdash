@@ -176,6 +176,183 @@
           "stroke": "Backstroke"
         }
       }
+    },
+    {
+      "timestamp": "2026-12-06T17:51:09.479158+00:00",
+      "power_index": 20.97,
+      "nat_rank": null,
+      "achieved_cuts": [
+        "100 L Breast|A",
+        "100 L Breast|AA",
+        "100 L Breast|AAA",
+        "100 L Breast|AAAA",
+        "100 L Breast|Futures (LCM)",
+        "100 L Breast|Sectionals (LCM)",
+        "100 L Breast|Summer Juniors (LCM)",
+        "100 L Breast|Winter Juniors (LCM)",
+        "100 Y Breast|A",
+        "100 Y Breast|AA",
+        "100 Y Breast|AAA",
+        "100 Y Breast|AAAA",
+        "100 Y Breast|Futures (SCY)",
+        "100 Y Breast|Sectionals (SCY)",
+        "100 Y Fly|A",
+        "100 Y Fly|AA",
+        "100 Y Free|A",
+        "100 Y Free|AA",
+        "200 L Breast|A",
+        "200 L Breast|AA",
+        "200 L Breast|AAA",
+        "200 L Breast|Futures (LCM)",
+        "200 L Breast|Sectionals (LCM)",
+        "200 Y Breast|A",
+        "200 Y Breast|AA",
+        "200 Y Breast|AAA",
+        "200 Y Breast|AAAA",
+        "200 Y Breast|Futures (SCY)",
+        "200 Y Breast|Sectionals (SCY)",
+        "200 Y Free|A",
+        "200 Y IM|A",
+        "200 Y IM|AA",
+        "200 Y IM|AAA",
+        "400 Y IM|A",
+        "50 L Breast|A",
+        "50 L Breast|AA",
+        "50 L Breast|AAA",
+        "50 L Breast|AAAA",
+        "50 L Breast|Futures (LCM)",
+        "50 L Breast|Summer Juniors (LCM)",
+        "50 Y Breast|A",
+        "50 Y Breast|AA",
+        "50 Y Breast|AAA",
+        "50 Y Breast|AAAA",
+        "50 Y Breast|Futures (SCY)",
+        "50 Y Free|A",
+        "50 Y Free|AA"
+      ],
+      "lsc_peers": {},
+      "pbs": {
+        "50 Y Breast": {
+          "time": "25.73",
+          "course": "SCY",
+          "stroke": "Breaststroke"
+        },
+        "100 Y Breast": {
+          "time": "55.92",
+          "course": "SCY",
+          "stroke": "Breaststroke"
+        },
+        "200 Y Breast": {
+          "time": "2:05.48",
+          "course": "SCY",
+          "stroke": "Breaststroke"
+        },
+        "50 L Breast": {
+          "time": "29.20",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "100 L Breast": {
+          "time": "1:04.48",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "200 L Breast": {
+          "time": "2:26.39",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "50 Y Free": {
+          "time": "22.47",
+          "course": "SCY",
+          "stroke": "Freestyle"
+        },
+        "100 Y Free": {
+          "time": "48.79",
+          "course": "SCY",
+          "stroke": "Freestyle"
+        },
+        "200 Y Free": {
+          "time": "1:51.50",
+          "course": "SCY",
+          "stroke": "Freestyle"
+        },
+        "500 Y Free": {
+          "time": "5:29.64",
+          "course": "SCY",
+          "stroke": "Freestyle"
+        },
+        "50 L Free": {
+          "time": "25.55",
+          "course": "LCM",
+          "stroke": "Freestyle"
+        },
+        "100 L Free": {
+          "time": "55.80",
+          "course": "LCM",
+          "stroke": "Freestyle"
+        },
+        "100 Y IM": {
+          "time": "1:01.96",
+          "course": "SCY",
+          "stroke": "IM"
+        },
+        "200 Y IM": {
+          "time": "1:58.40",
+          "course": "SCY",
+          "stroke": "IM"
+        },
+        "400 Y IM": {
+          "time": "4:33.52",
+          "course": "SCY",
+          "stroke": "IM"
+        },
+        "200 L IM": {
+          "time": "2:17.20",
+          "course": "LCM",
+          "stroke": "IM"
+        },
+        "50 L Fly": {
+          "time": "26.92",
+          "course": "LCM",
+          "stroke": "Butterfly"
+        },
+        "100 Y Fly": {
+          "time": "54.04",
+          "course": "SCY",
+          "stroke": "Butterfly"
+        },
+        "200 Y Fly": {
+          "time": "2:13.48",
+          "course": "SCY",
+          "stroke": "Butterfly"
+        },
+        "50 Y Back": {
+          "time": "30.63",
+          "course": "SCY",
+          "stroke": "Backstroke"
+        },
+        "50 L Back": {
+          "time": "34.56",
+          "course": "LCM",
+          "stroke": "Backstroke"
+        },
+        "100 Y Back": {
+          "time": "59.80",
+          "course": "SCY",
+          "stroke": "Backstroke"
+        },
+        "100 L Back": {
+          "time": "1:11.86",
+          "course": "LCM",
+          "stroke": "Backstroke"
+        },
+        "200 Y Back": {
+          "time": "2:25.22",
+          "course": "SCY",
+          "stroke": "Backstroke"
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>James Brandall — Swim &amp; Recruiting Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0284c7; --navy:#0f172a; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+    .wrap { max-width:860px; margin:0 auto; padding:16px; }
+    .hero { background:var(--navy); color:#fff; padding:24px; border-radius:14px; margin-bottom:18px; }
+    .hero .kicker { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#38bdf8; font-weight:700; }
+    .hero h1 { margin:4px 0; font-size:24px; }
+    .hero h1 a { color:#fff; text-decoration:none; }
+    .hero .sub { font-size:13px; color:#cbd5e1; }
+    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:16px; }
+    .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+    .stat .lbl { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; }
+    .stat .val { font-size:22px; font-weight:800; margin:2px 0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .stat .hint { font-size:12px; color:#475569; }
+    .briefing { background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid var(--accent); border-radius:10px; padding:16px; margin-bottom:22px; }
+    h2 { font-size:17px; margin:24px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+    .card { background:var(--card); border:1px solid #cbd5e1; border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+    .card-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+    .race-title { font-size:16px; font-weight:700; }
+    .race-times { font-size:13px; }
+    .prog-item { margin-bottom:9px; }
+    .prog-header { display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:3px; gap:8px; }
+    .prog-track { width:100%; height:8px; background:#e2e8f0; border-radius:99px; overflow:hidden; }
+    .prog-fill { height:100%; border-radius:99px; }
+    .badge { display:inline-block; padding:2px 7px; border-radius:5px; font-size:11px; font-weight:700; }
+    .badge-blue { background:#e0f2fe; color:#0369a1; }
+    .badge-green { background:#dcfce7; color:#166534; }
+    .warn { color:#b45309; font-weight:700; }
+    .accent { color:#0369a1; font-weight:700; }
+    .muted { color:var(--muted); font-size:12px; }
+    .small { font-size:12px; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .table-wrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:12px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; text-align:left; }
+    th, td { padding:8px 10px; border-bottom:1px solid var(--line); }
+    th { background:#f8fafc; font-size:12px; color:#334155; }
+    .highlight-row { background:#eff6ff; font-weight:700; }
+    .callout { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:12.5px; margin-bottom:14px; }
+    .accordion { background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; overflow:hidden; }
+    .accordion summary { padding:11px 14px; font-weight:700; cursor:pointer; background:#f8fafc; }
+    .news-list { padding-left:18px; font-size:13px; }
+    .news-list li { margin-bottom:8px; }
+    .news-list a { color:#0369a1; font-weight:600; text-decoration:none; }
+    .chart-box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:18px; }
+    footer { margin-top:26px; font-size:11.5px; color:var(--muted); text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="kicker">Swim &amp; Recruiting Dashboard</div>
+      <h1><a href="https://www.swimcloud.com/swimmer/2847057/" target="_blank" rel="noopener">James Brandall</a></h1>
+      <div class="sub">
+        QuickSilver Swimming &bull; Leland High School '28
+         &bull; Penn State Commit &bull; Updated Sunday, Dec 06, 2026
+      </div>
+    </div>
+
+    <div class="briefing">
+      <div class="grid-4">
+        <div class="stat">
+          <div class="lbl">Recruiting Index</div>
+          <div class="val" style="color:#4338ca;">20.97</div>
+          <div class="hint">Lower = faster (1.00 = D1)</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">#1 Event (50 Breast)</div>
+          <div class="val">25.73</div>
+          <div class="hint">LCM: 29.20</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Winter Juniors</div>
+          <div class="val" style="font-size:16px;color:#166534;">QUALIFIED</div>
+          <div class="hint">100 L Breast (1:04.48)</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Data Feed</div>
+          <div class="val" style="font-size:14px;">Live SwimStandards</div>
+          <div class="hint">24 events tracked</div>
+        </div>
+      </div>
+      <div style="font-size:13.5px;">
+        <strong>Latest Changes:</strong> Quiet on the clock—no new personal bests, cuts, or ranking shifts since last check.
+        
+      </div>
+    </div>
+
+    <h2>1. Season Progression Trend</h2>
+    <div class="chart-box">
+      <canvas id="trendChart" height="110"></canvas>
+    </div>
+
+    <h2>2. Top 3 Primary Races &amp; Cut Progress</h2>
+    
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <span class="race-title">#1 50 Breast</span>
+                  <span class="badge badge-blue">Top Event</span>
+                </div>
+                <div class="race-times">
+                  SCY: <strong>25.73</strong> &nbsp;|&nbsp; LCM: <strong>29.20</strong>
+                </div>
+              </div>
+              
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Summer Juniors (LCM)</strong> <span class="muted">(29.59)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (0.39s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>2028 U.S. Olympic Trials</strong> <span class="muted">(28.09)</span></span>
+        <span><span class='warn'>1.11s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:68%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Futures (SCY)</strong> <span class="muted">(26.29)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (0.56s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Summer Juniors (SCY)</strong> <span class="muted">(25.29)</span></span>
+        <span><span class='warn'>0.44s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:90%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+            </div>
+            
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <span class="race-title">#2 100 Breast</span>
+                  <span class="badge badge-blue">Top Event</span>
+                </div>
+                <div class="race-times">
+                  SCY: <strong>55.92</strong> &nbsp;|&nbsp; LCM: <strong>1:04.48</strong>
+                </div>
+              </div>
+              
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Winter Juniors (LCM)</strong> <span class="muted">(1:05.89)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (1.41s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Summer Juniors (LCM)</strong> <span class="muted">(1:04.79)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (0.31s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>2028 U.S. Olympic Trials</strong> <span class="muted">(1:01.89)</span></span>
+        <span><span class='warn'>2.59s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:26%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Sectionals (SCY)</strong> <span class="muted">(59.89)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (3.97s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Futures (SCY)</strong> <span class="muted">(57.99)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (2.07s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Winter Juniors (SCY)</strong> <span class="muted">(55.49)</span></span>
+        <span><span class='badge badge-green'>MEET QUALIFIED (via 100 L Breast (1:04.48))</span> <span class='muted'>(0.43s to SCY)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:90%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Summer Juniors (SCY)</strong> <span class="muted">(54.79)</span></span>
+        <span><span class='warn'>1.13s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:75%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+            </div>
+            
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <span class="race-title">#3 200 Breast</span>
+                  <span class="badge badge-blue">Top Event</span>
+                </div>
+                <div class="race-times">
+                  SCY: <strong>2:05.48</strong> &nbsp;|&nbsp; LCM: <strong>2:26.39</strong>
+                </div>
+              </div>
+              
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Winter Juniors (LCM)</strong> <span class="muted">(2:24.09)</span></span>
+        <span><span class='warn'>2.30s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:34%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Summer Juniors (LCM)</strong> <span class="muted">(2:22.39)</span></span>
+        <span><span class='warn'>4.00s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:12%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>2028 U.S. Olympic Trials</strong> <span class="muted">(2:15.39)</span></span>
+        <span><span class='warn'>11.00s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:12%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Sectionals (SCY)</strong> <span class="muted">(2:11.69)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (6.21s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Futures (SCY)</strong> <span class="muted">(2:07.99)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (2.51s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Winter Juniors (SCY)</strong> <span class="muted">(2:01.59)</span></span>
+        <span><span class='badge badge-green'>MEET QUALIFIED (via 100 L Breast (1:04.48))</span> <span class='muted'>(3.89s to SCY)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:14%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Summer Juniors (SCY)</strong> <span class="muted">(1:59.69)</span></span>
+        <span><span class='warn'>5.79s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:12%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+            </div>
+            
+
+    
+        <h2>4. Penn State Fall 2028 Depth &amp; Classmates</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>Class</th><th>100 Breast</th><th>200 Breast</th></tr></thead>
+            <tbody><tr class=''><td>#1</td><td>Vicente Villanueva</td><td>Senior ('28–29)</td><td class='mono'>52.64</td><td class='mono'>1:54.69</td></tr><tr class=''><td>#2</td><td>Gabriel Campos</td><td>Junior ('28–29)</td><td class='mono'>54.90</td><td class='mono'>2:01.20</td></tr><tr class=''><td>#3</td><td>Artur Vilela Queiroz</td><td>Senior ('28–29)</td><td class='mono'>55.80</td><td class='mono'>2:02.10</td></tr><tr class='highlight-row'><td>#4</td><td>James Brandall (Incoming Commit)</td><td>Freshman ('28–29)</td><td class='mono'>55.92</td><td class='mono'>2:05.48</td></tr></tbody>
+          </table>
+        </div>
+        <div class="callout"><strong>Incoming Classmates:</strong> <strong>Cesare Gagiola</strong> (Backstroke (Italy)) &bull; <strong>Adam Giersch</strong> (Distance Free (VA)) &bull; <strong>Zack Pecora</strong> (Sprint / All-Around) &bull; <strong>Isaac Waks</strong> (All-Around) &bull; <strong>Connor Minear</strong> (All-Around) &bull; <strong>Levente Varga</strong> (All-Around)</div>
+        
+
+    <h2>5. Regional (PC) &amp; National Age-Group Leaderboard (50 Y Breast)</h2>
+    <div class="small" style="font-weight:700;margin:8px 0 6px;">A. PC LSC Peers in Top 50</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club</th><th>Time</th><th>Date</th></tr></thead>
+        <tbody><tr><td colspan='5' class='muted'>No LSC top-50 entries matched this run.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="small" style="font-weight:700;margin:12px 0 6px;">B. USA 15-16 National Top 10 (50 Y Breast)</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Rank</th><th>Swimmer</th><th>Club</th><th>Time</th><th>Date</th></tr></thead>
+        <tbody><tr class=''><td>#51</td><td><strong>Finn
+                                    Crawford</strong></td><td>AAAA Min</td><td class='mono'>26.86</td><td class='muted'></td></tr><tr class=''><td>#52</td><td><strong>Aiden
+                                    Malke</strong></td><td>AAAA Min</td><td class='mono'>26.88</td><td class='muted'></td></tr><tr class=''><td>#53</td><td><strong>Dylan
+                                    Li</strong></td><td>AAAA Min</td><td class='mono'>26.88</td><td class='muted'></td></tr><tr class=''><td>#54</td><td><strong>Mason
+                                    Spurgeon</strong></td><td>AAAA Min</td><td class='mono'>26.94</td><td class='muted'></td></tr><tr class=''><td>#55</td><td><strong>Levi
+                                    James</strong></td><td>AAAA Min</td><td class='mono'>26.95</td><td class='muted'></td></tr><tr class=''><td>#56</td><td><strong>Jeremy
+                                    Morgan</strong></td><td>AAAA Min</td><td class='mono'>26.96</td><td class='muted'></td></tr><tr class=''><td>#57</td><td><strong>Felix
+                                    Wang</strong></td><td>AAAA Min</td><td class='mono'>27.02</td><td class='muted'></td></tr><tr class=''><td>#58</td><td><strong>Thomas
+                                    Colvin</strong></td><td>AAAA Min</td><td class='mono'>27.03</td><td class='muted'></td></tr><tr class=''><td>#59</td><td><strong>Anderson
+                                    Attmore</strong></td><td>AAAA Min</td><td class='mono'>27.04</td><td class='muted'></td></tr><tr class=''><td>#60</td><td><strong>Benjamin
+                                    Hankins</strong></td><td>AAAA Min</td><td class='mono'>27.04</td><td class='muted'></td></tr></tbody>
+      </table>
+    </div>
+
+    <h2>6. Recent Headlines (Last 45 Days)</h2>
+    <ul class="news-list"><li class='muted'>No new swimming headlines matched in the last 45 days.</li></ul>
+
+    <h2>7. Complete Personal Best &amp; Standard Sheet</h2>
+    
+            <details open class="accordion">
+              <summary>Breaststroke (6 events)</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
+                  <tbody><tr><td><strong>50 Y Breast</strong></td><td class='mono'><strong>25.73</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Futures (SCY): <strong>26.29</strong> &bull; Summer Juniors (SCY): <strong>25.29</strong></td></tr><tr><td><strong>100 Y Breast</strong></td><td class='mono'><strong>55.92</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (SCY): <strong>59.89</strong> &bull; Futures (SCY): <strong>57.99</strong> &bull; Winter Juniors (SCY): <strong>55.49</strong> &bull; Summer Juniors (SCY): <strong>54.79</strong> &bull; U.S. Open (SCY): <strong>53.79</strong></td></tr><tr><td><strong>200 Y Breast</strong></td><td class='mono'><strong>2:05.48</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (SCY): <strong>2:11.69</strong> &bull; Futures (SCY): <strong>2:07.99</strong> &bull; Winter Juniors (SCY): <strong>2:01.59</strong> &bull; Summer Juniors (SCY): <strong>1:59.69</strong></td></tr><tr><td><strong>50 L Breast</strong></td><td class='mono'><strong>29.20</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Futures (LCM): <strong>30.89</strong> &bull; Summer Juniors (LCM): <strong>29.59</strong> &bull; 2028 U.S. Olympic Trials: <strong>28.09</strong></td></tr><tr><td><strong>100 L Breast</strong></td><td class='mono'><strong>1:04.48</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (LCM): <strong>1:09.89</strong> &bull; Futures (LCM): <strong>1:08.19</strong> &bull; Winter Juniors (LCM): <strong>1:05.89</strong> &bull; Summer Juniors (LCM): <strong>1:04.79</strong> &bull; 2028 U.S. Olympic Trials: <strong>1:01.89</strong></td></tr><tr><td><strong>200 L Breast</strong></td><td class='mono'><strong>2:26.39</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AAA</span></td><td class='small'>Sectionals (LCM): <strong>2:33.49</strong> &bull; Futures (LCM): <strong>2:29.09</strong> &bull; Winter Juniors (LCM): <strong>2:24.09</strong> &bull; Summer Juniors (LCM): <strong>2:22.39</strong> &bull; 2028 U.S. Olympic Trials: <strong>2:15.39</strong></td></tr></tbody>
+                </table>
+              </div>
+            </details>
+            
+            <details  class="accordion">
+              <summary>Freestyle (6 events)</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
+                  <tbody><tr><td><strong>50 Y Free</strong></td><td class='mono'><strong>22.47</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>21.69</strong> &bull; Futures (SCY): <strong>21.19</strong> &bull; Winter Juniors (SCY): <strong>20.49</strong></td></tr><tr><td><strong>100 Y Free</strong></td><td class='mono'><strong>48.79</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>47.39</strong> &bull; Futures (SCY): <strong>46.39</strong> &bull; Winter Juniors (SCY): <strong>44.89</strong></td></tr><tr><td><strong>200 Y Free</strong></td><td class='mono'><strong>1:51.50</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>A</span></td><td class='small'>Sectionals (SCY): <strong>1:43.49</strong> &bull; Futures (SCY): <strong>1:40.99</strong> &bull; Winter Juniors (SCY): <strong>1:38.29</strong></td></tr><tr><td><strong>500 Y Free</strong></td><td class='mono'><strong>5:29.64</strong></td><td><span class='muted'>15.35s to A</span></td><td class='small'>Sectionals (SCY): <strong>4:41.99</strong> &bull; Futures (SCY): <strong>4:34.99</strong> &bull; Winter Juniors (SCY): <strong>4:27.99</strong></td></tr><tr><td><strong>50 L Free</strong></td><td class='mono'><strong>25.55</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>100 L Free</strong></td><td class='mono'><strong>55.80</strong></td><td>—</td><td class='small'>Secondary Event</td></tr></tbody>
+                </table>
+              </div>
+            </details>
+            
+            <details  class="accordion">
+              <summary>IM (4 events)</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
+                  <tbody><tr><td><strong>100 Y IM</strong></td><td class='mono'><strong>1:01.96</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>200 Y IM</strong></td><td class='mono'><strong>1:58.40</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AAA</span></td><td class='small'>Sectionals (SCY): <strong>1:56.89</strong> &bull; Futures (SCY): <strong>1:53.89</strong> &bull; Winter Juniors (SCY): <strong>1:49.99</strong></td></tr><tr><td><strong>400 Y IM</strong></td><td class='mono'><strong>4:33.52</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>A</span></td><td class='small'>Sectionals (SCY): <strong>4:10.49</strong> &bull; Futures (SCY): <strong>4:03.49</strong> &bull; Winter Juniors (SCY): <strong>3:55.19</strong></td></tr><tr><td><strong>200 L IM</strong></td><td class='mono'><strong>2:17.20</strong></td><td>—</td><td class='small'>Secondary Event</td></tr></tbody>
+                </table>
+              </div>
+            </details>
+            
+            <details  class="accordion">
+              <summary>Butterfly (3 events)</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
+                  <tbody><tr><td><strong>50 L Fly</strong></td><td class='mono'><strong>26.92</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>100 Y Fly</strong></td><td class='mono'><strong>54.04</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>51.89</strong> &bull; Futures (SCY): <strong>50.49</strong> &bull; Winter Juniors (SCY): <strong>48.89</strong></td></tr><tr><td><strong>200 Y Fly</strong></td><td class='mono'><strong>2:13.48</strong></td><td><span class='muted'>5.09s to A</span></td><td class='small'>Sectionals (SCY): <strong>1:55.49</strong> &bull; Futures (SCY): <strong>1:52.19</strong> &bull; Winter Juniors (SCY): <strong>1:48.49</strong></td></tr></tbody>
+                </table>
+              </div>
+            </details>
+            
+            <details  class="accordion">
+              <summary>Backstroke (5 events)</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
+                  <tbody><tr><td><strong>50 Y Back</strong></td><td class='mono'><strong>30.63</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>50 L Back</strong></td><td class='mono'><strong>34.56</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>100 Y Back</strong></td><td class='mono'><strong>59.80</strong></td><td><span class='muted'>1.41s to A</span></td><td class='small'>Sectionals (SCY): <strong>52.69</strong> &bull; Futures (SCY): <strong>51.19</strong> &bull; Winter Juniors (SCY): <strong>49.39</strong></td></tr><tr><td><strong>100 L Back</strong></td><td class='mono'><strong>1:11.86</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>200 Y Back</strong></td><td class='mono'><strong>2:25.22</strong></td><td><span class='muted'>17.93s to A</span></td><td class='small'>Sectionals (SCY): <strong>1:54.89</strong> &bull; Futures (SCY): <strong>1:51.49</strong> &bull; Winter Juniors (SCY): <strong>1:47.69</strong></td></tr></tbody>
+                </table>
+              </div>
+            </details>
+            
+
+    <footer>
+      Private Family Dashboard &bull; Updated automatically via Swimcloud, SwimStandards, ScoreMeUp &amp; SwimSwam.
+    </footer>
+  </div>
+
+  <script>
+    const ctx = document.getElementById('trendChart');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ["2026-12-06", "2026-12-06"],
+        datasets: [
+          {
+            label: 'Recruiting Power Index (Lower = Faster)',
+            data: [20.97, 20.97],
+            borderColor: '#4338ca',
+            backgroundColor: 'rgba(67,56,202,0.1)',
+            yAxisID: 'y',
+            tension: 0.25
+          },
+          {
+            label: '50 Y Breast (Seconds)',
+            data: [25.73, 25.73],
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2,132,199,0.1)',
+            yAxisID: 'y1',
+            tension: 0.25
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          y: { type: 'linear', position: 'left', title: { display: true, text: 'Power Index' } },
+          y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Seconds' } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
