@@ -1386,22 +1386,25 @@ def send_multi_trigger_alert(
     msg.attach(MIMEText("\n".join(plain_lines), "plain"))
     msg.attach(MIMEText(html_body, "html"))
 
-  context = ssl.create_default_context()
-try:
-    with smtplib.SMTP(smtp_host, 587, timeout=30) as server:
-        server.ehlo()
-        server.starttls(context=context)
-        server.ehlo()
-        server.login(smtp_user, smtp_pass)
-        server.sendmail(smtp_user, [recipient], msg.as_string())
-    print(f"[OK] Sent multi-trigger alert ({', '.join(detected_changes.keys())}) to {recipient}")
-except Exception as exc_587:
+    context = ssl.create_default_context()
     try:
-        with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=30) as server:
+        with smtplib.SMTP(smtp_host, 587, timeout=30) as server:
+            server.ehlo()
+            server.starttls(context=context)
             server.ehlo()
             server.login(smtp_user, smtp_pass)
             server.sendmail(smtp_user, [recipient], msg.as_string())
-        print(f"[OK] Sent multi-trigger alert via SSL ({', '.join(detected_changes.keys())}) to {recipient}")
+        print(f"[OK] Sent multi-trigger alert ({', '.join(detected_changes.keys())}) to {recipient}")
+    except Exception as exc_587:
+        try:
+            with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=30) as server:
+                server.ehlo()
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_user, [recipient], msg.as_string())
+            print(f"[OK] Sent multi-trigger alert via SSL ({', '.join(detected_changes.keys())}) to {recipient}")
+        except Exception as exc_465:
+            print(f"[WARN] Email alert skipped (587: {exc_587} | 465: {exc_465})")
+
     except Exception as exc_465:
         print(f"[WARN] Email alert skipped (587: {exc_587} | 465: {exc_465})")
 
