@@ -624,11 +624,13 @@ def build_competition_window(
     first_raw_rank = int(re.sub(r"[^\d]", "", str(deduped[0]["rank"])) or 1)
     self_idx = next((i for i, e in enumerate(deduped) if e["is_self"]), None)
     was_missing = self_idx is None
+    inserted_at_top = False
 
     if self_idx is None:
         insert_pos = next((i for i, e in enumerate(deduped) if e["time_sec"] > pb_sec), len(deduped))
         if insert_pos == 0 and first_raw_rank > 1:
             est_rank = f"Faster than #{first_raw_rank}"
+            inserted_at_top = True
         elif insert_pos < len(deduped):
             est_rank = f"~{first_raw_rank + insert_pos}"
         else:
@@ -659,7 +661,10 @@ def build_competition_window(
             e["display_rank"] = f"~{idx + 1}"
         e["delta_sec"] = round(e["time_sec"] - pb_sec, 2)
 
-    if was_missing and self_idx < above and len(deduped) > 1:
+    if was_missing and inserted_at_top:
+        others = [e for e in deduped if not e["is_self"]]
+        window = [deduped[self_idx]] + others[: (above + below)]
+    elif was_missing and self_idx < above and len(deduped) > 1:
         others = [e for e in deduped if not e["is_self"]]
         top_above = others[:above]
         remaining = [e for e in others[above:] if e["time_sec"] >= pb_sec][:below]
