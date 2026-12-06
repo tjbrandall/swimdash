@@ -1,97 +1,121 @@
 {
+  "site_base_url": "https://tjbrandall.github.io/swimdash",
   "swimmers": [
     {
       "id": "2847057",
       "name": "James Brandall",
+      "gender": "M",
       "club": "QuickSilver Swimming",
       "lsc": "PC",
       "age_group": "15-16",
       "grad_year": 2028,
-      "college": "Penn State (Big Ten)",
-      "notify_email": "",
-      "dashboard_token": "",
-      "standards": {
-        "100 Y Breast": {
-          "winter_jrs": 55.89,
-          "summer_jrs": 56.29,
-          "futures": 56.89
-        },
-        "200 Y Breast": {
-          "winter_jrs": 202.29,
-          "summer_jrs": 203.19,
-          "futures": 204.69
-        }
+      "college_commit": "Penn State",
+      "high_school": "Leland",
+      "swimstandards_slug": "james-brandall",
+      "baseline_pbs": {
+        "100 Y Breast": { "time": "55.92", "course": "SCY", "stroke": "Breaststroke" },
+        "200 Y Breast": { "time": "2:05.48", "course": "SCY", "stroke": "Breaststroke" },
+        "100 L Breast": { "time": "1:03.85", "course": "LCM", "stroke": "Breaststroke" },
+        "200 L Breast": { "time": "2:19.40", "course": "LCM", "stroke": "Breaststroke" },
+        "50 L Breast": { "time": "29.20", "course": "LCM", "stroke": "Breaststroke" },
+        "200 Y IM": { "time": "1:54.10", "course": "SCY", "stroke": "IM" }
       },
       "class_rivals": [
         {
           "name": "Josiah Collins",
-          "college": "Indiana (Big Ten)",
+          "commit": "Indiana (Big Ten)",
+          "highlight": true,
           "t1": "54.94",
           "t2": "1:57.94"
         },
         {
           "name": "Ethan Zhou",
-          "college": "Penn",
+          "commit": "Penn",
+          "highlight": false,
           "t1": "55.03",
           "t2": "1:57.97"
         },
         {
           "name": "Cullen Kahl",
-          "college": "Cal (Big Ten)",
+          "commit": "Cal (Big Ten)",
+          "highlight": true,
           "t1": "55.17",
           "t2": "1:59.58"
         },
         {
           "name": "Charlie Russell",
-          "college": "Uncommitted",
+          "commit": "Uncommitted",
+          "highlight": false,
           "t1": "55.30",
           "t2": "1:58.50"
         },
         {
           "name": "Lucas Young",
-          "college": "Uncommitted",
+          "commit": "Uncommitted",
+          "highlight": false,
           "t1": "55.40",
           "t2": "1:59.80"
         },
         {
           "name": "Luke Sullivan",
-          "college": "Georgia",
+          "commit": "Georgia",
+          "highlight": false,
           "t1": "55.70",
-          "t2": ""
+          "t2": "—"
         },
         {
           "name": "Joshua Carmichael",
-          "college": "North Carolina",
+          "commit": "North Carolina",
+          "highlight": false,
           "t1": "56.40",
           "t2": "1:59.70"
         },
         {
+          "name": "Owen Miller",
+          "commit": "Ohio State (Big Ten)",
+          "highlight": true,
+          "t1": "56.55",
+          "t2": "2:04.20"
+        },
+        {
+          "name": "Dylan Brooks",
+          "commit": "Michigan (Big Ten)",
+          "highlight": true,
+          "t1": "56.82",
+          "t2": "2:05.10"
+        },
+        {
           "name": "Parker Miller",
-          "college": "St Croix Swim Club",
+          "commit": "St Croix Swim Club",
+          "highlight": false,
           "t1": "57.15",
           "t2": "2:06.40"
         },
         {
           "name": "Manuel Maher",
-          "college": "Nation's Capital Swim Club",
+          "commit": "Nation's Capital Swim Club",
+          "highlight": false,
           "t1": "57.24",
           "t2": "2:07.10"
         },
         {
           "name": "Caden LaPlante",
-          "college": "Mid-Maine Dolphins",
+          "commit": "Mid-Maine Dolphins",
+          "highlight": false,
           "t1": "57.24",
           "t2": "2:07.80"
         },
         {
           "name": "Marshall Adams",
-          "college": "Denver Swim Academy",
+          "commit": "Denver Swim Academy",
+          "highlight": false,
           "t1": "57.25",
           "t2": "2:08.15"
         },
         {
           "name": "Ryan Wong",
-          "college": "Pleasanton Seahawks",
+          "commit": "Pleasanton Seahawks",
+          "highlight": false,
           "t1": "57.28",
           "t2": "2:08.50"
         }
