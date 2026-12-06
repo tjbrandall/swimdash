@@ -627,7 +627,7 @@ def build_competition_window(
     if self_idx is None:
         insert_pos = next((i for i, e in enumerate(deduped) if e["time_sec"] > pb_sec), len(deduped))
         if insert_pos == 0 and first_raw_rank > 1:
-            est_rank = f"Top {first_raw_rank - 1}"
+            est_rank = f"Faster than #{first_raw_rank}"
         elif insert_pos < len(deduped):
             est_rank = f"~{first_raw_rank + insert_pos}"
         else:
@@ -650,7 +650,7 @@ def build_competition_window(
 
     for idx, e in enumerate(deduped):
         raw_str = str(e["rank"])
-        if raw_str.startswith(("Top ", "~", ">")):
+        if raw_str.startswith(("Faster than ", "~", ">")):
             e["display_rank"] = raw_str
         elif raw_str.lstrip("#").isdigit():
             e["display_rank"] = f"#{raw_str.lstrip('#')}"
