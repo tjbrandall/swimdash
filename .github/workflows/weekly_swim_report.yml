@@ -1,43 +1,69 @@
-name: Swim Dashboard & Multi-Trigger Alerts
+name: Swim & Recruiting Dashboard
 
 on:
-  schedule:
-    - cron: "0 5 * * 0,1"
-    - cron: "0 14 * * 1"
   workflow_dispatch:
+    inputs:
+      send_digest:
+        description: "Force send weekly email digest even if no new changes"
+        type: boolean
+        default: false
+  schedule:
+    # 1. Monday morning guaranteed weekly digest (7:00 AM PT)
+    - cron: "0 7 * * 1"
+      timezone: "America/Los_Angeles"
+
+    # 2. Weekdays 3x/day (7:00 AM, 1:00 PM, 7:00 PM PT)
+    - cron: "0 7,13,19 * * 1-5"
+      timezone: "America/Los_Angeles"
+
+    # 3. Weekends every 15 minutes during meet hours (8:00 AM - 8:45 PM PT)
+    - cron: "*/15 8-20 * * 0,6"
+      timezone: "America/Los_Angeles"
+
+concurrency:
+  group: swim-digest-pipeline
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
-  build-dashboards:
+  build-and-notify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
-      - name: Install dependencies & Chromium
+      - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          playwright install chromium --with-deps
+          pip install beautifulsoup4 lxml playwright
+          playwright install chromium
 
-      - name: Generate swimmer dashboards & send trigger alerts
+      - name: Run Swim Report & Alerts
         env:
+          SWIMMER_SECRETS_JSON: ${{ secrets.SWIMMER_SECRETS_JSON }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          SWIMMER_SECRETS_JSON: ${{ secrets.SWIMMER_SECRETS_JSON }}
-        run: python swim_report.py
-
-      - name: Commit updated docs & history
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
+          if [ "${{ github.event.schedule }}" = "0 7 * * 1" ] || [ "${{ github.event.inputs.send_digest }}" = "true" ]; then
+            python swim_report.py --weekly-digest
+          else
+            python swim_report.py
+          fi
+
+      - name: Commit updated dashboard & history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/ data/
-          git diff --staged --quiet || git commit -m "Update swim dashboards and history"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "Update swim dashboard & history [skip ci]"
+            git push
+          fi
