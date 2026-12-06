@@ -605,8 +605,8 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
     if not slug:
         return scraped_times, recent_meets
     try:
-        page.goto(f"{SWIMSTANDARDS_BASE}/swimmer/{slug}", wait_until="networkidle", timeout=22000)
-        page.wait_for_timeout(1200)
+        page.goto(f"{SWIMSTANDARDS_BASE}/swimmer/{slug}", wait_until="domcontentloaded", timeout=20000)
+        page.wait_for_timeout(2000)
         soup = BeautifulSoup(page.content(), "lxml")
         for row in soup.select("table tr"):
             cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
