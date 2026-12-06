@@ -14,7 +14,8 @@
       "high_school": "Leland High School",
       "college_commit": "Penn State",
       "notify_email": "",
-      "notify_only_on_pb": false,
+      "notify_triggers": ["pb", "cut", "pi", "rank", "rival"],
+      "pi_threshold": 0.25,
       "baseline_pbs": {
         "50 Y Breast": "25.73",
         "100 Y Breast": "55.92",
@@ -41,22 +42,6 @@
         "100 L Back": "1:11.86",
         "200 Y Back": "2:25.22"
       }
-    },
-    {
-      "id": "0000000",
-      "token": "r7v3n8q1",
-      "name": "Example Teammate",
-      "swimstandards_slug": "example-teammate",
-      "gender": "F",
-      "age_group": "15-16",
-      "grad_year": 2028,
-      "lsc": "PC",
-      "club": "QuickSilver Swimming",
-      "high_school": "Leland High School",
-      "college_commit": null,
-      "notify_email": "",
-      "notify_only_on_pb": true,
-      "baseline_pbs": {}
     }
   ]
 }
