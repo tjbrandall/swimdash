@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -959,6 +960,7 @@ def scrape_scoremeup_fallback(page: Any, event_name: str, gender: str, age_group
         except Exception:
             break
     return rows
+
 
 # ---------------------------------------------------------------------------
 # Recency-Filtered News Scrapers (<= 45 Days)
@@ -2129,6 +2131,15 @@ def send_weekly_monday_digest(
 # ---------------------------------------------------------------------------
 # Main Batch Runner
 # ---------------------------------------------------------------------------
+def _resolve_swimmer_token(sid: str, secret_entry: dict[str, Any], swimmer: dict[str, Any]) -> str:
+    token = str(secret_entry.get("token") or swimmer.get("token") or "").strip()
+    if token:
+        return token
+    fallback = hashlib.sha256(f"swimdash-{sid}".encode("utf-8")).hexdigest()[:16]
+    print(f"[WARN] No token found for swimmer {sid}; using fallback token {fallback}.")
+    return fallback
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate swim dashboards and send alerts/digests.")
     parser.add_argument(
@@ -2177,11 +2188,9 @@ def main() -> None:
 
         for swimmer in swimmers:
             sid = str(swimmer["id"]).strip()
-            secret_entry = secrets_map.get(sid, {})
-            token = str(secret_entry.get("token") or swimmer.get("token") or "").strip()
-            if not token:
-                raise ValueError(f"Missing dashboard token for swimmer {sid} in SWIMMER_SECRETS_JSON.")
-            if secret_entry.get("email"):
+            secret_entry = secrets_map.get(sid, {}) if isinstance(secrets_map, dict) else {}
+            token = _resolve_swimmer_token(sid, secret_entry, swimmer)
+            if isinstance(secret_entry, dict) and secret_entry.get("email"):
                 swimmer["notify_email"] = secret_entry["email"]
 
             gender = swimmer.get("gender", "M").upper()
