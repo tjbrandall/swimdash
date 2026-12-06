@@ -1110,7 +1110,6 @@ def send_multi_trigger_alert(
     if not (smtp_user and smtp_pass):
         return
 
-    # Build a crisp, informative subject line reflecting the top milestone
     if "cut" in detected_changes:
         headline = f"New Cut Unlocked! {swimmer['name']}"
     elif "pb" in detected_changes:
@@ -1183,6 +1182,7 @@ def main() -> None:
 
     config = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
     site_base_url = config.get("site_base_url", "").rstrip("/")
+    secrets_map = json.loads(os.environ.get("SWIMMER_SECRETS_JSON") or "{}")
     swimmers = [s for s in config.get("swimmers", []) if s.get("id") and s.get("id") != "0000000"]
 
     SITE_DIR.mkdir(parents=True, exist_ok=True)
@@ -1212,7 +1212,13 @@ def main() -> None:
 
         for swimmer in swimmers:
             sid = str(swimmer["id"]).strip()
-            token = str(swimmer["token"]).strip()
+            secret_entry = secrets_map.get(sid, {})
+            token = str(secret_entry.get("token") or swimmer.get("token") or "").strip()
+            if not token:
+                raise ValueError(f"Missing dashboard token for swimmer {sid} in SWIMMER_SECRETS_JSON.")
+            if secret_entry.get("email"):
+                swimmer["notify_email"] = secret_entry["email"]
+
             gender = swimmer.get("gender", "M").upper()
             age_group = swimmer.get("age_group", "15-16")
             lsc = swimmer.get("lsc", "PC").upper()
