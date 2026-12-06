@@ -1828,17 +1828,27 @@ TRIGGER_LABELS = {
 }
 
 
-def dispatch_smtp_email(recipient: str, subject: str, plain_body: str, html_body: str, log_tag: str) -> None:
+def parse_recipients(raw_recipients: str | list[str] | None) -> list[str]:
+    if isinstance(raw_recipients, list):
+        return [str(r).strip() for r in raw_recipients if str(r).strip()]
+    if isinstance(raw_recipients, str):
+        return [r.strip() for r in raw_recipients.split(",") if r.strip()]
+    return []
+
+
+def dispatch_smtp_email(recipient: str | list[str], subject: str, plain_body: str, html_body: str, log_tag: str) -> None:
+    recipients = parse_recipients(recipient)
     smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
     smtp_user = os.environ.get("SMTP_USER", "").strip()
     smtp_pass = "".join(os.environ.get("SMTP_PASS", "").split())
-    if not (recipient and smtp_user and smtp_pass):
+    if not (recipients and smtp_user and smtp_pass):
         return
 
+    recipients_header = ", ".join(recipients)
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = smtp_user
-    msg["To"] = recipient
+    msg["To"] = recipients_header
     msg.attach(MIMEText(plain_body, "plain"))
     msg.attach(MIMEText(html_body, "html"))
 
@@ -1849,15 +1859,15 @@ def dispatch_smtp_email(recipient: str, subject: str, plain_body: str, html_body
             server.starttls(context=context)
             server.ehlo()
             server.login(smtp_user, smtp_pass)
-            server.sendmail(smtp_user, [recipient], msg.as_string())
-        print(f"[OK] Sent {log_tag} to {recipient}")
+            server.sendmail(smtp_user, recipients, msg.as_string())
+        print(f"[OK] Sent {log_tag} to {recipients_header}")
     except Exception as exc_587:
         try:
             with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=30) as server:
                 server.ehlo()
                 server.login(smtp_user, smtp_pass)
-                server.sendmail(smtp_user, [recipient], msg.as_string())
-            print(f"[OK] Sent {log_tag} via SSL to {recipient}")
+                server.sendmail(smtp_user, recipients, msg.as_string())
+            print(f"[OK] Sent {log_tag} via SSL to {recipients_header}")
         except Exception as exc_465:
             print(f"[WARN] {log_tag} skipped (587: {exc_587} | 465: {exc_465})")
 
