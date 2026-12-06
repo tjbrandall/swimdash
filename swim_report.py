@@ -62,8 +62,7 @@ BASELINE_PBS: dict[str, dict[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
-# Swimcloud Class of 2028 Calibrated Base Times (Reverse-Engineered to 0.01)
-# Formula: Points = min(100.0, (((Time / Base)^3) - 1) * 100 + 1)
+# Swimcloud Class of 2028 Calibrated Base Times (1.00 = NCAA D1 Standard)
 # ---------------------------------------------------------------------------
 SWIMCLOUD_2028_BASE_SECONDS: dict[str, float] = {
     "50 Y Breast": 24.35,
@@ -97,100 +96,50 @@ SWIMCLOUD_2028_BASE_SECONDS: dict[str, float] = {
 # ---------------------------------------------------------------------------
 KEY_CHAMPIONSHIP_MEETS: list[dict[str, Any]] = [
     {
-        "name": "2027 TYR Futures Championships (LCM)",
+        "name": "2027 TYR Futures Championships (Long Course)",
         "date": date(2027, 7, 28),
         "location": "Multi-Site (West)",
-        "notes": "Qualified in 50/100/200 Breast (SCY & LCM)",
+        "status": "Qualified (50 / 100 / 200 Breast)",
+        "highlight": False,
     },
     {
-        "name": "2027 Speedo Summer Junior Nationals (LCM)",
+        "name": "2027 Speedo Summer Junior Nationals (Long Course)",
         "date": date(2027, 8, 2),
         "location": "Huntsville, AL",
-        "notes": "Qualified in 50 L Breast (29.20) & 100 L Breast (1:04.48); 100 Y Breast is 0.43s off Winter Jr cut",
+        "status": "Qualified (50m & 100m Breast)",
+        "highlight": False,
     },
     {
-        "name": "2027 Speedo Winter Junior Championships (SCY)",
+        "name": "2027 Speedo Winter Junior Championships (Short Course)",
         "date": date(2027, 12, 8),
         "location": "West Site (TBD)",
-        "notes": "Primary senior-year SCY taper target before Penn State enrollment",
+        "status": "0.43s away in 100y Breast (Main Senior Taper)",
+        "highlight": False,
     },
     {
-        "name": "2028 U.S. Olympic Trials Qualifying Deadline (LCM)",
+        "name": "2028 U.S. Olympic Trials Qualifying Window Closes",
         "date": date(2028, 5, 30),
-        "location": "Window Open (Dec 2, 2026 – May 30, 2028)",
-        "notes": "50 L Breast (28.09, +1.11s away) & 100 L Breast (1:01.89, +2.59s away)",
+        "location": "Window Open Now (Dec 2, 2026 – May 30, 2028)",
+        "status": "1.11s away in 50m Breast (28.09 cut)",
+        "highlight": True,
     },
     {
-        "name": "2028 U.S. Olympic Team Trials (LCM)",
+        "name": "2028 U.S. Olympic Team Trials (Long Course)",
         "date": date(2028, 6, 9),
         "location": "Indianapolis, IN (Lucas Oil Stadium)",
-        "notes": "June 9–17, 2028 (Post-Senior Year / Pre-Penn State)",
+        "status": "June 9–17, 2028 (Summer Before Penn State)",
+        "highlight": True,
     },
 ]
 
 # ---------------------------------------------------------------------------
-# College Recruiting & Conference Scoring Standards (Men's SCY)
-# ---------------------------------------------------------------------------
-RECRUITING_STANDARDS: dict[str, dict[str, str]] = {
-    "100 Y Breast": {
-        "DII / Top DIII": "57.80",
-        "Mid-Major DI / Ivy": "55.99",
-        "Power 4 / Big Ten Recruit": "55.60",
-        "Big Ten C-Final (Top 24)": "53.58",
-        "Big Ten A-Final / NCAA": "51.58",
-    },
-    "200 Y Breast": {
-        "DII / Top DIII": "2:06.50",
-        "Mid-Major DI / Ivy": "2:00.49",
-        "Power 4 / Big Ten Recruit": "2:00.50",
-        "Big Ten C-Final (Top 24)": "1:56.53",
-        "Big Ten A-Final / NCAA": "1:52.89",
-    },
-    "200 Y IM": {
-        "DII / Top DIII": "1:55.50",
-        "Mid-Major DI / Ivy": "1:50.50",
-        "Power 4 / Big Ten Recruit": "1:49.50",
-        "Big Ten C-Final (Top 24)": "1:46.38",
-        "Big Ten A-Final / NCAA": "1:43.91",
-    },
-    "100 Y Free": {
-        "DII / Top DIII": "46.80",
-        "Mid-Major DI / Ivy": "44.49",
-        "Power 4 / Big Ten Recruit": "44.50",
-        "Big Ten C-Final (Top 24)": "43.46",
-        "Big Ten A-Final / NCAA": "42.33",
-    },
-    "50 Y Free": {
-        "DII / Top DIII": "21.40",
-        "Mid-Major DI / Ivy": "20.50",
-        "Power 4 / Big Ten Recruit": "20.40",
-        "Big Ten C-Final (Top 24)": "20.03",
-        "Big Ten A-Final / NCAA": "19.27",
-    },
-    "100 Y Fly": {
-        "DII / Top DIII": "50.80",
-        "Mid-Major DI / Ivy": "48.49",
-        "Power 4 / Big Ten Recruit": "48.20",
-        "Big Ten C-Final (Top 24)": "46.72",
-        "Big Ten A-Final / NCAA": "45.12",
-    },
-    "100 Y Back": {
-        "DII / Top DIII": "51.50",
-        "Mid-Major DI / Ivy": "49.10",
-        "Power 4 / Big Ten Recruit": "48.60",
-        "Big Ten C-Final (Top 24)": "46.80",
-        "Big Ten A-Final / NCAA": "45.42",
-    },
-}
-
-# ---------------------------------------------------------------------------
-# Competition Cohorts: Club/NorCal, Big Ten '28, National '28, & PSU '28 Class
+# Competition Cohorts & Penn State Depth
 # ---------------------------------------------------------------------------
 NORCAL_CLUB_PEERS: list[dict[str, str]] = [
     {"name": "Shareef Elaydi", "team": "Santa Clara (PC)", "100br": "53.12", "splits": "24.95 / 28.17", "slug": "shareef-elaydi"},
     {"name": "Isaac Carsel", "team": "Dart Swimming (SN)", "100br": "53.75", "splits": "25.05 / 28.70", "slug": "isaac-carsel"},
     {"name": "Andrew Pham", "team": "Sunnyvale (PC)", "100br": "53.81", "splits": "—", "slug": "andrew-pham"},
-    {"name": "Jack Cameron", "team": "QuickSilver (PC - Clubmate)", "100br": "53.96", "splits": "25.26 / 28.70", "slug": "jack-cameron"},
+    {"name": "Jack Cameron", "team": "QuickSilver (Teammate)", "100br": "53.96", "splits": "25.26 / 28.70", "slug": "jack-cameron"},
     {"name": "Jordan Ragland", "team": "Life Time NorCal (PC)", "100br": "54.07", "splits": "25.18 / 28.89", "slug": "jordan-ragland"},
 ]
 
@@ -210,42 +159,23 @@ NATIONAL_2028_PEERS: list[dict[str, str]] = [
 ]
 
 PSU_2028_INCOMING_CLASS: list[dict[str, str]] = [
-    {"name": "James Brandall", "specialty": "Breaststroke", "highlights": "55.92 100 Br / 2:05.48 200 Br / 29.20 LCM 50 Br (Sole 2028 Br commit)"},
-    {"name": "Cesare Gagiola", "specialty": "Backstroke (Italy)", "highlights": "Projected top-2 PSU backstroker; Medley Relay partner"},
-    {"name": "Adam Giersch", "specialty": "Distance Free (VA)", "highlights": "4:27.73 500 Free / 15:35.75 1650 Free"},
-    {"name": "Zack Pecora", "specialty": "All-Around / Sprint", "highlights": "2028 Men's Verbal Commit"},
-    {"name": "Isaac Waks", "specialty": "All-Around", "highlights": "2028 Men's Verbal Commit"},
-    {"name": "Connor Minear", "specialty": "All-Around", "highlights": "2028 Men's Verbal Commit"},
-    {"name": "Levente Varga", "specialty": "All-Around", "highlights": "2028 Men's Verbal Commit"},
+    {"name": "James Brandall", "specialty": "Breaststroke", "highlights": "55.92 (100 Br) · 2:05.48 (200 Br) · Sole 2028 Br commit"},
+    {"name": "Cesare Gagiola", "specialty": "Backstroke (Italy)", "highlights": "Projected top-2 PSU backstroker · Medley Relay partner"},
+    {"name": "Adam Giersch", "specialty": "Distance Free (VA)", "highlights": "4:27.73 (500 Free) · 15:35.75 (1650 Free)"},
+    {"name": "Zack Pecora", "specialty": "Sprint / All-Around", "highlights": "2028 Verbal Commit"},
+    {"name": "Isaac Waks", "specialty": "All-Around", "highlights": "2028 Verbal Commit"},
+    {"name": "Connor Minear", "specialty": "All-Around", "highlights": "2028 Verbal Commit"},
+    {"name": "Levente Varga", "specialty": "All-Around", "highlights": "2028 Verbal Commit"},
 ]
 
-PSU_FALL_2028_BREAST_ROOM: dict[str, list[dict[str, str]]] = {
-    "100 Y Breast": [
-        {"name": "Vicente Villanueva", "grad_year": "2029 (Sr. in '28-29)", "time": "52.64", "status": "Returning"},
-        {"name": "Gabriel Campos", "grad_year": "2030 (Jr. in '28-29)", "time": "54.90", "status": "Returning"},
-        {"name": "Artur Vilela Queiroz", "grad_year": "2029 (Sr. in '28-29)", "time": "55.80", "status": "Returning"},
-        {"name": "Toni Slavica", "grad_year": "2027 (Graduates '27)", "time": "55.45", "status": "Graduates Before '28"},
-        {"name": "Alex Karahalis", "grad_year": "2027 (Graduates '27)", "time": "57.30", "status": "Graduates Before '28"},
-    ],
-    "200 Y Breast": [
-        {"name": "Vicente Villanueva", "grad_year": "2029 (Sr. in '28-29)", "time": "1:54.69", "status": "Returning"},
-        {"name": "Gabriel Campos", "grad_year": "2030 (Jr. in '28-29)", "time": "2:01.20", "status": "Returning"},
-        {"name": "Artur Vilela Queiroz", "grad_year": "2029 (Sr. in '28-29)", "time": "2:02.10", "status": "Returning"},
-        {"name": "Alex Karahalis", "grad_year": "2027 (Graduates '27)", "time": "2:00.03", "status": "Graduates Before '28"},
-    ],
-}
-
-NCAA_DI_B_CUTS: dict[str, str] = {
-    "100 Y Breast": "53.43",
-    "200 Y Breast": "1:57.95",
-    "100 Y Free": "43.46",
-    "200 Y IM": "1:46.16",
-    "100 Y Fly": "47.19",
-    "100 Y Back": "47.47",
-}
+PSU_FALL_2028_ROSTER: list[dict[str, str]] = [
+    {"name": "Vicente Villanueva", "year": "Senior ('28–29)", "t100": "52.64", "t200": "1:54.69"},
+    {"name": "Gabriel Campos", "year": "Junior ('28–29)", "t100": "54.90", "t200": "2:01.20"},
+    {"name": "Artur Vilela Queiroz", "year": "Senior ('28–29)", "t100": "55.80", "t200": "2:02.10"},
+]
 
 # ---------------------------------------------------------------------------
-# Reference Standards (Bottom Section: Motivational, Junior, National, Int'l)
+# Reference Standards (Appendix)
 # ---------------------------------------------------------------------------
 MOTIVATIONAL_15_16: dict[str, dict[str, str]] = {
     "50 Y Breast": {"AAAA": "26.69", "AAA": "27.99", "AA": "29.19", "A": "30.49"},
@@ -286,7 +216,7 @@ NATIONAL_STANDARDS: dict[str, dict[str, str]] = {
         "Futures (LCM)": "30.89",
         "Summer Juniors (LCM)": "29.59",
         "U.S. Open (LCM)": "28.79",
-        "Toyota Nationals (LCM)": "28.19",
+        "2028 U.S. Olympic Trials": "28.09",
     },
     "100 L Breast": {
         "Sectionals (LCM)": "1:09.89",
@@ -294,15 +224,14 @@ NATIONAL_STANDARDS: dict[str, dict[str, str]] = {
         "Winter Juniors (LCM)": "1:05.89",
         "Summer Juniors (LCM)": "1:04.79",
         "U.S. Open (LCM)": "1:03.29",
-        "Toyota Nationals (LCM)": "1:02.19",
+        "2028 U.S. Olympic Trials": "1:01.89",
     },
     "200 L Breast": {
         "Sectionals (LCM)": "2:33.49",
         "Futures (LCM)": "2:29.09",
         "Winter Juniors (LCM)": "2:24.09",
         "Summer Juniors (LCM)": "2:22.39",
-        "U.S. Open (LCM)": "2:18.69",
-        "Toyota Nationals (LCM)": "2:16.49",
+        "2028 U.S. Olympic Trials": "2:15.39",
     },
     "50 Y Free": {"Sectionals (SCY)": "21.69", "Futures (SCY)": "21.19", "Winter Juniors (SCY)": "20.49"},
     "100 Y Free": {"Sectionals (SCY)": "47.39", "Futures (SCY)": "46.39", "Winter Juniors (SCY)": "44.89"},
@@ -311,57 +240,14 @@ NATIONAL_STANDARDS: dict[str, dict[str, str]] = {
     "400 Y IM": {"Sectionals (SCY)": "4:10.49", "Futures (SCY)": "4:03.49", "Winter Juniors (SCY)": "3:55.19"},
     "100 Y Fly": {"Sectionals (SCY)": "51.89", "Futures (SCY)": "50.49", "Winter Juniors (SCY)": "48.89"},
     "100 Y Back": {"Sectionals (SCY)": "52.69", "Futures (SCY)": "51.19", "Winter Juniors (SCY)": "49.39"},
-}
-
-WORLD_AQUATICS_LCM_BASE: dict[str, float] = {
-    "50 L Free": 20.91,
-    "100 L Free": 46.40,
-    "200 L Free": 102.00,
-    "50 L Back": 23.55,
-    "100 L Back": 51.60,
-    "50 L Breast": 25.95,
-    "100 L Breast": 56.88,
-    "200 L Breast": 125.48,
-    "50 L Fly": 22.27,
-    "100 L Fly": 49.45,
-    "200 L IM": 114.00,
-}
-
-# 2028 U.S. Olympic Team Trials (LCM) + World Junior & World Aquatics Standards
-INTERNATIONAL_STANDARDS: dict[str, dict[str, str]] = {
-    "50 L Breast": {
-        "2028 U.S. Olympic Trials": "28.09",
-        "World Junior Champs Est.": "28.35",
-        "World Aquatics 'B' Cut": "28.05",
-    },
-    "100 L Breast": {
-        "2028 U.S. Olympic Trials": "1:01.89",
-        "World Junior Champs Est.": "1:01.85",
-        "World Aquatics 'B' Cut": "1:01.56",
-    },
-    "200 L Breast": {
-        "2028 U.S. Olympic Trials": "2:15.39",
-        "World Junior Champs Est.": "2:14.90",
-        "World Aquatics 'B' Cut": "2:14.06",
-    },
-    "50 L Fly": {
-        "2028 U.S. Olympic Trials": "23.99",
-    },
-    "100 L Free": {
-        "2028 U.S. Olympic Trials": "49.79",
-        "World Junior Champs Est.": "50.40",
-        "World Aquatics 'B' Cut": "50.03",
-    },
-    "200 L IM": {
-        "2028 U.S. Olympic Trials": "2:02.59",
-        "World Junior Champs Est.": "2:03.40",
-        "World Aquatics 'B' Cut": "2:02.63",
-    },
+    "50 L Fly": {"2028 U.S. Olympic Trials": "23.99"},
+    "100 L Free": {"2028 U.S. Olympic Trials": "49.79"},
+    "200 L IM": {"2028 U.S. Olympic Trials": "2:02.59"},
 }
 
 
 # ---------------------------------------------------------------------------
-# Time Parsing, Power Index Engine & Analytics Helpers
+# Time Parsing, Plain-English Formatters & Power Index Engine
 # ---------------------------------------------------------------------------
 def time_to_seconds(time_str: str) -> float | None:
     if not time_str:
@@ -379,12 +265,10 @@ def time_to_seconds(time_str: str) -> float | None:
 
 
 def get_canonical_event(event_name: str) -> str:
-    """Normalize '100 Y Breast' / '100 L Breast' -> '100 Breast' for Swimcloud deduplication."""
     return re.sub(r"\s+[YLS]\s+", " ", event_name.strip(), flags=re.I)
 
 
 def calc_swimcloud_event_points(event_name: str, time_sec: float | None) -> float | None:
-    """Compute Swimcloud Class of 2028 event points (1.00 = NCAA base, capped at 100.00)."""
     if time_sec is None or time_sec <= 0 or event_name not in SWIMCLOUD_2028_BASE_SECONDS:
         return None
     base = SWIMCLOUD_2028_BASE_SECONDS[event_name]
@@ -393,11 +277,6 @@ def calc_swimcloud_event_points(event_name: str, time_sec: float | None) -> floa
 
 
 def calculate_composite_power_index(pbs: dict[str, dict[str, str]]) -> dict[str, Any]:
-    """
-    Reproduce Swimcloud's Class of 2026+ composite Power Index:
-    - Deduplicates identical distances across SCY/SCM/LCM (keeps lowest point score)
-    - Weights top 4 distinct events: #1 (100%), #2 (100%), #3 (25%), #4 (2%) / 2.27
-    """
     best_by_canonical: dict[str, dict[str, Any]] = {}
     all_scored: list[dict[str, Any]] = []
 
@@ -443,7 +322,7 @@ def calculate_composite_power_index(pbs: dict[str, dict[str, str]]) -> dict[str,
             slots.append(
                 {
                     "slot": idx + 1,
-                    "event": "Unfilled Slot",
+                    "event": "Unfilled",
                     "time": "—",
                     "points": 100.00,
                     "weight_pct": int(w * 100),
@@ -456,21 +335,57 @@ def calculate_composite_power_index(pbs: dict[str, dict[str, str]]) -> dict[str,
         "composite": composite,
         "slots": slots,
         "all_scored": all_scored,
-        "best_by_canonical": best_by_canonical,
     }
 
 
-def calculate_aqua_points(event: str, time_sec: float | None) -> int | None:
-    if time_sec is None or time_sec <= 0 or event not in WORLD_AQUATICS_LCM_BASE:
-        return None
-    base = WORLD_AQUATICS_LCM_BASE[event]
-    return math.floor(1000.0 * ((base / time_sec) ** 3))
+def format_plain_gap(pb_sec: float | None, cut_sec: float | None) -> str:
+    """Return human-readable gap ('0.32s away' or 'QUALIFIED (0.31s under)')."""
+    if pb_sec is None or cut_sec is None:
+        return "—"
+    diff = pb_sec - cut_sec
+    if diff <= 0:
+        under = abs(diff)
+        label = f"QUALIFIED ({under:.2f}s under)" if under >= 0.01 else "QUALIFIED (on cut)"
+        return (
+            f"<span style='background:#dcfce7;color:#166534;padding:2px 7px;"
+            f"border-radius:4px;font-size:11px;font-weight:700;'>{label}</span>"
+        )
+    return f"<span style='color:#b45309;font-weight:700;'>{diff:.2f}s away</span>"
 
 
-def format_delta(diff_seconds: float) -> str:
-    if diff_seconds <= 0:
-        return f"<span style='color:#15803d;font-weight:600;'>QUALIFIED ({diff_seconds:+.2f}s)</span>"
-    return f"<span style='color:#b45309;font-weight:600;'>+{diff_seconds:.2f}s</span>"
+def render_progress_row(label: str, cut_str: str, pb_sec: float, start_sec: float, target_sec: float) -> str:
+    """Render an email-safe visual progress bar toward a target time standard."""
+    is_qualified = pb_sec <= target_sec
+    if is_qualified:
+        pct = 100
+        bar_color = "#16a34a"
+        status_html = (
+            f"<span style='background:#dcfce7;color:#166534;padding:2px 6px;border-radius:4px;"
+            f"font-size:11px;font-weight:700;'>QUALIFIED ({abs(pb_sec - target_sec):.2f}s under)</span>"
+        )
+    else:
+        span = max(0.5, start_sec - target_sec)
+        raw_pct = ((start_sec - pb_sec) / span) * 100.0
+        pct = int(min(96, max(12, round(raw_pct))))
+        bar_color = "#0284c7"
+        status_html = f"<span style='color:#b45309;font-weight:700;font-size:12px;'>{pb_sec - target_sec:.2f}s away</span>"
+
+    return f"""
+    <div style="margin-bottom:9px;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:3px;">
+        <tr>
+          <td style="color:#1e293b;font-weight:600;">{label} <span style="color:#64748b;font-weight:400;">({cut_str})</span></td>
+          <td style="text-align:right;">{status_html}</td>
+        </tr>
+      </table>
+      <table style="width:100%;border-collapse:collapse;background:#e2e8f0;height:7px;border-radius:4px;overflow:hidden;">
+        <tr>
+          <td style="width:{pct}%;background:{bar_color};height:7px;"></td>
+          <td style="height:7px;"></td>
+        </tr>
+      </table>
+    </div>
+    """
 
 
 def detect_stroke(event_name: str) -> str:
@@ -486,30 +401,6 @@ def detect_stroke(event_name: str) -> str:
     if "BACK" in upper:
         return "Backstroke"
     return "Other"
-
-
-def evaluate_recruiting_tier(event: str, pb_sec: float | None) -> str:
-    if pb_sec is None or event not in RECRUITING_STANDARDS:
-        return "—"
-    tiers = RECRUITING_STANDARDS[event]
-    ordered_tiers = [
-        ("Big Ten A-Final / NCAA", "#7e22ce", "Big Ten A-Final / NCAA"),
-        ("Big Ten C-Final (Top 24)", "#15803d", "Big Ten Scorer (Top 24)"),
-        ("Power 4 / Big Ten Recruit", "#1d4ed8", "Power 4 / Big Ten Recruit"),
-        ("Mid-Major DI / Ivy", "#0284c7", "Mid-Major DI / Ivy"),
-        ("DII / Top DIII", "#475569", "DII / Top DIII"),
-    ]
-    for key, color, label in ordered_tiers:
-        cut_s = time_to_seconds(tiers[key])
-        if cut_s is not None and pb_sec <= cut_s:
-            return (
-                f"<span style='background:{color};color:#fff;padding:2px 7px;"
-                f"border-radius:4px;font-size:11px;font-weight:700;white-space:nowrap;'>{label}</span>"
-            )
-    d2_s = time_to_seconds(tiers["DII / Top DIII"])
-    if d2_s is not None:
-        return f"<span style='color:#6b7280;font-size:12px;'>+{pb_sec - d2_s:.2f}s to DII/DIII</span>"
-    return "—"
 
 
 # ---------------------------------------------------------------------------
@@ -581,7 +472,7 @@ def fetch_rss_items(feed_url: str, max_items: int = 35) -> list[dict[str, Any]]:
                         "title": title,
                         "link": link,
                         "date": short_date,
-                        "summary": desc_clean[:180] + ("..." if len(desc_clean) > 180 else ""),
+                        "summary": desc_clean[:165] + ("..." if len(desc_clean) > 165 else ""),
                     }
                 )
     except Exception as exc:
@@ -618,7 +509,7 @@ def gather_competition_news() -> list[dict[str, str]]:
         for it in boys_items
         if any(kw in f"{it['title']} {it['summary']}".lower() for kw in keywords)
     ]
-    return matched[:5] if matched else boys_items[:4]
+    return matched[:4] if matched else boys_items[:3]
 
 
 def gather_penn_state_news() -> list[dict[str, str]]:
@@ -650,12 +541,12 @@ def gather_penn_state_news() -> list[dict[str, str]]:
                     }
                 )
                 seen_titles.add(title.lower())
-                if len(psu_items) >= 6:
+                if len(psu_items) >= 5:
                     break
     except Exception as exc:
         print(f"[WARN] GoPSUsports news scrape skipped: {exc}")
 
-    return psu_items[:5]
+    return psu_items[:4]
 
 
 # ---------------------------------------------------------------------------
@@ -688,7 +579,7 @@ def parse_swimmer_profile_page(page: Any, url: str) -> tuple[dict[str, dict[str,
                             recent_meets.append(f"{cells[2]} ({cells[3] if len(cells) > 3 else 'Recent'})")
     except Exception as exc:
         print(f"[WARN] Profile scrape skipped for {url}: {exc}")
-    return scraped_times, list(dict.fromkeys(recent_meets))[:5]
+    return scraped_times, list(dict.fromkeys(recent_meets))[:4]
 
 
 def scrape_all_competitive_data() -> dict[str, Any]:
@@ -717,10 +608,8 @@ def scrape_all_competitive_data() -> dict[str, Any]:
         )
         page = context.new_page()
 
-        # 1. James Brandall profile
         james_times, recent_meets = parse_swimmer_profile_page(page, SWIMSTANDARDS_URL)
 
-        # 2. Live USA Boys 15-16 100 Y Breast Top Leaderboard
         try:
             page.goto(SCOREMEUP_15_16_100BR, wait_until="domcontentloaded", timeout=20000)
             page.wait_for_timeout(1500)
@@ -738,12 +627,11 @@ def scrape_all_competitive_data() -> dict[str, Any]:
                             "date": cells[6] if len(cells) > 6 else "",
                         }
                     )
-                    if len(live_top_15_16) >= 12:
+                    if len(live_top_15_16) >= 10:
                         break
         except Exception as exc:
             print(f"[WARN] Live 15-16 leaderboard scrape skipped: {exc}")
 
-        # 3. Priority Rival Watchlist
         for label, slug in priority_rivals:
             r_times, _ = parse_swimmer_profile_page(page, f"https://swimstandards.com/swimmer/{slug}")
             if r_times:
@@ -788,7 +676,7 @@ def merge_with_baseline(scraped: dict[str, dict[str, str]]) -> dict[str, dict[st
 
 
 # ---------------------------------------------------------------------------
-# HTML Report Builder
+# HTML Report Builder (User-Friendly Narrative & Visual Layout)
 # ---------------------------------------------------------------------------
 def get_motivational_badge(event: str, pb_sec: float | None) -> str:
     if pb_sec is None or event not in MOTIVATIONAL_15_16:
@@ -801,21 +689,21 @@ def get_motivational_badge(event: str, pb_sec: float | None) -> str:
             return f"<span style='background:{color};color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;'>{tier}</span>"
     a_sec = time_to_seconds(cuts["A"])
     if a_sec is not None:
-        return f"<span style='color:#6b7280;font-size:12px;'>+{pb_sec - a_sec:.2f}s to A</span>"
+        return f"<span style='color:#6b7280;font-size:12px;'>{pb_sec - a_sec:.2f}s to A</span>"
     return "—"
 
 
 def render_news_list(items: list[dict[str, str]], empty_msg: str) -> str:
     if not items:
-        return f"<p style='font-size:13px;color:#6b7280;'>{empty_msg}</p>"
+        return f"<p style='font-size:13px;color:#64748b;margin:6px 0;'>{empty_msg}</p>"
     lis = []
     for it in items:
         lis.append(
             f"""
             <li style="margin-bottom:8px;">
               <a href="{it['link']}" style="color:#0369a1;font-weight:600;text-decoration:none;">{it['title']}</a>
-              <span style="font-size:11px;color:#6b7280;"> ({it['date']})</span>
-              <div style="font-size:12px;color:#374151;margin-top:2px;">{it['summary']}</div>
+              <span style="font-size:11px;color:#64748b;"> ({it['date']})</span>
+              <div style="font-size:12px;color:#475569;margin-top:2px;">{it['summary']}</div>
             </li>
             """
         )
@@ -836,21 +724,26 @@ def build_html_report(
     today = date.today()
     report_date = datetime.now(timezone.utc).strftime("%A, %b %d, %Y")
 
-    # Calculate Swimcloud Power Index & What-If Projections
+    # Swimcloud Power Index & What-If
     pi_data = calculate_composite_power_index(current_pbs)
     current_pi = pi_data["composite"]
-    pi_delta_str = ""
+    pi_delta_badge = ""
     if previous_pi is not None and abs(current_pi - previous_pi) >= 0.01:
         diff = current_pi - previous_pi
-        color = "#15803d" if diff < 0 else "#b45309"
-        pi_delta_str = f" <span style='color:{color};font-weight:700;'>({diff:+.2f} vs last week)</span>"
+        bg = "#dcfce7" if diff < 0 else "#fef3c7"
+        fg = "#166534" if diff < 0 else "#92400e"
+        direction = "improved" if diff < 0 else "shifted"
+        pi_delta_badge = (
+            f"<span style='background:{bg};color:{fg};padding:2px 6px;border-radius:4px;"
+            f"font-size:11px;font-weight:700;'>{direction} {abs(diff):.2f}</span>"
+        )
 
     sim_pbs = {k: dict(v) for k, v in current_pbs.items()}
     sim_pbs["100 Y Breast"]["time"] = "55.00"
     sim_pbs["200 Y Breast"]["time"] = "2:02.50"
     sim_pi = calculate_composite_power_index(sim_pbs)["composite"]
 
-    # Weekly Drops (James + Tracked Rivals)
+    # Weekly PB Drops (James + Rivals)
     weekly_drops = []
     for event, info in current_pbs.items():
         curr_s = time_to_seconds(info["time"])
@@ -870,216 +763,131 @@ def build_html_report(
             old_s = time_to_seconds(old_t) if old_t else None
             if new_s is not None and old_s is not None and new_s < old_s:
                 rival_alerts.append(
-                    f"<strong>Rival Drop &mdash; {rival_name} ({ev}):</strong> {old_t} &rarr; <strong>{new_t}</strong> (-{old_s - new_s:.2f}s)"
+                    f"<strong>Rival Drop &mdash; {rival_name} ({ev}):</strong> {old_t} &rarr; <strong>{new_t}</strong> ({old_s - new_s:.2f}s faster)"
                 )
 
-    # Core Analytics Metrics (used in both At-a-Glance and Section 4)
-    pb_100y_str = current_pbs.get("100 Y Breast", {}).get("time", "55.92")
-    pb_200y_str = current_pbs.get("200 Y Breast", {}).get("time", "2:05.48")
-    pb_50l_str = current_pbs.get("50 L Breast", {}).get("time", "29.20")
-    b100_sec = time_to_seconds(pb_100y_str)
-    b200_sec = time_to_seconds(pb_200y_str)
-    b50l_sec = time_to_seconds(pb_50l_str)
+    # Core Breaststroke Metrics
+    pb_50y_str = current_pbs["50 Y Breast"]["time"]
+    pb_100y_str = current_pbs["100 Y Breast"]["time"]
+    pb_200y_str = current_pbs["200 Y Breast"]["time"]
+    pb_50l_str = current_pbs["50 L Breast"]["time"]
+    pb_100l_str = current_pbs["100 L Breast"]["time"]
+    pb_200l_str = current_pbs["200 L Breast"]["time"]
 
-    pts_50y = calc_swimcloud_event_points("50 Y Breast", time_to_seconds(current_pbs["50 Y Breast"]["time"])) or 0.0
-    pts_50l = calc_swimcloud_event_points("50 L Breast", b50l_sec) or 0.0
-    pts_100y = calc_swimcloud_event_points("100 Y Breast", b100_sec) or 0.0
-    pts_100l = calc_swimcloud_event_points("100 L Breast", time_to_seconds(current_pbs["100 L Breast"]["time"])) or 0.0
+    s_50y = time_to_seconds(pb_50y_str) or 25.73
+    s_100y = time_to_seconds(pb_100y_str) or 55.92
+    s_200y = time_to_seconds(pb_200y_str) or 125.48
+    s_50l = time_to_seconds(pb_50l_str) or 29.20
+    s_100l = time_to_seconds(pb_100l_str) or 64.48
 
-    if b100_sec and b200_sec:
-        pace_ratio = b200_sec / b100_sec
-        target_200_at_220 = b100_sec * 2.20
-        mins = int(target_200_at_220 // 60)
-        secs = target_200_at_220 % 60
-        target_200_str = f"{mins}:{secs:05.2f}"
-        ratio_insight = (
-            f"<strong>200-to-100 Breast Pace Ratio:</strong> <code>{pace_ratio:.3f}x</code> "
-            f"(Current: {pb_200y_str} vs. {pb_100y_str}). "
-            f"Big Ten scoring breaststrokers average <code>2.18x–2.21x</code>—at James's current 100 speed, "
-            f"a <code>2.20x</code> ratio projects to <strong>{target_200_str}</strong> in the 200 Breast."
-        )
-    else:
-        pace_ratio = 0.0
-        target_200_str = "2:03.02"
-        ratio_insight = "<strong>200-to-100 Breast Pace Ratio:</strong> Pending updated 100/200 SCY marks."
+    pts_100y = calc_swimcloud_event_points("100 Y Breast", s_100y) or 22.61
+    pts_100l = calc_swimcloud_event_points("100 L Breast", s_100l) or 19.75
 
-    # Dynamic At-a-Glance Snapshot Values
-    returning_100 = [s for s in PSU_FALL_2028_BREAST_ROOM["100 Y Breast"] if s["status"] == "Returning"]
-    psu_100_rank = (
-        sum(
-            1
-            for s in returning_100
-            if time_to_seconds(s["time"]) is not None and b100_sec is not None and time_to_seconds(s["time"]) < b100_sec
-        )
-        + 1
-    )
-    gap_b10_recruit = max(0.0, (b100_sec or 55.92) - 55.60)
-    gap_winter_jr = max(0.0, (b100_sec or 55.92) - 55.49)
-    gap_trials_50br = max(0.0, (b50l_sec or 29.20) - 28.09)
+    pace_ratio = s_200y / s_100y
+    target_200_sec = s_100y * 2.20
+    target_200_str = f"{int(target_200_sec // 60)}:{target_200_sec % 60:05.2f}"
+
+    # Penn State Fall '28 Rank Calculation
+    psu_100_rank = sum(1 for r in PSU_FALL_2028_ROSTER if (time_to_seconds(r["t100"]) or 999) < s_100y) + 1
+    psu_200_rank = sum(1 for r in PSU_FALL_2028_ROSTER if (time_to_seconds(r["t200"]) or 999) < s_200y) + 1
+    gap_to_psu_3 = max(0.0, s_100y - 55.80)
+    gap_trials_50br = max(0.0, s_50l - 28.09)
+    gap_winter_jr_100 = max(0.0, s_100y - 55.49)
 
     upcoming_meets = [m for m in KEY_CHAMPIONSHIP_MEETS if (m["date"] - today).days >= 0]
-    if upcoming_meets:
-        next_meet = upcoming_meets[0]
-        next_days = (next_meet["date"] - today).days
-        next_wks = next_days // 7
-        next_meet_title = next_meet["name"].replace(" Championships (LCM)", "").replace(" Championships (SCY)", "")
-        next_meet_sub = f"<strong>{next_wks} wks</strong> ({next_meet['date'].strftime('%b %d, %Y')})"
-    else:
-        next_meet_title = "2027–28 Season"
-        next_meet_sub = "Schedule Pending"
-
-    if weekly_drops or rival_alerts:
-        pulse_movement = " ".join(weekly_drops + rival_alerts)
-    else:
-        pulse_movement = "No new PBs posted for James or the 7 tracked rivals in the past 7 days."
-
-    # 1. Radar Lists
-    drops_html = (
-        "".join(f"<li>{d}</li>" for d in weekly_drops)
-        if weekly_drops
-        else "<li>No new personal bests posted for James in the last 7 days.</li>"
-    )
-    rival_alerts_html = "".join(f"<li style='color:#b45309;'>{r}</li>" for r in rival_alerts)
-    meets_line = (
-        f"<li><strong>Latest Logged Meets on Profile:</strong> {', '.join(recent_meets[:3])}</li>"
-        if recent_meets
-        else ""
+    next_meet = upcoming_meets[0] if upcoming_meets else None
+    next_meet_label = "2027 TYR Futures" if next_meet else "Next Season"
+    next_meet_when = (
+        f"<strong>{(next_meet['date'] - today).days // 7} weeks away</strong> ({next_meet['date'].strftime('%b %d, %Y')})"
+        if next_meet
+        else "TBD"
     )
 
-    # 2. Swimcloud Power Index & SCY-vs-LCM Turn Diagnostic Section
-    slot_cards = "".join(
-        f"""
-        <td style="padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;width:25%;vertical-align:top;">
-          <div style="font-size:11px;color:#475569;font-weight:700;">SLOT #{s['slot']} ({s['weight_pct']}% WEIGHT)</div>
-          <div style="font-size:14px;font-weight:700;color:#0f172a;margin:3px 0;">{s['event']}</div>
-          <div style="font-size:12px;font-family:monospace;color:#1e3a8a;">{s['time']} &rarr; <strong>{s['points']:.2f} pts</strong></div>
-        </td>
-        """
-        for s in pi_data["slots"]
+    pulse_line = (
+        " ".join(weekly_drops + rival_alerts)
+        if (weekly_drops or rival_alerts)
+        else "Quiet week on the clock—no new personal bests posted for James or his 7 tracked rivals."
     )
 
-    top_pi_rows = "".join(
-        f"""
-        <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-weight:600;">{item['event']}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-family:monospace;">{item['time']}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-weight:700;color:#1d4ed8;">{item['points']:.2f}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#4b5563;">
-            {'Active in Composite Score' if any(s['event'] == item['event'] for s in pi_data['slots']) else 'Deduplicated / Reserve Event'}
-          </td>
-        </tr>
-        """
-        for item in pi_data["all_scored"][:10]
+    # Progress Bars for the 3 Core Races
+    bars_100 = "".join(
+        [
+            render_progress_row("Summer Junior Nationals (Long Course)", "1:04.79", s_100l, 68.19, 64.79),
+            render_progress_row("Big Ten Recruiting Benchmark (Short Course)", "55.60", s_100y, 59.89, 55.60),
+            render_progress_row("Winter Junior Nationals (Short Course)", "55.49", s_100y, 59.89, 55.49),
+            render_progress_row("2028 U.S. Olympic Trials (Long Course)", "1:01.89", s_100l, 66.50, 61.89),
+        ]
     )
 
-    # 3. Penn State News + Fall 2028 Roster & Recruiting Class
-    psu_rows = []
-    for event, swimmers in PSU_FALL_2028_BREAST_ROOM.items():
-        james_str = current_pbs.get(event, {}).get("time", "N/A")
-        james_sec = time_to_seconds(james_str)
-        returning = [s for s in swimmers if s["status"] == "Returning"]
-        graduating = [s for s in swimmers if s["status"] != "Returning"]
+    bars_50 = "".join(
+        [
+            render_progress_row("Summer Junior Nationals (Long Course)", "29.59", s_50l, 31.50, 29.59),
+            render_progress_row("Summer Junior Nationals (Short Course)", "25.29", s_50y, 27.50, 25.29),
+            render_progress_row("2028 U.S. Olympic Trials (Long Course)", "28.09", s_50l, 30.89, 28.09),
+        ]
+    )
 
-        faster_returning = sum(
-            1 for s in returning if time_to_seconds(s["time"]) is not None and james_sec is not None and time_to_seconds(s["time"]) < james_sec
+    bars_200 = "".join(
+        [
+            render_progress_row("TYR Futures (Short Course)", "2:07.99", s_200y, 2:14.00 if False else 134.0, 127.99),
+            render_progress_row("Big Ten Pace Goal (2.20x of current 100)", target_200_str, s_200y, 131.69, target_200_sec),
+            render_progress_row("Winter Junior Nationals (Short Course)", "2:01.59", s_200y, 131.69, 121.59),
+            render_progress_row("Big Ten Recruiting Benchmark (Short Course)", "2:00.50", s_200y, 131.69, 120.50),
+        ]
+    )
+
+    # Penn State Unified Depth Ladder
+    psu_ladder_rows = []
+    combined_psu = [
+        {"name": r["name"], "year": r["year"], "t100": r["t100"], "t200": r["t200"], "is_james": False}
+        for r in PSU_FALL_2028_ROSTER
+    ] + [
+        {"name": "James Brandall (Incoming Commit)", "year": "Freshman ('28–29)", "t100": pb_100y_str, "t200": pb_200y_str, "is_james": True}
+    ]
+    combined_psu.sort(key=lambda x: time_to_seconds(x["t100"]) or 999)
+
+    for idx, swimmer in enumerate(combined_psu, start=1):
+        row_style = "background:#eff6ff;font-weight:700;" if swimmer["is_james"] else ""
+        note = (
+            f"<span style='color:#1d4ed8;'>Only {gap_to_psu_3:.2f}s behind #3 spot</span>"
+            if swimmer["is_james"]
+            else ("NCAA D1 B-Cut pace" if idx == 1 else "Returning Varsity")
         )
-        proj_fall_2028_rank = faster_returning + 1
-
-        ret_str = ", ".join(f"{s['name']} ({s['time']}, {s['grad_year']})" for s in returning)
-        grad_str = ", ".join(f"{s['name']} ({s['time']})" for s in graduating)
-        ncaa_b = NCAA_DI_B_CUTS.get(event, "—")
-        ncaa_b_s = time_to_seconds(ncaa_b)
-        b_gap = format_delta(james_sec - ncaa_b_s) if (james_sec and ncaa_b_s) else "—"
-
-        psu_rows.append(
+        psu_ladder_rows.append(
             f"""
-            <tr>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;">{event}</td>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;font-family:monospace;"><strong>{james_str}</strong></td>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;"><strong>#{proj_fall_2028_rank}</strong> in Fall '28 Room</td>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;font-size:12px;">{ncaa_b} ({b_gap})</td>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;font-size:11px;color:#374151;">
-                <div><strong>2028-29 Returners:</strong> {ret_str}</div>
-                <div style="color:#6b7280;margin-top:2px;"><em>Graduating Spring '27: {grad_str}</em></div>
-              </td>
+            <tr style="{row_style}">
+              <td style="padding:8px;border-bottom:1px solid #e2e8f0;">#{idx}</td>
+              <td style="padding:8px;border-bottom:1px solid #e2e8f0;">{swimmer['name']}</td>
+              <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#475569;">{swimmer['year']}</td>
+              <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{swimmer['t100']}</td>
+              <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{swimmer['t200']}</td>
+              <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;">{note}</td>
             </tr>
             """
         )
 
-    psu_2028_class_rows = "".join(
-        f"""
-        <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-weight:600;">{m['name']}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;">{m['specialty']}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;">{m['highlights']}</td>
-        </tr>
-        """
-        for m in PSU_2028_INCOMING_CLASS
+    psu_class_pills = " &bull; ".join(
+        f"<strong>{m['name']}</strong> ({m['specialty']})" for m in PSU_2028_INCOMING_CLASS if m["name"] != "James Brandall"
     )
 
-    # 4. 2027–2028 Meet & Trials Countdowns
-    countdown_rows = []
-    for meet in KEY_CHAMPIONSHIP_MEETS:
-        days_left = (meet["date"] - today).days
-        if days_left < 0:
-            continue
-        weeks_left = days_left // 7
-        is_trials = "Olympic" in meet["name"]
-        row_bg = "background:#eff6ff;" if is_trials else ""
-        countdown_rows.append(
-            f"""
-            <tr style="{row_bg}">
-              <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-weight:600;">{meet['name']}</td>
-              <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;">{meet['date'].strftime('%b %d, %Y')} ({meet['location']})</td>
-              <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-weight:700;color:#0369a1;">{weeks_left} wks ({days_left}d)</td>
-              <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;">{meet['notes']}</td>
-            </tr>
-            """
-        )
-
-    # 5. College Recruiting & Big Ten Scoring Standards
-    recruiting_rows = []
-    for ev, tiers in RECRUITING_STANDARDS.items():
-        pb_str = current_pbs.get(ev, {}).get("time", "—")
-        pb_sec = time_to_seconds(pb_str)
-        tier_badge = evaluate_recruiting_tier(ev, pb_sec)
-
-        p4_str = tiers["Power 4 / Big Ten Recruit"]
-        p4_sec = time_to_seconds(p4_str)
-        p4_gap = format_delta(pb_sec - p4_sec) if (pb_sec and p4_sec) else "—"
-
-        b10_c_str = tiers["Big Ten C-Final (Top 24)"]
-        b10_c_sec = time_to_seconds(b10_c_str)
-        b10_c_gap = format_delta(pb_sec - b10_c_sec) if (pb_sec and b10_c_sec) else "—"
-
-        recruiting_rows.append(
-            f"""
-            <tr>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-weight:600;">{ev}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-family:monospace;"><strong>{pb_str}</strong></td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;">{tier_badge}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;">{tiers['Mid-Major DI / Ivy']}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;"><strong>{p4_str}</strong> ({p4_gap})</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;"><strong>{b10_c_str}</strong> ({b10_c_gap})</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#4b5563;">{tiers['Big Ten A-Final / NCAA']}</td>
-            </tr>
-            """
-        )
-
-    # 6. Competition Breakdown: NorCal/Club Peers + National '28 Cohort + Live 15-16 Top 10 + Olympic Trials/Int'l
-    james_100br_s = b100_sec or 55.92
+    # Rivals Tables (With Plain-English "vs. James" Column)
     norcal_rows = []
     for peer in NORCAL_CLUB_PEERS:
         p_sec = time_to_seconds(peer["100br"]) or 0.0
-        gap = james_100br_s - p_sec
+        diff = s_100y - p_sec
+        comp_str = (
+            f"<span style='color:#b45309;font-weight:600;'>{diff:.2f}s faster than James</span>"
+            if diff > 0
+            else f"<span style='color:#15803d;font-weight:600;'>{abs(diff):.2f}s behind James</span>"
+        )
         norcal_rows.append(
             f"""
             <tr>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-weight:600;">{peer['name']}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;">{peer['team']}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-family:monospace;">{peer['100br']}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#4b5563;">{peer['splits']}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#b45309;">+{gap:.2f}s ahead of James</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">{peer['name']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#475569;">{peer['team']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{peer['100br']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">{peer['splits']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;">{comp_str}</td>
             </tr>
             """
         )
@@ -1089,17 +897,23 @@ def build_html_report(
         live_map = next((v for k, v in current_rivals.items() if peer["name"].lower() in k.lower()), {})
         t100 = live_map.get("100 Y Breast", peer["100br"])
         t200 = live_map.get("200 Y Breast", peer["200br"])
-        t200im = live_map.get("200 Y IM", peer["200im"])
+        p_sec = time_to_seconds(t100) or 0.0
+        diff = s_100y - p_sec
+        comp_str = (
+            f"<span style='color:#b45309;'>{diff:.2f}s faster</span>"
+            if diff > 0
+            else f"<span style='color:#15803d;font-weight:600;'>{abs(diff):.2f}s behind James</span>"
+        )
         is_big_ten = "Big Ten" in peer["commit"]
         row_bg = "background:#fefce8;" if is_big_ten else ""
         nat28_rows.append(
             f"""
             <tr style="{row_bg}">
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-weight:600;">{peer['name']}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;">{peer['commit']}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-family:monospace;">{t100}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-family:monospace;">{t200}</td>
-              <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;font-family:monospace;">{t200im}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">{peer['name']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;">{peer['commit']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{t100}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{t200}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;">{comp_str}</td>
             </tr>
             """
         )
@@ -1107,51 +921,61 @@ def build_html_report(
     live_1516_html = ""
     if live_top_15_16:
         top_items = "".join(
-            f"<tr><td style='padding:5px 8px;border-bottom:1px solid #e5e7eb;'>#{r['rank']}</td>"
-            f"<td style='padding:5px 8px;border-bottom:1px solid #e5e7eb;font-weight:600;'>{r['name']}</td>"
-            f"<td style='padding:5px 8px;border-bottom:1px solid #e5e7eb;font-family:monospace;'>{r['time']}</td>"
-            f"<td style='padding:5px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;'>{r['team']} ({r['date']})</td></tr>"
+            f"<tr><td style='padding:5px 8px;border-bottom:1px solid #e2e8f0;'>#{r['rank']}</td>"
+            f"<td style='padding:5px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;'>{r['name']}</td>"
+            f"<td style='padding:5px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;'>{r['time']}</td>"
+            f"<td style='padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#475569;'>{r['team']} ({r['date']})</td></tr>"
             for r in live_top_15_16[:10]
         )
         live_1516_html = f"""
-        <h3 style="font-size:13px;margin:16px 0 6px;color:#0f172a;">Live USA Boys 15–16 National Top-10 Snapshot (100 Y Breast)</h3>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;margin:16px 0 6px;">
+          Live USA Boys 15–16 National Top 10 (100 Y Breast)
+        </div>
         <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
           <thead>
             <tr style="background:#f1f5f9;">
               <th style="padding:6px 8px;">Rank</th>
               <th style="padding:6px 8px;">Swimmer</th>
               <th style="padding:6px 8px;">Time</th>
-              <th style="padding:6px 8px;">Club &amp; Meet Date</th>
+              <th style="padding:6px 8px;">Club &amp; Date</th>
             </tr>
           </thead>
           <tbody>{top_items}</tbody>
         </table>
         """
 
-    intl_rows = []
-    for event, stds in INTERNATIONAL_STANDARDS.items():
-        pb_str = current_pbs.get(event, {}).get("time", "N/A")
-        pb_sec = time_to_seconds(pb_str)
-        aqua_pts = calculate_aqua_points(event, pb_sec)
-        pts_display = f"<strong>{aqua_pts} pts</strong>" if aqua_pts else "—"
-        intl_gaps = []
-        for std_name, std_time in stds.items():
-            std_sec = time_to_seconds(std_time)
-            if pb_sec is not None and std_sec is not None:
-                intl_gaps.append(f"<div><strong>{std_name}:</strong> {std_time} ({format_delta(pb_sec - std_sec)})</div>")
-
-        intl_rows.append(
+    # Championship Meet Countdown Rows
+    countdown_rows = []
+    for meet in KEY_CHAMPIONSHIP_MEETS:
+        days_left = (meet["date"] - today).days
+        if days_left < 0:
+            continue
+        weeks_left = days_left // 7
+        bg = "background:#eff6ff;" if meet["highlight"] else ""
+        countdown_rows.append(
             f"""
-            <tr>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;">{event}</td>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;font-family:monospace;"><strong>{pb_str}</strong></td>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;color:#1d4ed8;">{pts_display}</td>
-              <td style="padding:8px;border-bottom:1px solid #e5e7eb;font-size:12px;line-height:1.45;">{''.join(intl_gaps)}</td>
+            <tr style="{bg}">
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">{meet['name']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#475569;">{meet['date'].strftime('%b %d, %Y')} &bull; {meet['location']}</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0369a1;white-space:nowrap;">{weeks_left} wks ({days_left}d)</td>
+              <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;">{meet['status']}</td>
             </tr>
             """
         )
 
-    # 7. BOTTOM REFERENCE SECTION: All Competitive Strokes
+    # Appendix A: Power Index Slot Breakdown
+    slot_cards = "".join(
+        f"""
+        <td style="padding:8px 10px;border:1px solid #cbd5e1;background:#ffffff;width:25%;vertical-align:top;">
+          <div style="font-size:10px;color:#64748b;font-weight:700;">SLOT #{s['slot']} ({s['weight_pct']}% WEIGHT)</div>
+          <div style="font-size:13px;font-weight:700;color:#0f172a;margin:3px 0;">{s['event']}</div>
+          <div style="font-size:12px;font-family:monospace;color:#4338ca;">{s['time']} &rarr; <strong>{s['points']:.2f} pts</strong></div>
+        </td>
+        """
+        for s in pi_data["slots"]
+    )
+
+    # Appendix B: Complete Stroke Reference Sheet
     stroke_order = ["Breaststroke", "Freestyle", "IM", "Butterfly", "Backstroke"]
     all_stroke_rows = []
     for stroke in stroke_order:
@@ -1165,7 +989,7 @@ def build_html_report(
         all_stroke_rows.append(
             f"""
             <tr style="background:#e2e8f0;">
-              <td colspan="4" style="padding:6px 10px;font-weight:700;font-size:12px;color:#0f172a;text-transform:uppercase;letter-spacing:0.04em;">
+              <td colspan="4" style="padding:6px 10px;font-weight:700;font-size:11px;color:#0f172a;text-transform:uppercase;letter-spacing:0.05em;">
                 {stroke}
               </td>
             </tr>
@@ -1180,213 +1004,224 @@ def build_html_report(
             for label, cut_str in nat_cuts.items():
                 cut_sec = time_to_seconds(cut_str)
                 if pb_sec is not None and cut_sec is not None:
-                    cut_lines.append(f"<div><strong>{label}:</strong> {cut_str} ({format_delta(pb_sec - cut_sec)})</div>")
-            cuts_html = "".join(cut_lines) if cut_lines else "<span style='color:#6b7280;'>Secondary / Dual-Meet Event</span>"
+                    cut_lines.append(f"<div><strong>{label}:</strong> {cut_str} &mdash; {format_plain_gap(pb_sec, cut_sec)}</div>")
+            cuts_html = "".join(cut_lines) if cut_lines else "<span style='color:#64748b;'>Secondary / High School Dual Event</span>"
 
             all_stroke_rows.append(
                 f"""
                 <tr>
-                  <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;font-weight:600;">{event}</td>
-                  <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;font-family:monospace;font-size:13px;"><strong>{pb_str}</strong></td>
-                  <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;">{mot_badge}</td>
-                  <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;font-size:12px;line-height:1.4;">{cuts_html}</td>
+                  <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-weight:600;">{event}</td>
+                  <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-size:13px;"><strong>{pb_str}</strong></td>
+                  <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;">{mot_badge}</td>
+                  <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:12px;line-height:1.45;">{cuts_html}</td>
                 </tr>
                 """
             )
 
+    meets_note = (
+        f"<div style='font-size:12px;color:#475569;margin-top:6px;'><strong>Recent Meets on File:</strong> {', '.join(recent_meets[:3])}</div>"
+        if recent_meets
+        else ""
+    )
+
     html = f"""
     <!DOCTYPE html>
     <html>
-    <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:16px;">
-      <div style="max-width:850px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;">
+    <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1e293b;background:#f1f5f9;padding:16px;margin:0;">
+      <div style="max-width:820px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+
+        <!-- HEADER BANNER -->
         <div style="background:#0f172a;color:#ffffff;padding:22px 24px;">
-          <h1 style="margin:0;font-size:21px;">Weekly Swim, Power Index &amp; PSU Report: {SWIMMER_NAME}</h1>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#38bdf8;font-weight:700;">
+            Monday Swim &amp; Recruiting Digest
+          </div>
+          <h1 style="margin:4px 0 0;font-size:22px;font-weight:700;">{SWIMMER_NAME}</h1>
           <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">
-            QuickSilver Swimming (PC) &bull; Leland High School '28 &bull; Penn State Men's Fall '28 Commit &bull; {report_date}
+            QuickSilver Swimming &bull; Leland High School '28 &bull; Penn State Men's Commit &bull; {report_date}
           </p>
         </div>
 
-        <div style="padding:20px 24px;">
+        <div style="padding:22px 24px;">
 
-          <!-- AT-A-GLANCE EXECUTIVE SUMMARY -->
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0284c7;border-radius:8px;padding:14px 16px;margin-bottom:22px;">
-            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0369a1;margin-bottom:10px;">
-              At a Glance &bull; Monday Executive Snapshot
+          <!-- 1. THE 15-SECOND WEEKLY BRIEFING -->
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0284c7;border-radius:8px;padding:16px;margin-bottom:24px;">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0369a1;margin-bottom:12px;">
+              1. The 15-Second Weekly Briefing
             </div>
-            <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+            <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
               <tr>
-                <td style="padding:8px 10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
-                  <div style="font-size:11px;color:#64748b;font-weight:600;">POWER INDEX</div>
-                  <div style="font-size:18px;font-weight:700;font-family:monospace;color:#4338ca;margin:2px 0;">{current_pi:.2f}</div>
-                  <div style="font-size:11px;color:#475569;">What-If Target: <strong>{sim_pi:.2f}</strong></div>
+                <td style="padding:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
+                  <div style="font-size:11px;color:#64748b;font-weight:600;">RECRUITING INDEX</div>
+                  <div style="font-size:20px;font-weight:700;font-family:monospace;color:#4338ca;margin:3px 0;">{current_pi:.2f} {pi_delta_badge}</div>
+                  <div style="font-size:11px;color:#475569;">Lower = stronger (Goal: <strong>{sim_pi:.2f}</strong>)</div>
                 </td>
-                <td style="padding:8px 10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
-                  <div style="font-size:11px;color:#64748b;font-weight:600;">100 Y BREAST</div>
-                  <div style="font-size:18px;font-weight:700;font-family:monospace;color:#0f172a;margin:2px 0;">{pb_100y_str}</div>
-                  <div style="font-size:11px;color:#475569;"><strong>#{psu_100_rank}</strong> Fall '28 PSU &bull; +{gap_b10_recruit:.2f}s B1G</div>
+                <td style="padding:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
+                  <div style="font-size:11px;color:#64748b;font-weight:600;">MAIN EVENT (100 BR)</div>
+                  <div style="font-size:20px;font-weight:700;font-family:monospace;color:#0f172a;margin:3px 0;">{pb_100y_str}</div>
+                  <div style="font-size:11px;color:#475569;"><strong>{gap_winter_jr_100:.2f}s away</strong> from Winter Jr</div>
                 </td>
-                <td style="padding:8px 10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
-                  <div style="font-size:11px;color:#64748b;font-weight:600;">OLYMPIC TRIALS (50L)</div>
-                  <div style="font-size:18px;font-weight:700;font-family:monospace;color:#0f172a;margin:2px 0;">{pb_50l_str}</div>
-                  <div style="font-size:11px;color:#475569;"><strong>+{gap_trials_50br:.2f}s</strong> to 28.09 Trials cut</div>
+                <td style="padding:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
+                  <div style="font-size:11px;color:#64748b;font-weight:600;">PENN STATE '28 DEPTH</div>
+                  <div style="font-size:20px;font-weight:700;color:#1e3a8a;margin:3px 0;">#{psu_100_rank} <span style="font-size:13px;font-weight:600;">in 100 Br</span></div>
+                  <div style="font-size:11px;color:#475569;">Only <strong>{gap_to_psu_3:.2f}s</strong> behind #3</div>
                 </td>
-                <td style="padding:8px 10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
-                  <div style="font-size:11px;color:#64748b;font-weight:600;">NEXT TARGET MEET</div>
-                  <div style="font-size:13px;font-weight:700;color:#0f172a;margin:3px 0;">{next_meet_title}</div>
-                  <div style="font-size:11px;color:#0369a1;">{next_meet_sub}</div>
+                <td style="padding:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
+                  <div style="font-size:11px;color:#64748b;font-weight:600;">OLYMPIC TRIALS SHOT</div>
+                  <div style="font-size:20px;font-weight:700;font-family:monospace;color:#0f172a;margin:3px 0;">{pb_50l_str}</div>
+                  <div style="font-size:11px;color:#475569;"><strong>{gap_trials_50br:.2f}s away</strong> in 50m Br</div>
                 </td>
               </tr>
             </table>
-            <ul style="font-size:12.5px;line-height:1.55;color:#1e293b;padding-left:18px;margin:0;">
-              <li><strong>Weekly Pulse:</strong> {pulse_movement}</li>
-              <li><strong>Biggest Training Lever:</strong> <code>100 L Breast</code> ({pts_100l:.2f} PI pts) outscores <code>100 Y Breast</code> ({pts_100y:.2f} PI pts) by {pts_100y - pts_100l:.2f} pts—tightening SCY walls/pullouts and improving his <code>200 Y Breast</code> pace ratio from <code>{pace_ratio:.3f}x</code> ({pb_200y_str}) toward <code>2.20x</code> ({target_200_str}) drives the biggest jump.</li>
-              <li><strong>Cut Proximity:</strong> Within <strong>+{gap_b10_recruit:.2f}s</strong> of the Big Ten Recruit target (<code>55.60</code>), <strong>+{gap_winter_jr:.2f}s</strong> of Winter Juniors (<code>55.49</code>), and <strong>+{gap_trials_50br:.2f}s</strong> of the 2028 U.S. Olympic Trials <code>50m Breast</code> cut (<code>28.09</code>).</li>
+            <ul style="font-size:13px;line-height:1.55;color:#1e293b;padding-left:18px;margin:0;">
+              <li><strong>This Week's Clock:</strong> {pulse_line}</li>
+              <li><strong>Next Big Championship:</strong> {next_meet_label} &mdash; {next_meet_when}.</li>
+              <li><strong>2028 Olympic Trials Window:</strong> Open now through May 30, 2028. James's closest shot is the <strong>50m Breaststroke</strong> (<code>28.09</code> cut &mdash; <strong>{gap_trials_50br:.2f}s away</strong>).</li>
             </ul>
+            {meets_note}
           </div>
 
-          <!-- SECTION 1: NEWS & COMPETITION RADAR -->
-          <h2 style="font-size:15px;margin-top:0;color:#0f172a;border-bottom:2px solid #0284c7;padding-bottom:6px;">
-            1. News &amp; Competition Radar (James, Rivals &amp; Boys '28 Recruiting)
+          <!-- 2. JAMES'S 3 CORE RACES & GOAL PROGRESS -->
+          <h2 style="font-size:16px;margin:0 0 12px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
+            2. James's 3 Core Races &amp; Goal Progress
           </h2>
-          <ul style="font-size:13px;line-height:1.55;padding-left:18px;margin-bottom:10px;">
-            {drops_html}
-            {rival_alerts_html}
-            {meets_line}
-          </ul>
-          {render_news_list(comp_news, "No new boys' recruiting headlines matched this week.")}
 
-          <!-- SECTION 2: SWIMCLOUD POWER INDEX & SCY-VS-LCM DIAGNOSTIC -->
-          <h2 style="font-size:15px;margin-top:24px;color:#0f172a;border-bottom:2px solid #4f46e5;padding-bottom:6px;">
-            2. Swimcloud Recruiting Power Index &amp; What-If Simulator (Lower = Stronger)
+          <!-- RACE CARD 1: 100 BREAST -->
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:14px 16px;margin-bottom:12px;">
+            <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+              <tr>
+                <td>
+                  <span style="font-size:15px;font-weight:700;color:#0f172a;">100 Breaststroke</span>
+                  <span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;margin-left:6px;">Primary Event</span>
+                </td>
+                <td style="text-align:right;font-size:13px;">
+                  Short Course (Yards): <strong style="font-family:monospace;font-size:15px;">{pb_100y_str}</strong> &nbsp;|&nbsp;
+                  Long Course (Meters): <strong style="font-family:monospace;font-size:15px;">{pb_100l_str}</strong>
+                </td>
+              </tr>
+            </table>
+            {bars_100}
+          </div>
+
+          <!-- RACE CARD 2: 50 BREAST -->
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:14px 16px;margin-bottom:12px;">
+            <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+              <tr>
+                <td>
+                  <span style="font-size:15px;font-weight:700;color:#0f172a;">50 Breaststroke</span>
+                  <span style="background:#eef2ff;color:#4338ca;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;margin-left:6px;">Closest Olympic Trials Cut</span>
+                </td>
+                <td style="text-align:right;font-size:13px;">
+                  Short Course (Yards): <strong style="font-family:monospace;font-size:15px;">{pb_50y_str}</strong> &nbsp;|&nbsp;
+                  Long Course (Meters): <strong style="font-family:monospace;font-size:15px;">{pb_50l_str}</strong>
+                </td>
+              </tr>
+            </table>
+            {bars_50}
+          </div>
+
+          <!-- RACE CARD 3: 200 BREAST -->
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:14px 16px;margin-bottom:18px;">
+            <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+              <tr>
+                <td>
+                  <span style="font-size:15px;font-weight:700;color:#0f172a;">200 Breaststroke</span>
+                  <span style="background:#f0fdf4;color:#166534;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;margin-left:6px;">Biggest Power Index Upside</span>
+                </td>
+                <td style="text-align:right;font-size:13px;">
+                  Short Course (Yards): <strong style="font-family:monospace;font-size:15px;">{pb_200y_str}</strong> &nbsp;|&nbsp;
+                  Long Course (Meters): <strong style="font-family:monospace;font-size:15px;">{pb_200l_str}</strong>
+                </td>
+              </tr>
+            </table>
+            {bars_200}
+          </div>
+
+          <!-- 3. COACH'S CORNER (PLAIN ENGLISH) -->
+          <h2 style="font-size:16px;margin:24px 0 10px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
+            3. Coach's Corner: Where the Next Time Drops Will Come From
           </h2>
-          <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px;padding:12px 14px;margin-bottom:10px;">
-            <div style="font-size:16px;font-weight:700;color:#1e1b4b;">
-              Composite Power Index: <span style="font-family:monospace;font-size:18px;color:#4338ca;">{current_pi:.2f}</span>{pi_delta_str}
+          <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px 16px;font-size:13px;line-height:1.6;margin-bottom:14px;">
+            <div style="margin-bottom:8px;">
+              <strong>1. Turns &amp; Pullouts Are "Free" Time:</strong> James's Long Course 100 Breast (<code>{pb_100l_str}</code>, {pts_100l:.2f} recruiting pts) actually rates higher than his Short Course 100 Breast (<code>{pb_100y_str}</code>, {pts_100y:.2f} pts). Because Short Course has twice as many walls, tightening his underwater pullouts and turns is the fastest way to break <code>55.50</code>.
             </div>
-            <div style="font-size:12px;color:#312e81;margin-top:4px;">
-              <strong>What-If Target:</strong> Dropping <code>100 Y Breast</code> to <code>55.00</code> (~16.71 pts) and <code>200 Y Breast</code> to <code>2:02.50</code> (~25.13 pts) lowers his composite Power Index from <strong>{current_pi:.2f}</strong> to <strong>{sim_pi:.2f}</strong>.
+            <div style="margin-bottom:8px;">
+              <strong>2. Carrying 100 Speed Into the 200:</strong> Right now James's 200 Breast (<code>{pb_200y_str}</code>) runs at <code>{pace_ratio:.2f}x</code> his 100 pace. Big Ten scoring breaststrokers typically hold <code>2.18x–2.21x</code>—which means at his <em>current</em> 100 speed, improved back-half endurance projects to a <strong>{target_200_str}</strong> in the 200 Breast.
+            </div>
+            <div>
+              <strong>3. Building a 3-Event College Lineup:</strong> Pairing the 100/200 Breast with a drop in the <strong>200 IM</strong> (currently <code>1:58.40</code>) gives Penn State a three-event Big Ten scorer alongside Medley Relay breaststroke legs.
             </div>
           </div>
-          <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
-            <tr>{slot_cards}</tr>
-          </table>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+
+          <!-- UPCOMING TARGET MEETS -->
+          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;margin-bottom:22px;">
             <thead>
               <tr style="background:#f1f5f9;">
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Top Events</th>
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Best Time</th>
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Swimcloud Points</th>
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Composite Role</th>
-              </tr>
-            </thead>
-            <tbody>{top_pi_rows}</tbody>
-          </table>
-
-          <!-- SECTION 3: PENN STATE MEN'S SWIM NEWS, ROSTER & FALL '28 CLASS -->
-          <h2 style="font-size:15px;margin-top:24px;color:#0f172a;border-bottom:2px solid #1e3a8a;padding-bottom:6px;">
-            3. Penn State Men's Swimming News, Fall '28 Roster &amp; Incoming Class
-          </h2>
-          {render_news_list(psu_news, "No new Penn State Men's Swimming releases posted this week.")}
-
-          <h3 style="font-size:13px;margin:14px 0 6px;color:#1e3a8a;">Penn State Men's Fall 2028 Breaststroke Depth</h3>
-          <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
-            <thead>
-              <tr style="background:#eff6ff;">
-                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Event</th>
-                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">James PB</th>
-                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Fall '28 Standing</th>
-                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">NCAA DI B-Cut</th>
-                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Penn State Men's Depth</th>
-              </tr>
-            </thead>
-            <tbody>{''.join(psu_rows)}</tbody>
-          </table>
-
-          <h3 style="font-size:13px;margin:16px 0 6px;color:#1e3a8a;">Confirmed Penn State Men's Fall 2028 Recruiting Class</h3>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
-            <thead>
-              <tr style="background:#f8fafc;">
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Commit</th>
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Primary Focus</th>
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Notes &amp; Relay Fit</th>
-              </tr>
-            </thead>
-            <tbody>{psu_2028_class_rows}</tbody>
-          </table>
-
-          <!-- SECTION 4: COACH ANALYTICS, TURN EFFICIENCY & 2027–2028 MEET COUNTDOWNS -->
-          <h2 style="font-size:15px;margin-top:24px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
-            4. Coach Analytics: Pace Ratio, Turn Efficiency &amp; 2027–2028 Meet Countdowns
-          </h2>
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px 14px;font-size:13px;line-height:1.6;margin-bottom:10px;">
-            <div style="margin-bottom:6px;">{ratio_insight}</div>
-            <div style="margin-bottom:6px;">
-              <strong>SCY-vs-LCM Turn &amp; Pullout Efficiency:</strong>
-              <code>50 Y Breast</code> ({pts_50y:.2f} pts) vs. <code>50 L Breast</code> ({pts_50l:.2f} pts) &bull;
-              <code>100 Y Breast</code> ({pts_100y:.2f} pts) vs. <code>100 L Breast</code> ({pts_100l:.2f} pts).
-              <em>Because his LCM 100 Breast outscores his SCY 100 Breast by {pts_100y - pts_100l:.2f} PI pts, short-course pullouts and wall transitions offer immediate time-drop upside.</em>
-            </div>
-            <div><strong>College Lineup Leverage:</strong> Improving the <strong>200 Breast</strong> and <strong>200 IM (1:58.40)</strong> builds a 3-event Big Ten scoring lineup alongside 200/400 Medley Relay legs (pairing with incoming backstroker Cesare Gagiola).</div>
-          </div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
-            <thead>
-              <tr style="background:#f1f5f9;">
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Target Championship Meet</th>
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Date &amp; Site</th>
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Countdown</th>
-                <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Qualifying Status</th>
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Target Meet / Deadline</th>
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Date &amp; Location</th>
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Countdown</th>
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Where James Stands</th>
               </tr>
             </thead>
             <tbody>{''.join(countdown_rows)}</tbody>
           </table>
 
-          <!-- SECTION 5: COLLEGE RECRUITING & BIG TEN SCORING STANDARDS -->
-          <h2 style="font-size:15px;margin-top:24px;color:#0f172a;border-bottom:2px solid #0f766e;padding-bottom:6px;">
-            5. College Recruiting &amp; Big Ten Championships Progression Standards (Men's SCY)
+          <!-- 4. PENN STATE FALL 2028 DEPTH & NEWS -->
+          <h2 style="font-size:16px;margin:24px 0 10px;color:#0f172a;border-bottom:2px solid #1e3a8a;padding-bottom:6px;">
+            4. Penn State Men's Swimming: Where James Fits in Fall 2028
           </h2>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+          <p style="font-size:12.5px;color:#475569;margin:0 0 10px;">
+            Projected Fall 2028 breaststroke depth chart (excluding Spring '27 graduates Toni Slavica and Alex Karahalis):
+          </p>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;margin-bottom:10px;">
             <thead>
-              <tr style="background:#f0fdfa;">
-                <th style="padding:7px 8px;border-bottom:1px solid #99f6e4;">Event</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #99f6e4;">James PB</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #99f6e4;">Current Tier</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #99f6e4;">Mid-Major DI / Ivy</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #99f6e4;">Power 4 / Big Ten Recruit</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #99f6e4;">Big Ten Scorer (Top 24)</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #99f6e4;">Big Ten A-Final / NCAA</th>
+              <tr style="background:#eff6ff;">
+                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Rank</th>
+                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Swimmer</th>
+                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Class ('28–29)</th>
+                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">100 Breast</th>
+                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">200 Breast</th>
+                <th style="padding:8px;border-bottom:1px solid #bfdbfe;">Context</th>
               </tr>
             </thead>
-            <tbody>{''.join(recruiting_rows)}</tbody>
+            <tbody>{''.join(psu_ladder_rows)}</tbody>
           </table>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;font-size:12px;color:#334155;margin-bottom:12px;">
+            <strong>Incoming Fall '28 Classmates:</strong> {psu_class_pills}
+          </div>
+          {render_news_list(psu_news, "No new Penn State Men's Swimming releases posted this week.")}
 
-          <!-- SECTION 6: DEEP COMPETITION BREAKDOWN -->
-          <h2 style="font-size:15px;margin-top:24px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
-            6. Multi-Level Competition Breakdown (Club/NorCal, Big Ten '28, National &amp; Int'l)
+          <!-- 5. WHO TO WATCH: NORCAL, BIG TEN & NATIONAL RIVALS -->
+          <h2 style="font-size:16px;margin:24px 0 10px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
+            5. Who to Watch: Local NorCal &amp; Class of 2028 Rivals
           </h2>
 
-          <h3 style="font-size:13px;margin:12px 0 6px;color:#0f172a;">A. Club &amp; NorCal / Pacific Swimming Peers (100 Y Breast Pacing &amp; Splits)</h3>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+          <div style="font-size:13px;font-weight:700;color:#0f172a;margin:10px 0 6px;">
+            A. NorCal / Pacific Swimming Peers (100 Y Breast)
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;margin-bottom:16px;">
             <thead>
               <tr style="background:#f1f5f9;">
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Swimmer</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Club / LSC</th>
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Club</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">100 Breast</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">50 / 50 Splits</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Gap vs. James (55.92)</th>
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">vs. James ({pb_100y_str})</th>
               </tr>
             </thead>
             <tbody>{''.join(norcal_rows)}</tbody>
           </table>
 
-          <h3 style="font-size:13px;margin:16px 0 6px;color:#0f172a;">B. Boys Class of 2028 National &amp; Big Ten Rivals (Yellow = Future Big Ten Conference Rival)</h3>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+          <div style="font-size:13px;font-weight:700;color:#0f172a;margin:12px 0 6px;">
+            B. National Class of 2028 Peers (Yellow = Future Big Ten Conference Rival)
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;margin-bottom:14px;">
             <thead>
               <tr style="background:#f1f5f9;">
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">Swimmer</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">College Commit</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">100 Breast</th>
                 <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">200 Breast</th>
-                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">200 IM</th>
+                <th style="padding:7px 8px;border-bottom:1px solid #cbd5e1;">100 Br vs. James</th>
               </tr>
             </thead>
             <tbody>{''.join(nat28_rows)}</tbody>
@@ -1394,37 +1229,47 @@ def build_html_report(
 
           {live_1516_html}
 
-          <h3 style="font-size:13px;margin:16px 0 6px;color:#0f172a;">C. 2028 U.S. Olympic Trials &amp; World Aquatics (AQUA) Points (LCM)</h3>
-          <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
-            <thead>
-              <tr style="background:#f1f5f9;">
-                <th style="padding:8px;border-bottom:1px solid #cbd5e1;">LCM Event</th>
-                <th style="padding:8px;border-bottom:1px solid #cbd5e1;">James PB</th>
-                <th style="padding:8px;border-bottom:1px solid #cbd5e1;">AQUA Points</th>
-                <th style="padding:8px;border-bottom:1px solid #cbd5e1;">2028 Olympic Trials &amp; International Standards</th>
-              </tr>
-            </thead>
-            <tbody>{''.join(intl_rows)}</tbody>
-          </table>
+          <div style="font-size:13px;font-weight:700;color:#0f172a;margin:16px 0 6px;">
+            Boys Recruiting &amp; Pacific Swimming Headlines
+          </div>
+          {render_news_list(comp_news, "No new boys' recruiting headlines matched this week.")}
 
-          <!-- SECTION 7 (BOTTOM): STATIC REFERENCE TABLE FOR ALL STROKES -->
-          <h2 style="font-size:15px;margin-top:28px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;">
-            7. Reference: All Competitive Strokes (Boys 15–16 Motivational, Junior &amp; National Cuts)
-          </h2>
-          <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
-            <thead>
-              <tr style="background:#f1f5f9;">
-                <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Event</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">James PB</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">15–16 Club Tier</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Junior &amp; Senior National Standards</th>
-              </tr>
-            </thead>
-            <tbody>{''.join(all_stroke_rows)}</tbody>
-          </table>
+          <!-- APPENDIX: REFERENCE TABLES -->
+          <div style="margin-top:28px;padding-top:18px;border-top:2px dashed #cbd5e1;">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:10px;">
+              Appendix: Reference Math &amp; Full Event Sheet
+            </div>
 
-          <p style="margin-top:22px;font-size:11px;color:#6b7280;">
-            Automated Monday Digest &bull; Sources: Swimcloud Class of 2028 Power Index, SwimSwam (Boys/Men's), GoPSUsports Men's Swimming, SwimStandards, ScoreMeUp, USA Swimming (2026–2028 &amp; 2028 Olympic Team Trials), Big Ten Championships, NCAA DI, and World Aquatics.
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin-bottom:16px;">
+              <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:4px;">
+                How Swimcloud Recruiting Index ({current_pi:.2f}) Is Calculated
+              </div>
+              <p style="font-size:12px;color:#475569;margin:0 0 10px;line-height:1.45;">
+                Swimcloud scores every event on a 1–100 scale (<strong>lower = faster</strong>; 1.00 = NCAA D1 standard) and combines a swimmer's top 4 distinct events. Dropping <code>100 Y Breast</code> to <code>55.00</code> and <code>200 Y Breast</code> to <code>2:02.50</code> improves James's composite score from <strong>{current_pi:.2f}</strong> to <strong>{sim_pi:.2f}</strong>.
+              </p>
+              <table style="width:100%;border-collapse:collapse;">
+                <tr>{slot_cards}</tr>
+              </table>
+            </div>
+
+            <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:6px;">
+              Complete Personal Best &amp; National Cut Sheet (All 5 Strokes)
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Event</th>
+                  <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Best Time</th>
+                  <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">15–16 Tier</th>
+                  <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Championship &amp; Olympic Trials Cuts</th>
+                </tr>
+              </thead>
+              <tbody>{''.join(all_stroke_rows)}</tbody>
+            </table>
+          </div>
+
+          <p style="margin-top:20px;font-size:11px;color:#94a3b8;">
+            Automated Monday Digest &bull; Data from Swimcloud, SwimSwam (Boys/Men's), GoPSUsports, SwimStandards, ScoreMeUp, and USA Swimming (2026–2028 &amp; 2028 Olympic Trials).
           </p>
         </div>
       </div>
@@ -1445,7 +1290,7 @@ def send_email(html_body: str, current_pi: float) -> None:
 
     msg = MIMEMultipart("alternative")
     date_label = datetime.now(timezone.utc).strftime("%b %d")
-    msg["Subject"] = f"Weekly Swim & PSU Report: {SWIMMER_NAME} | PI {current_pi:.2f} ({date_label})"
+    msg["Subject"] = f"Weekly Swim & PSU Report: {SWIMMER_NAME} | Index {current_pi:.2f} ({date_label})"
     msg["From"] = smtp_user
     msg["To"] = recipient
 
@@ -1456,7 +1301,7 @@ def send_email(html_body: str, current_pi: float) -> None:
     with smtplib.SMTP_SSL(smtp_host, 465, context=context, timeout=30) as server:
         server.login(smtp_user, smtp_pass)
         server.sendmail(smtp_user, [recipient], msg.as_string())
-    print(f"[OK] Sent Monday swim report (PI {current_pi:.2f}) to {recipient}")
+    print(f"[OK] Sent redesigned Monday swim report (Index {current_pi:.2f}) to {recipient}")
 
 
 def main() -> None:
