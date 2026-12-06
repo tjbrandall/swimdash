@@ -19,6 +19,8 @@ from playwright.sync_api import sync_playwright
 # Configuration & Verified Baseline Personal Bests (Calibrated to Swimcloud)
 # ---------------------------------------------------------------------------
 SWIMMER_NAME = "James Brandall"
+SWIMCLOUD_SWIMMER_ID = os.environ.get("SWIMCLOUD_SWIMMER_ID", "2847057").strip()
+
 SWIMSTANDARDS_URL = "https://swimstandards.com/swimmer/james-brandall"
 SCOREMEUP_15_16_100BR = "https://www.scoremeup.com/countries/USA/rankings/100-y-breast-boys-15-16?page=1"
 PSU_NEWS_URL = "https://gopsusports.com/sports/mens-swimming-and-diving/news"
@@ -339,7 +341,6 @@ def calculate_composite_power_index(pbs: dict[str, dict[str, str]]) -> dict[str,
 
 
 def format_plain_gap(pb_sec: float | None, cut_sec: float | None) -> str:
-    """Return human-readable gap ('0.32s away' or 'QUALIFIED (0.31s under)')."""
     if pb_sec is None or cut_sec is None:
         return "—"
     diff = pb_sec - cut_sec
@@ -354,7 +355,6 @@ def format_plain_gap(pb_sec: float | None, cut_sec: float | None) -> str:
 
 
 def render_progress_row(label: str, cut_str: str, pb_sec: float, start_sec: float, target_sec: float) -> str:
-    """Render an email-safe visual progress bar toward a target time standard."""
     is_qualified = pb_sec <= target_sec
     if is_qualified:
         pct = 100
@@ -401,6 +401,35 @@ def detect_stroke(event_name: str) -> str:
     if "BACK" in upper:
         return "Backstroke"
     return "Other"
+
+
+def normalize_swimcloud_event(raw_event: str, course_hint: str = "") -> str | None:
+    """Convert Swimcloud labels ('100 Breast' + 'SCY' or '100 Y Breast') to '100 Y Breast'."""
+    clean = " ".join(raw_event.strip().split())
+    m_direct = re.match(r"^(\d+)\s+([YLS])\s+(Free|Back|Breast|Fly|IM)$", clean, re.I)
+    if m_direct:
+        dist, code, stroke = m_direct.groups()
+        return f"{dist} {code.upper()} {stroke.title() if stroke.upper() != 'IM' else 'IM'}"
+
+    m_split = re.match(r"^(\d+)\s+(Free|Freestyle|Back|Backstroke|Breast|Breaststroke|Fly|Butterfly|IM)$", clean, re.I)
+    if m_split:
+        dist, stroke_raw = m_split.groups()
+        s_map = {
+            "free": "Free",
+            "freestyle": "Free",
+            "back": "Back",
+            "backstroke": "Back",
+            "breast": "Breast",
+            "breaststroke": "Breast",
+            "fly": "Fly",
+            "butterfly": "Fly",
+            "im": "IM",
+        }
+        stroke_norm = s_map.get(stroke_raw.lower(), stroke_raw.title())
+        c_upper = course_hint.upper()
+        c_code = "L" if ("LCM" in c_upper or "50M" in c_upper) else ("S" if "SCM" in c_upper else "Y")
+        return f"{dist} {c_code} {stroke_norm}"
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -550,8 +579,103 @@ def gather_penn_state_news() -> list[dict[str, str]]:
 
 
 # ---------------------------------------------------------------------------
-# Swim Times, Rival Watchlist & Live Leaderboard Scraper (Playwright)
+# Swimcloud Attempt + SwimStandards & ScoreMeUp Scrapers (Playwright)
 # ---------------------------------------------------------------------------
+def is_cloudflare_blocked(html_text: str) -> bool:
+    markers = [
+        "just a moment...",
+        "attention required! | cloudflare",
+        "cf-browser-verification",
+        "challenge-platform",
+        "verify you are human",
+    ]
+    lower = html_text.lower()
+    return any(m in lower for m in markers)
+
+
+def try_scrape_swimcloud(page: Any) -> tuple[dict[str, dict[str, str]], float | None, str]:
+    """
+    Attempt to scrape James Brandall's official Power Index and best times from Swimcloud.
+    Returns (scraped_times, official_pi, status_label). Gracefully returns empty if Cloudflare blocks.
+    """
+    swimmer_id = SWIMCLOUD_SWIMMER_ID
+    scraped_times: dict[str, dict[str, str]] = {}
+    official_pi: float | None = None
+
+    try:
+        if not swimmer_id:
+            search_url = "https://www.swimcloud.com/swimmer/search/?q=James+Brandall"
+            resp = page.goto(search_url, wait_until="domcontentloaded", timeout=20000)
+            page.wait_for_timeout(2000)
+            content = page.content()
+            if (resp and resp.status in {403, 503}) or is_cloudflare_blocked(content):
+                print("[INFO] Swimcloud search blocked by Cloudflare; falling back to SwimStandards.")
+                return {}, None, "SwimStandards (Swimcloud Cloudflare-protected)"
+
+            soup = BeautifulSoup(content, "lxml")
+            for a in soup.select("a[href*='/swimmer/']"):
+                href = a.get("href", "")
+                m_id = re.search(r"/swimmer/(\d+)/?", href)
+                card_text = a.parent.get_text(" ", strip=True) if a.parent else a.get_text(" ", strip=True)
+                if m_id and "brandall" in card_text.lower():
+                    swimmer_id = m_id.group(1)
+                    if any(k in card_text.lower() for k in ("quicksilver", "leland", "san jose", "ca")):
+                        break
+
+        if not swimmer_id:
+            print("[INFO] Could not resolve Swimcloud numeric ID; falling back to SwimStandards.")
+            return {}, None, "SwimStandards (Swimcloud ID not resolved)"
+
+        # Fetch Swimcloud overview page for official Power Index
+        profile_url = f"https://www.swimcloud.com/swimmer/{swimmer_id}/"
+        resp_prof = page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
+        page.wait_for_timeout(2000)
+        prof_html = page.content()
+        if (resp_prof and resp_prof.status in {403, 503}) or is_cloudflare_blocked(prof_html):
+            print("[INFO] Swimcloud profile blocked by Cloudflare; falling back to SwimStandards.")
+            return {}, None, "SwimStandards (Swimcloud Cloudflare-protected)"
+
+        prof_soup = BeautifulSoup(prof_html, "lxml")
+        prof_text = prof_soup.get_text(" ", strip=True)
+        m_pi = re.search(r"Power\s*Index\s*[:\-]?\s*(\d{1,3}\.\d{2})", prof_text, re.I)
+        if m_pi:
+            official_pi = float(m_pi.group(1))
+            print(f"[OK] Scraped live Swimcloud Power Index: {official_pi:.2f}")
+
+        # Fetch Swimcloud /times/ tab for personal bests
+        times_url = f"https://www.swimcloud.com/swimmer/{swimmer_id}/times/"
+        resp_times = page.goto(times_url, wait_until="domcontentloaded", timeout=20000)
+        page.wait_for_timeout(2000)
+        times_html = page.content()
+        if not ((resp_times and resp_times.status in {403, 503}) or is_cloudflare_blocked(times_html)):
+            t_soup = BeautifulSoup(times_html, "lxml")
+            for row in t_soup.select("table tr"):
+                cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
+                if len(cells) >= 2:
+                    row_joined = " ".join(cells)
+                    course_hint = "LCM" if "LCM" in row_joined.upper() else ("SCM" if "SCM" in row_joined.upper() else "SCY")
+                    norm_ev = normalize_swimcloud_event(cells[0], course_hint)
+                    if norm_ev:
+                        for cell in cells[1:4]:
+                            if time_to_seconds(cell) is not None and re.search(r"\d+\.\d{2}", cell):
+                                scraped_times[norm_ev] = {
+                                    "time": re.sub(r"[^\d:.]", "", cell),
+                                    "course": "LCM" if " L " in f" {norm_ev} " else "SCY",
+                                    "stroke": detect_stroke(norm_ev),
+                                    "canonical": get_canonical_event(norm_ev),
+                                }
+                                break
+
+        if scraped_times or official_pi is not None:
+            print(f"[OK] Live Swimcloud scrape succeeded ({len(scraped_times)} events, PI={official_pi}).")
+            return scraped_times, official_pi, f"Live Swimcloud (ID {swimmer_id})"
+
+    except Exception as exc:
+        print(f"[WARN] Swimcloud scrape attempt failed ({exc}); falling back to SwimStandards.")
+
+    return {}, None, "SwimStandards (Swimcloud fallback)"
+
+
 def parse_swimmer_profile_page(page: Any, url: str) -> tuple[dict[str, dict[str, str]], list[str]]:
     scraped_times: dict[str, dict[str, str]] = {}
     recent_meets: list[str] = []
@@ -587,6 +711,8 @@ def scrape_all_competitive_data() -> dict[str, Any]:
     recent_meets: list[str] = []
     live_top_15_16: list[dict[str, str]] = []
     rival_pbs: dict[str, dict[str, str]] = {}
+    official_swimcloud_pi: float | None = None
+    data_source_label = "SwimStandards"
 
     priority_rivals = [
         ("Shareef Elaydi (Santa Clara)", "shareef-elaydi"),
@@ -599,17 +725,35 @@ def scrape_all_competitive_data() -> dict[str, Any]:
     ]
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled"],
+        )
         context = browser.new_context(
+            viewport={"width": 1440, "height": 900},
+            locale="en-US",
             user_agent=(
                 "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
-            )
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            ),
+            extra_http_headers={
+                "Accept-Language": "en-US,en;q=0.9",
+                "Sec-CH-UA": '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"',
+                "Sec-CH-UA-Mobile": "?0",
+                "Sec-CH-UA-Platform": '"macOS"',
+            },
         )
+        context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         page = context.new_page()
 
-        james_times, recent_meets = parse_swimmer_profile_page(page, SWIMSTANDARDS_URL)
+        # 1. Try Swimcloud first for official Power Index & times
+        sc_times, official_swimcloud_pi, data_source_label = try_scrape_swimcloud(page)
 
+        # 2. Always scrape SwimStandards for meet history & fallback times
+        ss_times, recent_meets = parse_swimmer_profile_page(page, SWIMSTANDARDS_URL)
+        james_times = {**ss_times, **sc_times}
+
+        # 3. Scrape live USA Boys 15-16 100 Y Breast Top Leaderboard
         try:
             page.goto(SCOREMEUP_15_16_100BR, wait_until="domcontentloaded", timeout=20000)
             page.wait_for_timeout(1500)
@@ -632,6 +776,7 @@ def scrape_all_competitive_data() -> dict[str, Any]:
         except Exception as exc:
             print(f"[WARN] Live 15-16 leaderboard scrape skipped: {exc}")
 
+        # 4. Priority Rival Watchlist
         for label, slug in priority_rivals:
             r_times, _ = parse_swimmer_profile_page(page, f"https://swimstandards.com/swimmer/{slug}")
             if r_times:
@@ -648,6 +793,8 @@ def scrape_all_competitive_data() -> dict[str, Any]:
         "recent_meets": recent_meets,
         "live_top_15_16": live_top_15_16,
         "rival_pbs": rival_pbs,
+        "official_swimcloud_pi": official_swimcloud_pi,
+        "data_source_label": data_source_label,
     }
 
 
@@ -720,13 +867,15 @@ def build_html_report(
     comp_news: list[dict[str, str]],
     psu_news: list[dict[str, str]],
     previous_pi: float | None,
+    official_swimcloud_pi: float | None,
+    data_source_label: str,
 ) -> tuple[str, float]:
     today = date.today()
     report_date = datetime.now(timezone.utc).strftime("%A, %b %d, %Y")
 
-    # Swimcloud Power Index & What-If
+    # Swimcloud Power Index (use live scraped PI if Swimcloud succeeded, else local model)
     pi_data = calculate_composite_power_index(current_pbs)
-    current_pi = pi_data["composite"]
+    current_pi = official_swimcloud_pi if official_swimcloud_pi is not None else pi_data["composite"]
     pi_delta_badge = ""
     if previous_pi is not None and abs(current_pi - previous_pi) >= 0.01:
         diff = current_pi - previous_pi
@@ -789,7 +938,6 @@ def build_html_report(
 
     # Penn State Fall '28 Rank Calculation
     psu_100_rank = sum(1 for r in PSU_FALL_2028_ROSTER if (time_to_seconds(r["t100"]) or 999) < s_100y) + 1
-    psu_200_rank = sum(1 for r in PSU_FALL_2028_ROSTER if (time_to_seconds(r["t200"]) or 999) < s_200y) + 1
     gap_to_psu_3 = max(0.0, s_100y - 55.80)
     gap_trials_50br = max(0.0, s_50l - 28.09)
     gap_winter_jr_100 = max(0.0, s_100y - 55.49)
@@ -1035,7 +1183,9 @@ def build_html_report(
           <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#38bdf8;font-weight:700;">
             Monday Swim &amp; Recruiting Digest
           </div>
-          <h1 style="margin:4px 0 0;font-size:22px;font-weight:700;">{SWIMMER_NAME}</h1>
+          <h1 style="margin:4px 0 0;font-size:22px;font-weight:700;">
+            <a href="https://www.swimcloud.com/swimmer/{SWIMCLOUD_SWIMMER_ID}/" style="color:#ffffff;text-decoration:none;">{SWIMMER_NAME}</a>
+          </h1>
           <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">
             QuickSilver Swimming &bull; Leland High School '28 &bull; Penn State Men's Commit &bull; {report_date}
           </p>
@@ -1045,9 +1195,16 @@ def build_html_report(
 
           <!-- 1. THE 15-SECOND WEEKLY BRIEFING -->
           <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0284c7;border-radius:8px;padding:16px;margin-bottom:24px;">
-            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0369a1;margin-bottom:12px;">
-              1. The 15-Second Weekly Briefing
-            </div>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+              <tr>
+                <td style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0369a1;">
+                  1. The 15-Second Weekly Briefing
+                </td>
+                <td style="text-align:right;font-size:11px;color:#64748b;">
+                  Feed: <strong>{data_source_label}</strong>
+                </td>
+              </tr>
+            </table>
             <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
               <tr>
                 <td style="padding:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;width:25%;vertical-align:top;">
@@ -1269,7 +1426,7 @@ def build_html_report(
           </div>
 
           <p style="margin-top:20px;font-size:11px;color:#94a3b8;">
-            Automated Monday Digest &bull; Data from Swimcloud, SwimSwam (Boys/Men's), GoPSUsports, SwimStandards, ScoreMeUp, and USA Swimming (2026–2028 &amp; 2028 Olympic Trials).
+            Automated Monday Digest &bull; Data from Swimcloud (ID {SWIMCLOUD_SWIMMER_ID}), SwimSwam (Boys/Men's), GoPSUsports, SwimStandards, ScoreMeUp, and USA Swimming (2026–2028 &amp; 2028 Olympic Trials).
           </p>
         </div>
       </div>
@@ -1327,6 +1484,8 @@ def main() -> None:
         comp_news=comp_news,
         psu_news=psu_news,
         previous_pi=previous_pi,
+        official_swimcloud_pi=scraped["official_swimcloud_pi"],
+        data_source_label=scraped["data_source_label"],
     )
 
     history["runs"].append(
