@@ -2014,7 +2014,7 @@ def send_weekly_monday_digest(
             else ["  - No new personal bests over the past 7 days."]
         )
     
-        plain_lines = [
+            plain_lines = [
             f"Monday Swim Digest: {swimmer['name']} (Recruiting Index {current_pi:.2f})",
             f"National Standing: {nat_rank_line}",
             f"Next Big Meet: {next_meet_txt}",
