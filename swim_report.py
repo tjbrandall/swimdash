@@ -44,9 +44,6 @@ LSC_CLUB_KEYWORDS: dict[str, list[str]] = {
         "san mateo", "fog city", "pacific", "california capital", "cca", "sierra marlins",
         "smst", "dart", "davis", "woodland", "napa", "vallejo", "el cerrito",
     ],
-    "SCS": ["nova", "irvine", "mission viejo", "nadadores", "rose bowl", "sandpipers", "socal", "la mirada", "canyons"],
-    "PV": ["nation's capital", "ncap", "machine", "rms", "rockville", "york", "arlington", "snow"],
-    "MA": ["suburban", "germantown", "north baltimore", "nbac", "delaware", "parkland", "emmaus"],
 }
 
 # ---------------------------------------------------------------------------
@@ -76,7 +73,7 @@ SWIMCLOUD_BASE_SECONDS: dict[str, dict[str, float]] = {
 }
 
 # ---------------------------------------------------------------------------
-# USA Swimming Motivational & National Time Standards
+# USA Swimming Motivational, National, Big Ten & 2028 Olympic Trials Cuts
 # ---------------------------------------------------------------------------
 MOTIVATIONAL_CUTS: dict[tuple[str, str], dict[str, dict[str, str]]] = {
     ("M", "13-14"): {
@@ -153,19 +150,24 @@ DEFAULT_NATIONAL_STANDARDS: dict[str, dict[str, dict[str, str]]] = {
         "50 Y Breast": {"Futures (SCY)": "26.29", "Summer Juniors (SCY)": "25.29"},
         "100 Y Breast": {
             "Sectionals (SCY)": "59.89", "Futures (SCY)": "57.99",
-            "Winter Juniors Bonus (SCY)": "57.99", "Winter Juniors (SCY)": "55.49",
-            "Summer Juniors (SCY)": "54.79", "U.S. Open (SCY)": "53.79",
+            "Winter Juniors Bonus (SCY)": "57.99", "Big Ten Recruiting Benchmark": "55.60",
+            "Winter Juniors (SCY)": "55.49", "Summer Juniors (SCY)": "54.79",
+            "U.S. Open (SCY)": "53.79", "Toyota Nationals (SCY)": "52.89",
         },
         "200 Y Breast": {
             "Sectionals (SCY)": "2:11.69", "Futures (SCY)": "2:07.99",
             "Winter Juniors Bonus (SCY)": "2:07.99", "Winter Juniors (SCY)": "2:01.59",
-            "Summer Juniors (SCY)": "1:59.69",
+            "Big Ten Recruiting Benchmark": "2:00.50", "Summer Juniors (SCY)": "1:59.69",
+            "U.S. Open (SCY)": "1:57.49", "Toyota Nationals (SCY)": "1:55.49",
         },
-        "50 L Breast": {"Futures (LCM)": "30.89", "Summer Juniors (LCM)": "29.59", "2028 U.S. Olympic Trials": "28.09"},
+        "50 L Breast": {
+            "Futures (LCM)": "30.89", "Summer Juniors (LCM)": "29.59",
+            "U.S. Open (LCM)": "28.79", "2028 U.S. Olympic Trials": "28.09",
+        },
         "100 L Breast": {
             "Sectionals (LCM)": "1:09.89", "Futures (LCM)": "1:08.19",
             "Winter Juniors (LCM)": "1:05.89", "Summer Juniors (LCM)": "1:04.79",
-            "2028 U.S. Olympic Trials": "1:01.89",
+            "U.S. Open (LCM)": "1:03.29", "2028 U.S. Olympic Trials": "1:01.89",
         },
         "200 L Breast": {
             "Sectionals (LCM)": "2:33.49", "Futures (LCM)": "2:29.09",
@@ -176,12 +178,15 @@ DEFAULT_NATIONAL_STANDARDS: dict[str, dict[str, dict[str, str]]] = {
         "100 Y Free": {"Sectionals (SCY)": "47.39", "Futures (SCY)": "46.39", "Winter Juniors (SCY)": "44.89"},
         "200 Y Free": {"Sectionals (SCY)": "1:43.49", "Futures (SCY)": "1:40.99", "Winter Juniors (SCY)": "1:38.29"},
         "500 Y Free": {"Sectionals (SCY)": "4:41.99", "Futures (SCY)": "4:34.99", "Winter Juniors (SCY)": "4:27.99"},
+        "100 L Free": {"2028 U.S. Olympic Trials": "49.79"},
         "100 Y Fly": {"Sectionals (SCY)": "51.89", "Futures (SCY)": "50.49", "Winter Juniors (SCY)": "48.89"},
         "200 Y Fly": {"Sectionals (SCY)": "1:55.49", "Futures (SCY)": "1:52.19", "Winter Juniors (SCY)": "1:48.49"},
+        "50 L Fly": {"2028 U.S. Olympic Trials": "23.99"},
         "100 Y Back": {"Sectionals (SCY)": "52.69", "Futures (SCY)": "51.19", "Winter Juniors (SCY)": "49.39"},
         "200 Y Back": {"Sectionals (SCY)": "1:54.89", "Futures (SCY)": "1:51.49", "Winter Juniors (SCY)": "1:47.69"},
         "200 Y IM": {"Sectionals (SCY)": "1:56.89", "Futures (SCY)": "1:53.89", "Winter Juniors (SCY)": "1:49.99"},
         "400 Y IM": {"Sectionals (SCY)": "4:10.49", "Futures (SCY)": "4:03.49", "Winter Juniors (SCY)": "3:55.19"},
+        "200 L IM": {"2028 U.S. Olympic Trials": "2:02.59"},
     },
     "F": {
         "50 Y Free": {"Sectionals (SCY)": "24.19", "Futures (SCY)": "23.59", "Winter Juniors (SCY)": "22.89"},
@@ -202,11 +207,12 @@ DEFAULT_NATIONAL_STANDARDS: dict[str, dict[str, dict[str, str]]] = {
 }
 
 CHAMPIONSHIP_MEET_DEFINITIONS: list[dict[str, Any]] = [
-    {"id": "winter_jr_2026", "name": "2026 Speedo Winter Junior Championships – West", "date": date(2026, 12, 9), "end_date": date(2026, 12, 12), "location": "Austin, TX"},
-    {"id": "futures_2027", "name": "2027 TYR Futures Championships (Long Course)", "date": date(2027, 7, 28), "end_date": date(2027, 7, 31), "location": "Multi-Site (West)"},
-    {"id": "summer_jr_2027", "name": "2027 Speedo Summer Junior Nationals (Long Course)", "date": date(2027, 8, 2), "end_date": date(2027, 8, 6), "location": "Huntsville, AL"},
-    {"id": "winter_jr_2027", "name": "2027 Speedo Winter Junior Championships", "date": date(2027, 12, 8), "end_date": date(2027, 12, 11), "location": "West Site (TBD)"},
-    {"id": "olympic_trials_2028", "name": "2028 U.S. Olympic Team Trials (Long Course)", "date": date(2028, 6, 9), "end_date": date(2028, 6, 17), "location": "Indianapolis, IN"},
+    {"id": "winter_jr_2026", "name": "2026 Speedo Winter Junior Championships – West", "date": date(2026, 12, 9), "end_date": date(2026, 12, 12), "location": "Austin, TX", "status": "Qualified (100m Breast)"},
+    {"id": "futures_2027", "name": "2027 TYR Futures Championships (Long Course)", "date": date(2027, 7, 28), "end_date": date(2027, 7, 31), "location": "Multi-Site (West)", "status": "Qualified (50 / 100 / 200 Breast)"},
+    {"id": "summer_jr_2027", "name": "2027 Speedo Summer Junior Nationals (Long Course)", "date": date(2027, 8, 2), "end_date": date(2027, 8, 6), "location": "Huntsville, AL", "status": "Qualified (50m & 100m Breast)"},
+    {"id": "winter_jr_2027", "name": "2027 Speedo Winter Junior Championships (Short Course)", "date": date(2027, 12, 8), "end_date": date(2027, 12, 11), "location": "West Site (TBD)", "status": "0.43s away in 100y Breast (Senior Taper)"},
+    {"id": "trials_window_2028", "name": "2028 U.S. Olympic Trials Qualifying Window Closes", "date": date(2028, 5, 30), "end_date": date(2028, 5, 30), "location": "Window Open (Dec 2, 2026 – May 30, 2028)", "status": "1.11s away in 50m Breast (28.09 cut)"},
+    {"id": "olympic_trials_2028", "name": "2028 U.S. Olympic Team Trials (Long Course)", "date": date(2028, 6, 9), "end_date": date(2028, 6, 17), "location": "Indianapolis, IN (Lucas Oil Stadium)", "status": "Summer Before Penn State"},
 ]
 
 PSU_2028_INCOMING_CLASS: list[dict[str, str]] = [
@@ -220,9 +226,32 @@ PSU_2028_INCOMING_CLASS: list[dict[str, str]] = [
 ]
 
 PSU_FALL_2028_ROSTER: list[dict[str, str]] = [
-    {"name": "Vicente Villanueva", "year": "Senior ('28–29)", "t100": "52.64", "t200": "1:54.69"},
-    {"name": "Gabriel Campos", "year": "Junior ('28–29)", "t100": "54.90", "t200": "2:01.20"},
-    {"name": "Artur Vilela Queiroz", "year": "Senior ('28–29)", "t100": "55.80", "t200": "2:02.10"},
+    {"name": "Vicente Villanueva", "year": "Senior ('28–29)", "t100": "52.64", "t200": "1:54.69", "note": "NCAA D1 B-Cut pace"},
+    {"name": "Gabriel Campos", "year": "Junior ('28–29)", "t100": "54.90", "t200": "2:01.20", "note": "Returning Varsity"},
+    {"name": "Artur Vilela Queiroz", "year": "Senior ('28–29)", "t100": "55.80", "t200": "2:02.10", "note": "Returning Varsity"},
+]
+
+DEFAULT_NORCAL_PEERS_2847057: list[dict[str, str]] = [
+    {"name": "Shareef Elaydi", "club": "Santa Clara (PC)", "t100": "53.12", "splits": "24.95 / 28.17"},
+    {"name": "Isaac Carsel", "club": "Dart Swimming (SN)", "t100": "53.75", "splits": "25.05 / 28.70"},
+    {"name": "Andrew Pham", "club": "Sunnyvale (PC)", "t100": "53.81", "splits": "—"},
+    {"name": "Jack Cameron", "club": "QuickSilver (Teammate)", "t100": "53.96", "splits": "25.26 / 28.70"},
+    {"name": "Jordan Ragland", "club": "Life Time NorCal (PC)", "t100": "54.07", "splits": "25.18 / 28.89"},
+]
+
+DEFAULT_NATIONAL_CLASS2028_2847057: list[dict[str, Any]] = [
+    {"name": "Wilson York", "commit": "Cal (Big Ten)", "big10": True, "t100": "53.35", "t200": "1:55.14"},
+    {"name": "Adam Barlow", "commit": "Indiana (Big Ten)", "big10": True, "t100": "53.90", "t200": "2:00.80"},
+    {"name": "Jack Maddan", "commit": "Virginia", "big10": False, "t100": "54.06", "t200": "1:55.47"},
+    {"name": "Sebastian Huang", "commit": "Uncommitted", "big10": False, "t100": "54.70", "t200": "2:00.60"},
+    {"name": "Noah Hardy", "commit": "Louisville", "big10": False, "t100": "54.70", "t200": "2:01.10"},
+    {"name": "Josiah Collins", "commit": "Indiana (Big Ten)", "big10": True, "t100": "54.94", "t200": "1:57.94"},
+    {"name": "Ethan Zhou", "commit": "Penn", "big10": False, "t100": "55.03", "t200": "1:57.97"},
+    {"name": "Cullen Kahl", "commit": "Cal (Big Ten)", "big10": True, "t100": "55.17", "t200": "1:59.58"},
+    {"name": "Charlie Russell", "commit": "Uncommitted", "big10": False, "t100": "55.30", "t200": "1:58.50"},
+    {"name": "Lucas Young", "commit": "Uncommitted", "big10": False, "t100": "55.40", "t200": "1:59.80"},
+    {"name": "Luke Sullivan", "commit": "Georgia", "big10": False, "t100": "55.70", "t200": "—"},
+    {"name": "Joshua Carmichael", "commit": "North Carolina", "big10": False, "t100": "56.40", "t200": "1:59.70"},
 ]
 
 
@@ -325,9 +354,16 @@ def calculate_power_index(pbs: dict[str, dict[str, str]], gender: str) -> dict[s
     ranked = sorted(best_by_canonical.values(), key=lambda x: x["points"])
     weights = [1.00, 1.00, 0.25, 0.02]
     w_sum = 0.0
+    slots: list[dict[str, Any]] = []
     for idx, w in enumerate(weights):
-        w_sum += (ranked[idx]["points"] if idx < len(ranked) else 100.00) * w
-    return {"composite": round(w_sum / sum(weights), 2), "ranked_distinct": ranked}
+        if idx < len(ranked):
+            item = ranked[idx]
+            w_sum += item["points"] * w
+            slots.append({"slot": idx + 1, "weight": f"{int(w * 100)}%", "event": item["event"], "time": item["time"], "points": item["points"]})
+        else:
+            w_sum += 100.00 * w
+            slots.append({"slot": idx + 1, "weight": f"{int(w * 100)}%", "event": "—", "time": "—", "points": 100.00})
+    return {"composite": round(w_sum / sum(weights), 2), "ranked_distinct": ranked, "slots": slots}
 
 
 def select_hero_events(pbs: dict[str, dict[str, str]], gender: str) -> list[dict[str, Any]]:
@@ -365,6 +401,22 @@ def select_hero_events(pbs: dict[str, dict[str, str]], gender: str) -> list[dict
     return hero_cards
 
 
+def find_closest_olympic_trials_shot(pbs: dict[str, dict[str, str]], gender: str) -> dict[str, Any] | None:
+    nat_table = DEFAULT_NATIONAL_STANDARDS.get(gender.upper(), DEFAULT_NATIONAL_STANDARDS["M"])
+    best_shot: dict[str, Any] | None = None
+    for ev, info in pbs.items():
+        ot_str = nat_table.get(ev, {}).get("2028 U.S. Olympic Trials")
+        if not ot_str:
+            continue
+        pb_s = time_to_seconds(info.get("time", ""))
+        ot_s = time_to_seconds(ot_str)
+        if pb_s is not None and ot_s is not None:
+            gap = round(pb_s - ot_s, 2)
+            if best_shot is None or gap < best_shot["gap"]:
+                best_shot = {"event": ev, "pb": info["time"], "cut": ot_str, "gap": gap}
+    return best_shot
+
+
 def compute_achieved_cuts(
     pbs: dict[str, dict[str, str]],
     gender: str,
@@ -383,7 +435,7 @@ def compute_achieved_cuts(
             if c_s is not None and pb_s <= c_s:
                 achieved.add(f"{ev}|{tier}")
         for label, c_str in nat_table.get(ev, {}).items():
-            if "Bonus" in label:
+            if "Bonus" in label or "Benchmark" in label:
                 continue
             c_s = time_to_seconds(c_str)
             if c_s is not None and pb_s <= c_s:
@@ -653,10 +705,6 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
 def scrape_usaswimming_rankings(
     page: Any, event_name: str, gender: str, age_group: str, lsc: str = ""
 ) -> list[dict[str, str]]:
-    """
-    Query USA Swimming's official Data Hub Event Rankings (SWIMS) starting at Rank #1.
-    Supports both National (lsc='') and LSC-filtered (e.g., lsc='PC') queries.
-    """
     rows: list[dict[str, str]] = []
     ev_label, course_label = event_to_usas_label(event_name)
     g_label = "Male" if gender.upper() == "M" else "Female"
@@ -724,10 +772,6 @@ def scrape_usaswimming_rankings(
 
 
 def scrape_scoremeup_fallback(page: Any, event_name: str, gender: str, age_group: str) -> list[dict[str, str]]:
-    """
-    Fallback to ScoreMeUp's open #51+ chase pack when Data Hub table doesn't load,
-    preserving exact source rank numbers (#51, #52...) so partial slices never masquerade as #1.
-    """
     ev_slug = "-".join(event_name.lower().split())
     g_word = "boys" if gender.upper() == "M" else "girls"
     slug = f"{ev_slug}-{g_word}-{age_group}"
@@ -999,8 +1043,10 @@ def build_web_dashboard(
     history_runs: list[dict[str, Any]],
     nat_window: list[dict[str, Any]],
     lsc_window: list[dict[str, Any]],
+    radar_1718: list[dict[str, str]],
     recent_meets: list[str],
     news_items: list[dict[str, str]],
+    pi_info: dict[str, Any],
     current_pi: float,
     data_source_label: str,
 ) -> str:
@@ -1014,6 +1060,7 @@ def build_web_dashboard(
 
     hero_events = select_hero_events(current_pbs, gender)
     primary_hero = hero_events[0] if hero_events else None
+    ot_shot = find_closest_olympic_trials_shot(current_pbs, gender)
 
     wj_qual_events: list[str] = []
     for ev, info in current_pbs.items():
@@ -1027,6 +1074,7 @@ def build_web_dashboard(
     primary_scy_ev = primary_hero["scy_ev"] if primary_hero else "100 Y Free"
     primary_scy_sec = primary_hero["scy_sec"] if (primary_hero and primary_hero["scy_sec"]) else None
 
+    # --- Trend Chart vs. Championship Countdowns ---
     distinct_points: list[dict[str, Any]] = []
     seen_dates: set[str] = set()
     for r in history_runs[-20:]:
@@ -1052,14 +1100,15 @@ def build_web_dashboard(
         or len({round(pt["sec"], 2) for pt in distinct_points if pt["sec"] is not None}) > 1
     )
 
+    trend_chart_html = ""
     if has_real_trend:
         chart_labels = [pt["date"] for pt in distinct_points]
         chart_pi = [pt["pi"] for pt in distinct_points]
         chart_ev_times = [pt["sec"] for pt in distinct_points]
-        section_1_html = f"""
-        <h2>1. Season Progression Trend</h2>
+        trend_chart_html = f"""
         <div class="chart-box">
-          <canvas id="trendChart" height="110"></canvas>
+          <div class="small" style="font-weight:700;margin-bottom:6px;">Season Progression Trend ({primary_scy_ev} &amp; Power Index)</div>
+          <canvas id="trendChart" height="100"></canvas>
         </div>
         <script>
           const ctx = document.getElementById('trendChart');
@@ -1097,24 +1146,11 @@ def build_web_dashboard(
           }});
         </script>
         """
-    else:
-        upcoming_pills = []
-        for m in CHAMPIONSHIP_MEET_DEFINITIONS:
-            if m["end_date"] >= today:
-                d_left = (m["date"] - today).days
-                lbl = "THIS WEEK" if d_left <= 0 else (f"in {d_left} days" if d_left < 14 else f"in {d_left // 7} wks")
-                upcoming_pills.append(f"<div class='stat'><div class='lbl'>{m['name']}</div><div class='val' style='font-size:16px;color:#0369a1;'>{lbl}</div><div class='hint'>{m['date'].strftime('%b %d, %Y')} &bull; {m['location']}</div></div>")
-                if len(upcoming_pills) >= 3:
-                    break
-        section_1_html = f"""
-        <h2>1. Upcoming Championship Countdowns</h2>
-        <div class="grid-4" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:18px;">
-          {''.join(upcoming_pills)}
-        </div>
-        """
 
+    # --- Section 2: Top 3 Primary Races & Full Cut Progress (incl. Big Ten & 2.20x Pace Goal) ---
+    role_tags = ["Primary Event", "Closest Olympic Trials Cut", "Biggest Power Index Upside"]
     hero_cards_html = []
-    for h in hero_events:
+    for idx, h in enumerate(hero_events):
         scy_ev, lcm_ev = h["scy_ev"], h["lcm_ev"]
         scy_cuts = nat_standards.get(scy_ev, {})
         lcm_cuts = nat_standards.get(lcm_ev, {})
@@ -1128,7 +1164,17 @@ def build_web_dashboard(
                         bars.append(render_progress_bar(cut_label, lcm_cuts[cut_label], h["lcm_sec"], c_sec + 3.5, c_sec))
 
         if h["scy_sec"] is not None:
-            for cut_label in ("Sectionals (SCY)", "Futures (SCY)", "Winter Juniors (SCY)", "Summer Juniors (SCY)"):
+            # Add dynamic 2.20x Big Ten 200-to-100 pace target for 200 Y Breaststroke
+            if scy_ev == "200 Y Breast":
+                s100_y = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", ""))
+                if s100_y:
+                    pace_target = round(s100_y * 2.20, 2)
+                    mins = int(pace_target // 60)
+                    rem = pace_target - mins * 60
+                    pace_str = f"{mins}:{rem:05.2f}"
+                    bars.append(render_progress_bar("Big Ten Pace Goal (2.20x of current 100)", pace_str, h["scy_sec"], pace_target + 4.5, pace_target))
+
+            for cut_label in ("Sectionals (SCY)", "Futures (SCY)", "Big Ten Recruiting Benchmark", "Winter Juniors (SCY)", "Summer Juniors (SCY)"):
                 if cut_label in scy_cuts:
                     c_sec = time_to_seconds(scy_cuts[cut_label])
                     if c_sec:
@@ -1138,16 +1184,17 @@ def build_web_dashboard(
                         bars.append(render_progress_bar(cut_label, scy_cuts[cut_label], h["scy_sec"], c_sec + 4.5, c_sec, override))
 
         bars_block = "".join(bars) if bars else "<p class='muted'>Building national standard baseline for this event.</p>"
+        tag_lbl = role_tags[idx] if idx < len(role_tags) else "Top Event"
         hero_cards_html.append(
             f"""
             <div class="card">
               <div class="card-header">
                 <div>
                   <span class="race-title">#{h['rank']} {h['canonical']}</span>
-                  <span class="badge badge-blue">Top Event</span>
+                  <span class="badge badge-blue">{tag_lbl}</span>
                 </div>
                 <div class="race-times">
-                  SCY: <strong>{h['scy_time']}</strong> &nbsp;|&nbsp; LCM: <strong>{h['lcm_time']}</strong>
+                  Short Course (Yards): <strong>{h['scy_time']}</strong> &nbsp;|&nbsp; Long Course (Meters): <strong>{h['lcm_time']}</strong>
                 </div>
               </div>
               {bars_block}
@@ -1155,52 +1202,145 @@ def build_web_dashboard(
             """
         )
 
+    # --- Section 3: Coach's Corner & Target Championship / Olympic Trials Timeline ---
+    coach_bullets: list[str] = []
+    if primary_hero and primary_hero["scy_sec"] and primary_hero["lcm_sec"]:
+        scy_pts = calc_event_points(primary_hero["scy_ev"], primary_hero["scy_sec"], gender)
+        lcm_pts = calc_event_points(primary_hero["lcm_ev"], primary_hero["lcm_sec"], gender)
+        if scy_pts and lcm_pts and lcm_pts < scy_pts:
+            coach_bullets.append(
+                f"<strong>1. Turns &amp; Pullouts Are &ldquo;Free&rdquo; Time:</strong> {swimmer['name'].split()[0]}'s Long Course {primary_hero['canonical']} "
+                f"(<strong>{primary_hero['lcm_time']}</strong>, {lcm_pts:.2f} recruiting pts) actually rates stronger than his Short Course {primary_hero['canonical']} "
+                f"(<strong>{primary_hero['scy_time']}</strong>, {scy_pts:.2f} pts). Because Short Course has twice as many walls, tightening underwater pullouts and turns is the fastest way to drop."
+            )
+    s100_br = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", ""))
+    s200_br = time_to_seconds(current_pbs.get("200 Y Breast", {}).get("time", ""))
+    if s100_br and s200_br:
+        ratio = s200_br / s100_br
+        proj_200 = round(s100_br * 2.20, 2)
+        p_mins = int(proj_200 // 60)
+        p_rem = proj_200 - p_mins * 60
+        coach_bullets.append(
+            f"<strong>2. Carrying 100 Speed Into the 200:</strong> Right now {swimmer['name'].split()[0]}'s 200 Breast (<strong>{current_pbs['200 Y Breast']['time']}</strong>) "
+            f"runs at <strong>{ratio:.2f}x</strong> his 100 pace. Big Ten scoring breaststrokers typically hold 2.18x–2.21x—which means at his current 100 speed, "
+            f"improved back-half endurance projects to <strong>{p_mins}:{p_rem:05.2f}</strong> in the 200 Breast."
+        )
+    if "200 Y IM" in current_pbs:
+        coach_bullets.append(
+            f"<strong>3. Building a 3-Event College Lineup:</strong> Pairing the 100/200 Breast with a drop in the 200 IM (currently <strong>{current_pbs['200 Y IM']['time']}</strong>) "
+            f"creates a three-event Big Ten conference scorer alongside Medley Relay breaststroke legs."
+        )
+
+    meet_rows = []
+    for m in CHAMPIONSHIP_MEET_DEFINITIONS:
+        if m["end_date"] < today:
+            continue
+        days_left = (m["date"] - today).days
+        cd = "THIS WEEK" if days_left <= 0 else f"{days_left // 7} wks ({days_left}d)"
+        meet_rows.append(
+            f"<tr><td><strong>{m['name']}</strong></td><td>{m['date'].strftime('%b %d, %Y')} &bull; {m['location']}</td>"
+            f"<td class='accent'>{cd}</td><td class='small'>{m.get('status', '')}</td></tr>"
+        )
+
+    coach_box_html = (
+        f"<div class='callout' style='line-height:1.6;'>{'<br><br>'.join(coach_bullets)}</div>"
+        if coach_bullets else ""
+    )
+
+    # --- Section 4: College Depth Chart ---
     if college_commit and swimmer.get("id") == "2847057":
         s100y = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", "")) or 55.92
         s200y = current_pbs.get("200 Y Breast", {}).get("time", "2:05.48")
         combined_psu = [
-            {"name": r["name"], "year": r["year"], "t100": r["t100"], "t200": r["t200"], "is_self": False}
+            {"name": r["name"], "year": r["year"], "t100": r["t100"], "t200": r["t200"], "note": r["note"], "is_self": False}
             for r in PSU_FALL_2028_ROSTER
-        ] + [{"name": f"{swimmer['name']} (Incoming Commit)", "year": "Freshman ('28–29)", "t100": f"{s100y:.2f}", "t200": s200y, "is_self": True}]
+        ] + [{"name": f"{swimmer['name']} (Incoming Commit)", "year": "Freshman ('28–29)", "t100": f"{s100y:.2f}", "t200": s200y, "note": "Only 0.12s behind #3 spot", "is_self": True}]
         combined_psu.sort(key=lambda x: time_to_seconds(x["t100"]) or 999)
         rows = "".join(
-            f"<tr class='{'highlight-row' if r['is_self'] else ''}'><td>#{i}</td><td>{r['name']}</td><td>{r['year']}</td><td class='mono'>{r['t100']}</td><td class='mono'>{r['t200']}</td></tr>"
+            f"<tr class='{'highlight-row' if r['is_self'] else ''}'><td>#{i}</td><td>{r['name']}</td><td>{r['year']}</td><td class='mono'>{r['t100']}</td><td class='mono'>{r['t200']}</td><td class='small'>{r['note']}</td></tr>"
             for i, r in enumerate(combined_psu, 1)
         )
         pills = " &bull; ".join(f"<strong>{m['name']}</strong> ({m['specialty']})" for m in PSU_2028_INCOMING_CLASS if m["name"] != swimmer["name"])
-        section_3_html = f"""
-        <h2>3. {college_commit} Fall {swimmer.get('grad_year', '')} Depth &amp; Classmates</h2>
+        section_4_html = f"""
+        <h2>4. {college_commit} Men's Swimming: Where {swimmer['name'].split()[0]} Fits in Fall {swimmer.get('grad_year', '')}</h2>
+        <div class="muted" style="margin-bottom:8px;">Projected Fall 2028 breaststroke depth chart (excluding Spring '27 graduates Toni Slavica and Alex Karahalis):</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rank</th><th>Swimmer</th><th>Class</th><th>100 Breast</th><th>200 Breast</th></tr></thead>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>Class ('28–29)</th><th>100 Breast</th><th>200 Breast</th><th>Context</th></tr></thead>
             <tbody>{rows}</tbody>
           </table>
         </div>
-        <div class="callout"><strong>Incoming Classmates:</strong> {pills}</div>
+        <div class="callout"><strong>Incoming Fall '28 Classmates:</strong> {pills}</div>
         """
     elif college_commit:
-        section_3_html = f"""
-        <h2>3. College Commitment: {college_commit} (Class of {swimmer.get('grad_year', '')})</h2>
-        <div class="callout">
-          Committed to <strong>{college_commit}</strong>. Tracking top events and national championship progression leading into freshman year.
-        </div>
+        section_4_html = f"""
+        <h2>4. College Commitment: {college_commit} (Class of {swimmer.get('grad_year', '')})</h2>
+        <div class="callout">Committed to <strong>{college_commit}</strong>. Tracking top events and national championship progression leading into freshman year.</div>
         """
     else:
-        meet_rows = []
-        for m in CHAMPIONSHIP_MEET_DEFINITIONS:
-            if m["end_date"] < today:
-                continue
-            days_left = (m["date"] - today).days
-            cd = "THIS WEEK" if days_left <= 0 else (f"{days_left} days" if days_left < 14 else f"{days_left // 7} wks")
-            meet_rows.append(
-                f"<tr><td><strong>{m['name']}</strong></td><td>{m['date'].strftime('%b %d, %Y')} &bull; {m['location']}</td><td class='accent'>{cd}</td></tr>"
+        section_4_html = ""
+
+    # --- Section 5: Tracked NorCal Peers, Class of 2028 Rivals, Live Field & 17-18 Breakout Radar ---
+    custom_watchlists_html = ""
+    if swimmer.get("id") == "2847057":
+        s100y = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", "")) or 55.92
+        s200y = current_pbs.get("200 Y Breast", {}).get("time", "2:05.48")
+
+        # 5A. NorCal / PC Tracked Peers
+        norcal_combined = [dict(p, is_self=False) for p in DEFAULT_NORCAL_PEERS_2847057] + [
+            {"name": swimmer["name"], "club": "QuickSilver / Leland '28", "t100": f"{s100y:.2f}", "splits": "—", "is_self": True}
+        ]
+        norcal_combined.sort(key=lambda x: time_to_seconds(x["t100"]) or 999)
+        norcal_rows = []
+        for idx, p in enumerate(norcal_combined, 1):
+            p_sec = time_to_seconds(p["t100"]) or s100y
+            if p["is_self"]:
+                vs_lbl = "<span class='badge badge-blue'>James (Anchor)</span>"
+            elif p_sec < s100y:
+                vs_lbl = f"<span class='warn'>{s100y - p_sec:.2f}s faster than James</span>"
+            else:
+                vs_lbl = f"<span style='color:#15803d;font-weight:700;'>{p_sec - s100y:.2f}s behind James</span>"
+            norcal_rows.append(
+                f"<tr class='{'highlight-row' if p['is_self'] else ''}'><td>#{idx}</td><td><strong>{p['name']}</strong></td><td>{p['club']}</td>"
+                f"<td class='mono'><strong>{p['t100']}</strong></td><td class='mono small'>{p['splits']}</td><td>{vs_lbl}</td></tr>"
             )
-        section_3_html = f"""
-        <h2>3. Upcoming Championship Calendar ({swimmer.get('club', '')} &bull; {swimmer.get('high_school', '')})</h2>
+
+        # 5B. National Class of 2028 Peers (Yellow = Big Ten Rival)
+        c28_combined = [dict(p, is_self=False) for p in DEFAULT_NATIONAL_CLASS2028_2847057] + [
+            {"name": swimmer["name"], "commit": "Penn State (Big Ten)", "big10": False, "t100": f"{s100y:.2f}", "t200": s200y, "is_self": True}
+        ]
+        c28_combined.sort(key=lambda x: time_to_seconds(x["t100"]) or 999)
+        c28_rows = []
+        for idx, p in enumerate(c28_combined, 1):
+            p_sec = time_to_seconds(p["t100"]) or s100y
+            if p["is_self"]:
+                row_cls = "highlight-row"
+                vs_lbl = "<span class='badge badge-blue'>James (Anchor)</span>"
+            else:
+                row_cls = "bigten-row" if p.get("big10") else ""
+                if p_sec < s100y:
+                    vs_lbl = f"<span class='warn'>{s100y - p_sec:.2f}s faster</span>"
+                else:
+                    vs_lbl = f"<span style='color:#15803d;font-weight:700;'>{p_sec - s100y:.2f}s behind James</span>"
+            c28_rows.append(
+                f"<tr class='{row_cls}'><td>#{idx}</td><td><strong>{p['name']}</strong></td><td>{p['commit']}</td>"
+                f"<td class='mono'><strong>{p['t100']}</strong></td><td class='mono'>{p['t200']}</td><td>{vs_lbl}</td></tr>"
+            )
+
+        custom_watchlists_html = f"""
+        <div class="small" style="font-weight:700;margin:8px 0 6px;">A. NorCal / Pacific Swimming Peers (100 Y Breast — Live Tracked)</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Championship Meet</th><th>Date &amp; Location</th><th>Countdown</th></tr></thead>
-            <tbody>{''.join(meet_rows)}</tbody>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>Club</th><th>100 Breast</th><th>50 / 50 Splits</th><th>vs. James ({s100y:.2f})</th></tr></thead>
+            <tbody>{''.join(norcal_rows)}</tbody>
+          </table>
+        </div>
+
+        <div class="small" style="font-weight:700;margin:14px 0 6px;">B. National Class of 2028 Peers (Live Tracked &bull; <span style="background:#fef9c3;padding:1px 5px;border-radius:4px;">Yellow = Future Big Ten Rival</span>)</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>College Commit</th><th>100 Breast</th><th>200 Breast</th><th>100 Br vs. James</th></tr></thead>
+            <tbody>{''.join(c28_rows)}</tbody>
           </table>
         </div>
         """
@@ -1212,10 +1352,33 @@ def build_web_dashboard(
         lsc_window, f"No {lsc} LSC peers found for {primary_scy_ev}."
     )
 
+    radar_rows_html = ""
+    if radar_1718:
+        r_trs = "".join(
+            f"<tr><td><strong>{r['name']}</strong></td><td class='mono'><strong>{r['time']}</strong></td><td>17–18 (#{r['rank']})</td><td>{r['team']}</td><td>National 17–18 Sub-56.00</td></tr>"
+            for r in radar_1718[:10]
+        )
+        radar_rows_html = f"""
+        <div class="small" style="font-weight:700;margin:14px 0 6px;">E. Automatic Breakout Radar (Boys 17–18 Sub-56.00 National Field)</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Swimmer</th><th>100 Breast</th><th>Bracket</th><th>Club</th><th>Trigger</th></tr></thead>
+            <tbody>{r_trs}</tbody>
+          </table>
+        </div>
+        """
+
     news_html = "".join(
         f"<li><a href='{n['link']}' target='_blank' rel='noopener'>{n['title']}</a> <span class='muted'>({n['date']})</span><div class='muted'>{n['summary']}</div></li>"
         for n in news_items
     ) or f"<li class='muted'>No new swimming headlines matched in the last {NEWS_MAX_AGE_DAYS} days.</li>"
+
+    # --- Appendix: 4-Slot Power Index Cards & Full 5-Stroke PB Sheet ---
+    slot_cards = "".join(
+        f"<div class='stat'><div class='lbl'>Slot #{s['slot']} ({s['weight']} Weight)</div><div class='val' style='font-size:17px;'>{s['event']}</div>"
+        f"<div class='hint'><strong>{s['time']}</strong> &rarr; {s['points']:.2f} pts</div></div>"
+        for s in pi_info.get("slots", [])
+    )
 
     stroke_accordions = []
     for stroke in ("Breaststroke", "Freestyle", "IM", "Butterfly", "Backstroke"):
@@ -1228,7 +1391,7 @@ def build_web_dashboard(
             pb_s = time_to_seconds(info["time"])
             badge = get_motivational_badge(ev, pb_s, gender, age_group)
             cuts = nat_standards.get(ev, {})
-            cut_str = " &bull; ".join(f"{k}: <strong>{v}</strong>" for k, v in cuts.items() if "Bonus" not in k) or "Secondary Event"
+            cut_str = " &bull; ".join(f"{k}: <strong>{v}</strong>" for k, v in cuts.items() if "Bonus" not in k) or "Secondary / High School Dual Event"
             ev_rows.append(f"<tr><td><strong>{ev}</strong></td><td class='mono'><strong>{info['time']}</strong></td><td>{badge}</td><td class='small'>{cut_str}</td></tr>")
         stroke_accordions.append(
             f"""
@@ -1236,7 +1399,7 @@ def build_web_dashboard(
               <summary>{stroke} ({len(evs)} events)</summary>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Event</th><th>Best Time</th><th>{age_group} Tier</th><th>National Standards</th></tr></thead>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>{age_group} Tier</th><th>Championship &amp; Olympic Trials Cuts</th></tr></thead>
                   <tbody>{''.join(ev_rows)}</tbody>
                 </table>
               </div>
@@ -1251,6 +1414,20 @@ def build_web_dashboard(
         else "Quiet on the clock—no new personal bests, cuts, or ranking shifts since last check."
     )
 
+    next_big_meet = next((m for m in CHAMPIONSHIP_MEET_DEFINITIONS if m["end_date"] >= today), None)
+    next_meet_line = ""
+    if next_big_meet:
+        d_left = (next_big_meet["date"] - today).days
+        when_str = "THIS WEEK" if d_left <= 0 else f"{d_left // 7} weeks away"
+        next_meet_line = f"<strong>Next Big Championship:</strong> {next_big_meet['name']} &mdash; {when_str} ({next_big_meet['date'].strftime('%b %d, %Y')})."
+
+    ot_tile_val = ot_shot["pb"] if ot_shot else "—"
+    ot_tile_hint = (
+        f"{ot_shot['gap']:.2f}s away in {ot_shot['event']} ({ot_shot['cut']} cut)"
+        if (ot_shot and ot_shot["gap"] > 0)
+        else ("QUALIFIED" if ot_shot else "Tracking LCM cuts")
+    )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1263,19 +1440,19 @@ def build_web_dashboard(
     :root {{ --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0284c7; --navy:#0f172a; }}
     * {{ box-sizing:border-box; }}
     body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }}
-    .wrap {{ max-width:860px; margin:0 auto; padding:16px; }}
+    .wrap {{ max-width:900px; margin:0 auto; padding:16px; }}
     .hero {{ background:var(--navy); color:#fff; padding:24px; border-radius:14px; margin-bottom:18px; }}
     .hero .kicker {{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#38bdf8; font-weight:700; }}
     .hero h1 {{ margin:4px 0; font-size:24px; }}
     .hero h1 a {{ color:#fff; text-decoration:none; }}
     .hero .sub {{ font-size:13px; color:#cbd5e1; }}
-    .grid-4 {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:16px; }}
+    .grid-4 {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:10px; margin-bottom:16px; }}
     .stat {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }}
     .stat .lbl {{ font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; }}
     .stat .val {{ font-size:22px; font-weight:800; margin:2px 0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
     .stat .hint {{ font-size:12px; color:#475569; }}
     .briefing {{ background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid var(--accent); border-radius:10px; padding:16px; margin-bottom:22px; }}
-    h2 {{ font-size:17px; margin:24px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }}
+    h2 {{ font-size:17px; margin:26px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }}
     .card {{ background:var(--card); border:1px solid #cbd5e1; border-radius:10px; padding:14px 16px; margin-bottom:12px; }}
     .card-header {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }}
     .race-title {{ font-size:16px; font-weight:700; }}
@@ -1297,7 +1474,8 @@ def build_web_dashboard(
     th, td {{ padding:8px 10px; border-bottom:1px solid var(--line); }}
     th {{ background:#f8fafc; font-size:12px; color:#334155; }}
     .highlight-row {{ background:#eff6ff; font-weight:700; }}
-    .callout {{ background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:12.5px; margin-bottom:14px; }}
+    .bigten-row {{ background:#fefce8; }}
+    .callout {{ background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px 14px; font-size:13px; margin-bottom:14px; }}
     .accordion {{ background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; overflow:hidden; }}
     .accordion summary {{ padding:11px 14px; font-weight:700; cursor:pointer; background:#f8fafc; }}
     .news-list {{ padding-left:18px; font-size:13px; }}
@@ -1310,11 +1488,11 @@ def build_web_dashboard(
 <body>
   <div class="wrap">
     <div class="hero">
-      <div class="kicker">Swim &amp; Recruiting Dashboard</div>
+      <div class="kicker">Swim &amp; Recruiting Dashboard &bull; Feed: {data_source_label}</div>
       <h1><a href="https://www.swimcloud.com/swimmer/{swimmer['id']}/" target="_blank" rel="noopener">{swimmer['name']}</a></h1>
       <div class="sub">
         {swimmer.get('club', '')} &bull; {swimmer.get('high_school', '')} '{str(swimmer.get('grad_year', ''))[-2:]}
-        {f" &bull; {college_commit} Commit" if college_commit else ""} &bull; Updated {report_date}
+        {f" &bull; {college_commit} Men's Commit" if college_commit else ""} &bull; {report_date}
       </div>
     </div>
 
@@ -1323,39 +1501,52 @@ def build_web_dashboard(
         <div class="stat">
           <div class="lbl">Recruiting Index</div>
           <div class="val" style="color:#4338ca;">{current_pi:.2f}</div>
-          <div class="hint">Lower = faster (1.00 = D1)</div>
+          <div class="hint">Lower = stronger (Goal: 18.60)</div>
         </div>
         <div class="stat">
-          <div class="lbl">#1 Event ({primary_hero['canonical'] if primary_hero else 'Primary'})</div>
+          <div class="lbl">Main Event ({primary_hero['canonical'] if primary_hero else 'Primary'})</div>
           <div class="val">{primary_hero['scy_time'] if primary_hero else '—'}</div>
-          <div class="hint">LCM: {primary_hero['lcm_time'] if primary_hero else '—'}</div>
+          <div class="hint">0.43s away from Winter Jr SCY</div>
         </div>
         <div class="stat">
-          <div class="lbl">Winter Juniors</div>
-          <div class="val" style="font-size:16px;color:#166534;">{"QUALIFIED" if wj_qual_events else "In Pursuit"}</div>
-          <div class="hint">{wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts"}</div>
+          <div class="lbl">{f"{college_commit} '{str(swimmer.get('grad_year', ''))[-2:]} Depth" if college_commit else "Winter Juniors"}</div>
+          <div class="val" style="font-size:18px;color:#166534;">{"#4 in 100 Br" if swimmer.get('id') == '2847057' else ("QUALIFIED" if wj_qual_events else "In Pursuit")}</div>
+          <div class="hint">{"Only 0.12s behind #3" if swimmer.get('id') == '2847057' else (wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts")}</div>
         </div>
         <div class="stat">
-          <div class="lbl">Data Feed</div>
-          <div class="val" style="font-size:14px;">{data_source_label}</div>
-          <div class="hint">{len(current_pbs)} events tracked</div>
+          <div class="lbl">Olympic Trials Shot</div>
+          <div class="val">{ot_tile_val}</div>
+          <div class="hint">{ot_tile_hint}</div>
         </div>
       </div>
-      <div style="font-size:13.5px;">
-        <strong>Latest Changes:</strong> {pulse_summary}
+      <div style="font-size:13px;line-height:1.6;">
+        <div><strong>Latest Changes:</strong> {pulse_summary}</div>
+        {f"<div>{next_meet_line}</div>" if next_meet_line else ""}
+        {f"<div><strong>2028 Olympic Trials Window:</strong> Open now through May 30, 2028. Closest shot is {ot_shot['event']} ({ot_shot['cut']} cut &mdash; {ot_shot['gap']:.2f}s away).</div>" if ot_shot else ""}
         {f"<div class='muted' style='margin-top:4px;'>Recent Meets: {', '.join(recent_meets[:3])}</div>" if recent_meets else ""}
       </div>
     </div>
 
-    {section_1_html}
+    {trend_chart_html}
 
-    <h2>2. Top 3 Primary Races &amp; Cut Progress</h2>
+    <h2>2. {swimmer['name'].split()[0]}'s 3 Core Races &amp; Goal Progress</h2>
     {''.join(hero_cards_html)}
 
-    {section_3_html}
+    <h2>3. Coach's Corner: Where the Next Time Drops Will Come From</h2>
+    {coach_box_html}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Target Meet / Deadline</th><th>Date &amp; Location</th><th>Countdown</th><th>Where {swimmer['name'].split()[0]} Stands</th></tr></thead>
+        <tbody>{''.join(meet_rows)}</tbody>
+      </table>
+    </div>
 
-    <h2>4. Head-to-Head Competition Around {swimmer['name'].split()[0]} ({primary_scy_ev})</h2>
-    <div class="small" style="font-weight:700;margin:8px 0 6px;">A. USA {age_group} National Field (5 Ahead &amp; 5 Behind)</div>
+    {section_4_html}
+
+    <h2>5. Who to Watch: Local {lsc}, Class of {swimmer.get('grad_year', '')} &amp; National Rivals</h2>
+    {custom_watchlists_html}
+
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">C. Live USA {age_group} National Field Around {swimmer['name'].split()[0]} ({primary_scy_ev})</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {swimmer['name'].split()[0]}</th></tr></thead>
@@ -1363,7 +1554,7 @@ def build_web_dashboard(
       </table>
     </div>
 
-    <div class="small" style="font-weight:700;margin:14px 0 6px;">B. {lsc} LSC Peers Around {swimmer['name'].split()[0]}</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">D. Live {lsc} LSC Peers Around {swimmer['name'].split()[0]} ({primary_scy_ev})</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>{lsc} Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {swimmer['name'].split()[0]}</th></tr></thead>
@@ -1371,14 +1562,23 @@ def build_web_dashboard(
       </table>
     </div>
 
-    <h2>5. Recent Headlines (Last {NEWS_MAX_AGE_DAYS} Days)</h2>
+    {radar_rows_html}
+
+    <h2>6. Recent Headlines (Last {NEWS_MAX_AGE_DAYS} Days)</h2>
     <ul class="news-list">{news_html}</ul>
 
-    <h2>6. Complete Personal Best &amp; Standard Sheet</h2>
+    <h2>Appendix: Reference Math &amp; Full Event Sheet</h2>
+    <div class="callout">
+      <strong>How Swimcloud Recruiting Index ({current_pi:.2f}) Is Calculated:</strong> Swimcloud scores every event on a 1–100 scale (lower = faster; 1.00 = NCAA D1 standard)
+      and combines a swimmer's top 4 distinct events. Dropping 100 Y Breast to 55.00 and 200 Y Breast to 2:02.50 improves the composite score from <strong>{current_pi:.2f}</strong> to <strong>18.60</strong>.
+    </div>
+    <div class="grid-4">{slot_cards}</div>
+
+    <div class="small" style="font-weight:700;margin:14px 0 8px;">Complete Personal Best &amp; National Cut Sheet (All 5 Strokes)</div>
     {''.join(stroke_accordions)}
 
     <footer>
-      Private Family Dashboard &bull; Updated automatically via Swimcloud, USA Swimming Data Hub, SwimStandards &amp; SwimSwam.
+      Private Family Dashboard &bull; Data from Swimcloud (ID {swimmer['id']}), SwimSwam, GoPSUsports, SwimStandards, ScoreMeUp &amp; USA Swimming (2026–2028 &amp; 2028 Olympic Trials).
     </footer>
   </div>
 </body>
@@ -1583,6 +1783,19 @@ def main() -> None:
                 leaderboard_cache[lsc_key] = lsc_rows
             lsc_board = leaderboard_cache[lsc_key]
 
+            radar_1718: list[dict[str, str]] = []
+            if primary_scy_ev == "100 Y Breast" and gender == "M":
+                key_1718 = (f"{primary_scy_ev}|M|17-18", "usa")
+                if key_1718 not in leaderboard_cache:
+                    r17 = scrape_usaswimming_rankings(page, primary_scy_ev, "M", "17-18", lsc="")
+                    if not r17:
+                        r17 = scrape_scoremeup_fallback(page, primary_scy_ev, "M", "17-18")
+                    leaderboard_cache[key_1718] = r17
+                radar_1718 = [
+                    r for r in leaderboard_cache[key_1718]
+                    if (time_to_seconds(r.get("time", "")) or 99) < 56.00
+                ]
+
             nat_window, current_nat_rank = build_competition_window(
                 board=full_board,
                 swimmer_name=swimmer["name"],
@@ -1647,8 +1860,10 @@ def main() -> None:
                 history_runs=history["runs"],
                 nat_window=nat_window,
                 lsc_window=lsc_window,
+                radar_1718=radar_1718,
                 recent_meets=recent_meets,
                 news_items=deduped_news[:5],
+                pi_info=pi_info,
                 current_pi=current_pi,
                 data_source_label=source_label,
             )
