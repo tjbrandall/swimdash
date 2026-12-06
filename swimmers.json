@@ -1,9 +1,8 @@
 {
-  "site_base_url": "https://quicksilver-swim-digest.pages.dev",
+  "site_base_url": "https://tjbrandall.github.io/swimdash",
   "swimmers": [
     {
       "id": "2847057",
-      "token": "k9x4m2p8",
       "name": "James Brandall",
       "swimstandards_slug": "james-brandall",
       "gender": "M",
@@ -13,7 +12,6 @@
       "club": "QuickSilver Swimming",
       "high_school": "Leland High School",
       "college_commit": "Penn State",
-      "notify_email": "",
       "notify_triggers": ["pb", "cut", "pi", "rank", "rival"],
       "pi_threshold": 0.25,
       "baseline_pbs": {
