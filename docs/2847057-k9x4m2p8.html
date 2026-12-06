@@ -10,19 +10,19 @@
     :root { --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0284c7; --navy:#0f172a; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
-    .wrap { max-width:860px; margin:0 auto; padding:16px; }
+    .wrap { max-width:900px; margin:0 auto; padding:16px; }
     .hero { background:var(--navy); color:#fff; padding:24px; border-radius:14px; margin-bottom:18px; }
     .hero .kicker { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#38bdf8; font-weight:700; }
     .hero h1 { margin:4px 0; font-size:24px; }
     .hero h1 a { color:#fff; text-decoration:none; }
     .hero .sub { font-size:13px; color:#cbd5e1; }
-    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:16px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:10px; margin-bottom:16px; }
     .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
     .stat .lbl { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; }
     .stat .val { font-size:22px; font-weight:800; margin:2px 0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
     .stat .hint { font-size:12px; color:#475569; }
     .briefing { background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid var(--accent); border-radius:10px; padding:16px; margin-bottom:22px; }
-    h2 { font-size:17px; margin:24px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+    h2 { font-size:17px; margin:26px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
     .card { background:var(--card); border:1px solid #cbd5e1; border-radius:10px; padding:14px 16px; margin-bottom:12px; }
     .card-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
     .race-title { font-size:16px; font-weight:700; }
@@ -44,7 +44,8 @@
     th, td { padding:8px 10px; border-bottom:1px solid var(--line); }
     th { background:#f8fafc; font-size:12px; color:#334155; }
     .highlight-row { background:#eff6ff; font-weight:700; }
-    .callout { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:12.5px; margin-bottom:14px; }
+    .bigten-row { background:#fefce8; }
+    .callout { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px 14px; font-size:13px; margin-bottom:14px; }
     .accordion { background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; overflow:hidden; }
     .accordion summary { padding:11px 14px; font-weight:700; cursor:pointer; background:#f8fafc; }
     .news-list { padding-left:18px; font-size:13px; }
@@ -57,11 +58,11 @@
 <body>
   <div class="wrap">
     <div class="hero">
-      <div class="kicker">Swim &amp; Recruiting Dashboard</div>
+      <div class="kicker">Swim &amp; Recruiting Dashboard &bull; Feed: Live SwimStandards</div>
       <h1><a href="https://www.swimcloud.com/swimmer/2847057/" target="_blank" rel="noopener">James Brandall</a></h1>
       <div class="sub">
         QuickSilver Swimming &bull; Leland High School '28
-         &bull; Penn State Commit &bull; Updated Sunday, Dec 06, 2026
+         &bull; Penn State Men's Commit &bull; Sunday, Dec 06, 2026
       </div>
     </div>
 
@@ -70,47 +71,44 @@
         <div class="stat">
           <div class="lbl">Recruiting Index</div>
           <div class="val" style="color:#4338ca;">20.97</div>
-          <div class="hint">Lower = faster (1.00 = D1)</div>
+          <div class="hint">Lower = stronger (Goal: 18.60)</div>
         </div>
         <div class="stat">
-          <div class="lbl">#1 Event (100 Breast)</div>
+          <div class="lbl">Main Event (100 Breast)</div>
           <div class="val">55.92</div>
-          <div class="hint">LCM: 1:04.48</div>
+          <div class="hint">0.43s away from Winter Jr SCY</div>
         </div>
         <div class="stat">
-          <div class="lbl">Winter Juniors</div>
-          <div class="val" style="font-size:16px;color:#166534;">QUALIFIED</div>
-          <div class="hint">100 L Breast (1:04.48)</div>
+          <div class="lbl">Penn State '28 Depth</div>
+          <div class="val" style="font-size:18px;color:#166534;">#4 in 100 Br</div>
+          <div class="hint">Only 0.12s behind #3</div>
         </div>
         <div class="stat">
-          <div class="lbl">Data Feed</div>
-          <div class="val" style="font-size:14px;">Live SwimStandards</div>
-          <div class="hint">24 events tracked</div>
+          <div class="lbl">Olympic Trials Shot</div>
+          <div class="val">29.20</div>
+          <div class="hint">1.11s away in 50 L Breast (28.09 cut)</div>
         </div>
       </div>
-      <div style="font-size:13.5px;">
-        <strong>Latest Changes:</strong> Quiet on the clock—no new personal bests, cuts, or ranking shifts since last check.
+      <div style="font-size:13px;line-height:1.6;">
+        <div><strong>Latest Changes:</strong> Quiet on the clock—no new personal bests, cuts, or ranking shifts since last check.</div>
+        <div><strong>Next Big Championship:</strong> 2026 Speedo Winter Junior Championships – West &mdash; 0 weeks away (Dec 09, 2026).</div>
+        <div><strong>2028 Olympic Trials Window:</strong> Open now through May 30, 2028. Closest shot is 50 L Breast (28.09 cut &mdash; 1.11s away).</div>
         
       </div>
     </div>
 
     
-        <h2>1. Upcoming Championship Countdowns</h2>
-        <div class="grid-4" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:18px;">
-          <div class='stat'><div class='lbl'>2026 Speedo Winter Junior Championships – West</div><div class='val' style='font-size:16px;color:#0369a1;'>in 3 days</div><div class='hint'>Dec 09, 2026 &bull; Austin, TX</div></div><div class='stat'><div class='lbl'>2027 TYR Futures Championships (Long Course)</div><div class='val' style='font-size:16px;color:#0369a1;'>in 33 wks</div><div class='hint'>Jul 28, 2027 &bull; Multi-Site (West)</div></div><div class='stat'><div class='lbl'>2027 Speedo Summer Junior Nationals (Long Course)</div><div class='val' style='font-size:16px;color:#0369a1;'>in 34 wks</div><div class='hint'>Aug 02, 2027 &bull; Huntsville, AL</div></div>
-        </div>
-        
 
-    <h2>2. Top 3 Primary Races &amp; Cut Progress</h2>
+    <h2>2. James's 3 Core Races &amp; Goal Progress</h2>
     
             <div class="card">
               <div class="card-header">
                 <div>
                   <span class="race-title">#1 100 Breast</span>
-                  <span class="badge badge-blue">Top Event</span>
+                  <span class="badge badge-blue">Primary Event</span>
                 </div>
                 <div class="race-times">
-                  SCY: <strong>55.92</strong> &nbsp;|&nbsp; LCM: <strong>1:04.48</strong>
+                  Short Course (Yards): <strong>55.92</strong> &nbsp;|&nbsp; Long Course (Meters): <strong>1:04.48</strong>
                 </div>
               </div>
               
@@ -166,6 +164,16 @@
     
     <div class="prog-item">
       <div class="prog-header">
+        <span><strong>Big Ten Recruiting Benchmark</strong> <span class="muted">(55.60)</span></span>
+        <span><span class='warn'>0.32s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:93%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
         <span><strong>Winter Juniors (SCY)</strong> <span class="muted">(55.49)</span></span>
         <span><span class='badge badge-green'>MEET QUALIFIED (via 100 L Breast (1:04.48))</span> <span class='muted'>(0.43s to SCY)</span></span>
       </div>
@@ -190,10 +198,10 @@
               <div class="card-header">
                 <div>
                   <span class="race-title">#2 200 Breast</span>
-                  <span class="badge badge-blue">Top Event</span>
+                  <span class="badge badge-blue">Closest Olympic Trials Cut</span>
                 </div>
                 <div class="race-times">
-                  SCY: <strong>2:05.48</strong> &nbsp;|&nbsp; LCM: <strong>2:26.39</strong>
+                  Short Course (Yards): <strong>2:05.48</strong> &nbsp;|&nbsp; Long Course (Meters): <strong>2:26.39</strong>
                 </div>
               </div>
               
@@ -229,6 +237,16 @@
     
     <div class="prog-item">
       <div class="prog-header">
+        <span><strong>Big Ten Pace Goal (2.20x of current 100)</strong> <span class="muted">(2:03.02)</span></span>
+        <span><span class='warn'>2.46s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:45%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
         <span><strong>Sectionals (SCY)</strong> <span class="muted">(2:11.69)</span></span>
         <span><span class='badge badge-green'>QUALIFIED (6.21s under)</span></span>
       </div>
@@ -244,6 +262,16 @@
       </div>
       <div class="prog-track">
         <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Big Ten Recruiting Benchmark</strong> <span class="muted">(2:00.50)</span></span>
+        <span><span class='warn'>4.98s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:12%;background:#0284c7;"></div>
       </div>
     </div>
     
@@ -273,13 +301,23 @@
               <div class="card-header">
                 <div>
                   <span class="race-title">#3 200 IM</span>
-                  <span class="badge badge-blue">Top Event</span>
+                  <span class="badge badge-blue">Biggest Power Index Upside</span>
                 </div>
                 <div class="race-times">
-                  SCY: <strong>1:58.40</strong> &nbsp;|&nbsp; LCM: <strong>2:17.20</strong>
+                  Short Course (Yards): <strong>1:58.40</strong> &nbsp;|&nbsp; Long Course (Meters): <strong>2:17.20</strong>
                 </div>
               </div>
               
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>2028 U.S. Olympic Trials</strong> <span class="muted">(2:02.59)</span></span>
+        <span><span class='warn'>14.61s away</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:12%;background:#0284c7;"></div>
+      </div>
+    </div>
+    
     <div class="prog-item">
       <div class="prog-header">
         <span><strong>Sectionals (SCY)</strong> <span class="muted">(1:56.89)</span></span>
@@ -313,19 +351,47 @@
             </div>
             
 
+    <h2>3. Coach's Corner: Where the Next Time Drops Will Come From</h2>
+    <div class='callout' style='line-height:1.6;'><strong>1. Turns &amp; Pullouts Are &ldquo;Free&rdquo; Time:</strong> James's Long Course 100 Breast (<strong>1:04.48</strong>, 19.75 recruiting pts) actually rates stronger than his Short Course 100 Breast (<strong>55.92</strong>, 22.61 pts). Because Short Course has twice as many walls, tightening underwater pullouts and turns is the fastest way to drop.<br><br><strong>2. Carrying 100 Speed Into the 200:</strong> Right now James's 200 Breast (<strong>2:05.48</strong>) runs at <strong>2.24x</strong> his 100 pace. Big Ten scoring breaststrokers typically hold 2.18x–2.21x—which means at his current 100 speed, improved back-half endurance projects to <strong>2:03.02</strong> in the 200 Breast.<br><br><strong>3. Building a 3-Event College Lineup:</strong> Pairing the 100/200 Breast with a drop in the 200 IM (currently <strong>1:58.40</strong>) creates a three-event Big Ten conference scorer alongside Medley Relay breaststroke legs.</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Target Meet / Deadline</th><th>Date &amp; Location</th><th>Countdown</th><th>Where James Stands</th></tr></thead>
+        <tbody><tr><td><strong>2026 Speedo Winter Junior Championships – West</strong></td><td>Dec 09, 2026 &bull; Austin, TX</td><td class='accent'>0 wks (3d)</td><td class='small'>Qualified (100m Breast)</td></tr><tr><td><strong>2027 TYR Futures Championships (Long Course)</strong></td><td>Jul 28, 2027 &bull; Multi-Site (West)</td><td class='accent'>33 wks (234d)</td><td class='small'>Qualified (50 / 100 / 200 Breast)</td></tr><tr><td><strong>2027 Speedo Summer Junior Nationals (Long Course)</strong></td><td>Aug 02, 2027 &bull; Huntsville, AL</td><td class='accent'>34 wks (239d)</td><td class='small'>Qualified (50m & 100m Breast)</td></tr><tr><td><strong>2027 Speedo Winter Junior Championships (Short Course)</strong></td><td>Dec 08, 2027 &bull; West Site (TBD)</td><td class='accent'>52 wks (367d)</td><td class='small'>0.43s away in 100y Breast (Senior Taper)</td></tr><tr><td><strong>2028 U.S. Olympic Trials Qualifying Window Closes</strong></td><td>May 30, 2028 &bull; Window Open (Dec 2, 2026 – May 30, 2028)</td><td class='accent'>77 wks (541d)</td><td class='small'>1.11s away in 50m Breast (28.09 cut)</td></tr><tr><td><strong>2028 U.S. Olympic Team Trials (Long Course)</strong></td><td>Jun 09, 2028 &bull; Indianapolis, IN (Lucas Oil Stadium)</td><td class='accent'>78 wks (551d)</td><td class='small'>Summer Before Penn State</td></tr></tbody>
+      </table>
+    </div>
+
     
-        <h2>3. Penn State Fall 2028 Depth &amp; Classmates</h2>
+        <h2>4. Penn State Men's Swimming: Where James Fits in Fall 2028</h2>
+        <div class="muted" style="margin-bottom:8px;">Projected Fall 2028 breaststroke depth chart (excluding Spring '27 graduates Toni Slavica and Alex Karahalis):</div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Rank</th><th>Swimmer</th><th>Class</th><th>100 Breast</th><th>200 Breast</th></tr></thead>
-            <tbody><tr class=''><td>#1</td><td>Vicente Villanueva</td><td>Senior ('28–29)</td><td class='mono'>52.64</td><td class='mono'>1:54.69</td></tr><tr class=''><td>#2</td><td>Gabriel Campos</td><td>Junior ('28–29)</td><td class='mono'>54.90</td><td class='mono'>2:01.20</td></tr><tr class=''><td>#3</td><td>Artur Vilela Queiroz</td><td>Senior ('28–29)</td><td class='mono'>55.80</td><td class='mono'>2:02.10</td></tr><tr class='highlight-row'><td>#4</td><td>James Brandall (Incoming Commit)</td><td>Freshman ('28–29)</td><td class='mono'>55.92</td><td class='mono'>2:05.48</td></tr></tbody>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>Class ('28–29)</th><th>100 Breast</th><th>200 Breast</th><th>Context</th></tr></thead>
+            <tbody><tr class=''><td>#1</td><td>Vicente Villanueva</td><td>Senior ('28–29)</td><td class='mono'>52.64</td><td class='mono'>1:54.69</td><td class='small'>NCAA D1 B-Cut pace</td></tr><tr class=''><td>#2</td><td>Gabriel Campos</td><td>Junior ('28–29)</td><td class='mono'>54.90</td><td class='mono'>2:01.20</td><td class='small'>Returning Varsity</td></tr><tr class=''><td>#3</td><td>Artur Vilela Queiroz</td><td>Senior ('28–29)</td><td class='mono'>55.80</td><td class='mono'>2:02.10</td><td class='small'>Returning Varsity</td></tr><tr class='highlight-row'><td>#4</td><td>James Brandall (Incoming Commit)</td><td>Freshman ('28–29)</td><td class='mono'>55.92</td><td class='mono'>2:05.48</td><td class='small'>Only 0.12s behind #3 spot</td></tr></tbody>
           </table>
         </div>
-        <div class="callout"><strong>Incoming Classmates:</strong> <strong>Cesare Gagiola</strong> (Backstroke (Italy)) &bull; <strong>Adam Giersch</strong> (Distance Free (VA)) &bull; <strong>Zack Pecora</strong> (Sprint / All-Around) &bull; <strong>Isaac Waks</strong> (All-Around) &bull; <strong>Connor Minear</strong> (All-Around) &bull; <strong>Levente Varga</strong> (All-Around)</div>
+        <div class="callout"><strong>Incoming Fall '28 Classmates:</strong> <strong>Cesare Gagiola</strong> (Backstroke (Italy)) &bull; <strong>Adam Giersch</strong> (Distance Free (VA)) &bull; <strong>Zack Pecora</strong> (Sprint / All-Around) &bull; <strong>Isaac Waks</strong> (All-Around) &bull; <strong>Connor Minear</strong> (All-Around) &bull; <strong>Levente Varga</strong> (All-Around)</div>
         
 
-    <h2>4. Head-to-Head Competition Around James (100 Y Breast)</h2>
-    <div class="small" style="font-weight:700;margin:8px 0 6px;">A. USA 15-16 National Field (5 Ahead &amp; 5 Behind)</div>
+    <h2>5. Who to Watch: Local PC, Class of 2028 &amp; National Rivals</h2>
+    
+        <div class="small" style="font-weight:700;margin:8px 0 6px;">A. NorCal / Pacific Swimming Peers (100 Y Breast — Live Tracked)</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>Club</th><th>100 Breast</th><th>50 / 50 Splits</th><th>vs. James (55.92)</th></tr></thead>
+            <tbody><tr class=''><td>#1</td><td><strong>Shareef Elaydi</strong></td><td>Santa Clara (PC)</td><td class='mono'><strong>53.12</strong></td><td class='mono small'>24.95 / 28.17</td><td><span class='warn'>2.80s faster than James</span></td></tr><tr class=''><td>#2</td><td><strong>Isaac Carsel</strong></td><td>Dart Swimming (SN)</td><td class='mono'><strong>53.75</strong></td><td class='mono small'>25.05 / 28.70</td><td><span class='warn'>2.17s faster than James</span></td></tr><tr class=''><td>#3</td><td><strong>Andrew Pham</strong></td><td>Sunnyvale (PC)</td><td class='mono'><strong>53.81</strong></td><td class='mono small'>—</td><td><span class='warn'>2.11s faster than James</span></td></tr><tr class=''><td>#4</td><td><strong>Jack Cameron</strong></td><td>QuickSilver (Teammate)</td><td class='mono'><strong>53.96</strong></td><td class='mono small'>25.26 / 28.70</td><td><span class='warn'>1.96s faster than James</span></td></tr><tr class=''><td>#5</td><td><strong>Jordan Ragland</strong></td><td>Life Time NorCal (PC)</td><td class='mono'><strong>54.07</strong></td><td class='mono small'>25.18 / 28.89</td><td><span class='warn'>1.85s faster than James</span></td></tr><tr class='highlight-row'><td>#6</td><td><strong>James Brandall</strong></td><td>QuickSilver / Leland '28</td><td class='mono'><strong>55.92</strong></td><td class='mono small'>—</td><td><span class='badge badge-blue'>James (Anchor)</span></td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="small" style="font-weight:700;margin:14px 0 6px;">B. National Class of 2028 Peers (Live Tracked &bull; <span style="background:#fef9c3;padding:1px 5px;border-radius:4px;">Yellow = Future Big Ten Rival</span>)</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rank</th><th>Swimmer</th><th>College Commit</th><th>100 Breast</th><th>200 Breast</th><th>100 Br vs. James</th></tr></thead>
+            <tbody><tr class='bigten-row'><td>#1</td><td><strong>Wilson York</strong></td><td>Cal (Big Ten)</td><td class='mono'><strong>53.35</strong></td><td class='mono'>1:55.14</td><td><span class='warn'>2.57s faster</span></td></tr><tr class='bigten-row'><td>#2</td><td><strong>Adam Barlow</strong></td><td>Indiana (Big Ten)</td><td class='mono'><strong>53.90</strong></td><td class='mono'>2:00.80</td><td><span class='warn'>2.02s faster</span></td></tr><tr class=''><td>#3</td><td><strong>Jack Maddan</strong></td><td>Virginia</td><td class='mono'><strong>54.06</strong></td><td class='mono'>1:55.47</td><td><span class='warn'>1.86s faster</span></td></tr><tr class=''><td>#4</td><td><strong>Sebastian Huang</strong></td><td>Uncommitted</td><td class='mono'><strong>54.70</strong></td><td class='mono'>2:00.60</td><td><span class='warn'>1.22s faster</span></td></tr><tr class=''><td>#5</td><td><strong>Noah Hardy</strong></td><td>Louisville</td><td class='mono'><strong>54.70</strong></td><td class='mono'>2:01.10</td><td><span class='warn'>1.22s faster</span></td></tr><tr class='bigten-row'><td>#6</td><td><strong>Josiah Collins</strong></td><td>Indiana (Big Ten)</td><td class='mono'><strong>54.94</strong></td><td class='mono'>1:57.94</td><td><span class='warn'>0.98s faster</span></td></tr><tr class=''><td>#7</td><td><strong>Ethan Zhou</strong></td><td>Penn</td><td class='mono'><strong>55.03</strong></td><td class='mono'>1:57.97</td><td><span class='warn'>0.89s faster</span></td></tr><tr class='bigten-row'><td>#8</td><td><strong>Cullen Kahl</strong></td><td>Cal (Big Ten)</td><td class='mono'><strong>55.17</strong></td><td class='mono'>1:59.58</td><td><span class='warn'>0.75s faster</span></td></tr><tr class=''><td>#9</td><td><strong>Charlie Russell</strong></td><td>Uncommitted</td><td class='mono'><strong>55.30</strong></td><td class='mono'>1:58.50</td><td><span class='warn'>0.62s faster</span></td></tr><tr class=''><td>#10</td><td><strong>Lucas Young</strong></td><td>Uncommitted</td><td class='mono'><strong>55.40</strong></td><td class='mono'>1:59.80</td><td><span class='warn'>0.52s faster</span></td></tr><tr class=''><td>#11</td><td><strong>Luke Sullivan</strong></td><td>Georgia</td><td class='mono'><strong>55.70</strong></td><td class='mono'>—</td><td><span class='warn'>0.22s faster</span></td></tr><tr class='highlight-row'><td>#12</td><td><strong>James Brandall</strong></td><td>Penn State (Big Ten)</td><td class='mono'><strong>55.92</strong></td><td class='mono'>2:05.48</td><td><span class='badge badge-blue'>James (Anchor)</span></td></tr><tr class=''><td>#13</td><td><strong>Joshua Carmichael</strong></td><td>North Carolina</td><td class='mono'><strong>56.40</strong></td><td class='mono'>1:59.70</td><td><span style='color:#15803d;font-weight:700;'>0.48s behind James</span></td></tr></tbody>
+          </table>
+        </div>
+        
+
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">C. Live USA 15-16 National Field Around James (100 Y Breast)</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. James</th></tr></thead>
@@ -333,7 +399,7 @@
       </table>
     </div>
 
-    <div class="small" style="font-weight:700;margin:14px 0 6px;">B. PC LSC Peers Around James</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">D. Live PC LSC Peers Around James (100 Y Breast)</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>PC Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. James</th></tr></thead>
@@ -341,17 +407,34 @@
       </table>
     </div>
 
-    <h2>5. Recent Headlines (Last 45 Days)</h2>
+    
+        <div class="small" style="font-weight:700;margin:14px 0 6px;">E. Automatic Breakout Radar (Boys 17–18 Sub-56.00 National Field)</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Swimmer</th><th>100 Breast</th><th>Bracket</th><th>Club</th><th>Trigger</th></tr></thead>
+            <tbody><tr><td><strong>Sam Weaver</strong></td><td class='mono'><strong>55.01</strong></td><td>17–18 (#51)</td><td>Panther Aquatic Club</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>Ben Blomgren</strong></td><td class='mono'><strong>55.02</strong></td><td>17–18 (#52)</td><td>Dynamo Swim Club</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>Nathaniel Malcolm</strong></td><td class='mono'><strong>55.02</strong></td><td>17–18 (#53)</td><td>Scottsdale Aquatic Club</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>Tommy Watson</strong></td><td class='mono'><strong>55.05</strong></td><td>17–18 (#54)</td><td>Williamsburg Aquatic Club</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>Raul Antadillas</strong></td><td class='mono'><strong>55.11</strong></td><td>17–18 (#55)</td><td>Swim Coral Springs</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>Henry Yang</strong></td><td class='mono'><strong>55.17</strong></td><td>17–18 (#56)</td><td>Rose Bowl Aquatics</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>Sebastian Huang</strong></td><td class='mono'><strong>55.18</strong></td><td>17–18 (#57)</td><td>Alto Swim Club</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>Peter Vu</strong></td><td class='mono'><strong>55.20</strong></td><td>17–18 (#58)</td><td>Irvine Novaquatics</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>David Wong</strong></td><td class='mono'><strong>55.20</strong></td><td>17–18 (#59)</td><td>Iolani Swim Club</td><td>National 17–18 Sub-56.00</td></tr><tr><td><strong>Chris De Angulo</strong></td><td class='mono'><strong>55.21</strong></td><td>17–18 (#60)</td><td>Miami Swimming</td><td>National 17–18 Sub-56.00</td></tr></tbody>
+          </table>
+        </div>
+        
+
+    <h2>6. Recent Headlines (Last 45 Days)</h2>
     <ul class="news-list"><li class='muted'>No new swimming headlines matched in the last 45 days.</li></ul>
 
-    <h2>6. Complete Personal Best &amp; Standard Sheet</h2>
+    <h2>Appendix: Reference Math &amp; Full Event Sheet</h2>
+    <div class="callout">
+      <strong>How Swimcloud Recruiting Index (20.97) Is Calculated:</strong> Swimcloud scores every event on a 1–100 scale (lower = faster; 1.00 = NCAA D1 standard)
+      and combines a swimmer's top 4 distinct events. Dropping 100 Y Breast to 55.00 and 200 Y Breast to 2:02.50 improves the composite score from <strong>20.97</strong> to <strong>18.60</strong>.
+    </div>
+    <div class="grid-4"><div class='stat'><div class='lbl'>Slot #1 (100% Weight)</div><div class='val' style='font-size:17px;'>50 L Breast</div><div class='hint'><strong>29.20</strong> &rarr; 18.27 pts</div></div><div class='stat'><div class='lbl'>Slot #2 (100% Weight)</div><div class='val' style='font-size:17px;'>100 L Breast</div><div class='hint'><strong>1:04.48</strong> &rarr; 19.75 pts</div></div><div class='stat'><div class='lbl'>Slot #3 (25% Weight)</div><div class='val' style='font-size:17px;'>200 Y Breast</div><div class='hint'><strong>2:05.48</strong> &rarr; 34.39 pts</div></div><div class='stat'><div class='lbl'>Slot #4 (2% Weight)</div><div class='val' style='font-size:17px;'>200 Y IM</div><div class='hint'><strong>1:58.40</strong> &rarr; 49.02 pts</div></div></div>
+
+    <div class="small" style="font-weight:700;margin:14px 0 8px;">Complete Personal Best &amp; National Cut Sheet (All 5 Strokes)</div>
     
             <details open class="accordion">
               <summary>Breaststroke (6 events)</summary>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
-                  <tbody><tr><td><strong>50 Y Breast</strong></td><td class='mono'><strong>25.73</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Futures (SCY): <strong>26.29</strong> &bull; Summer Juniors (SCY): <strong>25.29</strong></td></tr><tr><td><strong>100 Y Breast</strong></td><td class='mono'><strong>55.92</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (SCY): <strong>59.89</strong> &bull; Futures (SCY): <strong>57.99</strong> &bull; Winter Juniors (SCY): <strong>55.49</strong> &bull; Summer Juniors (SCY): <strong>54.79</strong> &bull; U.S. Open (SCY): <strong>53.79</strong></td></tr><tr><td><strong>200 Y Breast</strong></td><td class='mono'><strong>2:05.48</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (SCY): <strong>2:11.69</strong> &bull; Futures (SCY): <strong>2:07.99</strong> &bull; Winter Juniors (SCY): <strong>2:01.59</strong> &bull; Summer Juniors (SCY): <strong>1:59.69</strong></td></tr><tr><td><strong>50 L Breast</strong></td><td class='mono'><strong>29.20</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Futures (LCM): <strong>30.89</strong> &bull; Summer Juniors (LCM): <strong>29.59</strong> &bull; 2028 U.S. Olympic Trials: <strong>28.09</strong></td></tr><tr><td><strong>100 L Breast</strong></td><td class='mono'><strong>1:04.48</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (LCM): <strong>1:09.89</strong> &bull; Futures (LCM): <strong>1:08.19</strong> &bull; Winter Juniors (LCM): <strong>1:05.89</strong> &bull; Summer Juniors (LCM): <strong>1:04.79</strong> &bull; 2028 U.S. Olympic Trials: <strong>1:01.89</strong></td></tr><tr><td><strong>200 L Breast</strong></td><td class='mono'><strong>2:26.39</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AAA</span></td><td class='small'>Sectionals (LCM): <strong>2:33.49</strong> &bull; Futures (LCM): <strong>2:29.09</strong> &bull; Winter Juniors (LCM): <strong>2:24.09</strong> &bull; Summer Juniors (LCM): <strong>2:22.39</strong> &bull; 2028 U.S. Olympic Trials: <strong>2:15.39</strong></td></tr></tbody>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>Championship &amp; Olympic Trials Cuts</th></tr></thead>
+                  <tbody><tr><td><strong>50 Y Breast</strong></td><td class='mono'><strong>25.73</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Futures (SCY): <strong>26.29</strong> &bull; Summer Juniors (SCY): <strong>25.29</strong></td></tr><tr><td><strong>100 Y Breast</strong></td><td class='mono'><strong>55.92</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (SCY): <strong>59.89</strong> &bull; Futures (SCY): <strong>57.99</strong> &bull; Big Ten Recruiting Benchmark: <strong>55.60</strong> &bull; Winter Juniors (SCY): <strong>55.49</strong> &bull; Summer Juniors (SCY): <strong>54.79</strong> &bull; U.S. Open (SCY): <strong>53.79</strong> &bull; Toyota Nationals (SCY): <strong>52.89</strong></td></tr><tr><td><strong>200 Y Breast</strong></td><td class='mono'><strong>2:05.48</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (SCY): <strong>2:11.69</strong> &bull; Futures (SCY): <strong>2:07.99</strong> &bull; Winter Juniors (SCY): <strong>2:01.59</strong> &bull; Big Ten Recruiting Benchmark: <strong>2:00.50</strong> &bull; Summer Juniors (SCY): <strong>1:59.69</strong> &bull; U.S. Open (SCY): <strong>1:57.49</strong> &bull; Toyota Nationals (SCY): <strong>1:55.49</strong></td></tr><tr><td><strong>50 L Breast</strong></td><td class='mono'><strong>29.20</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Futures (LCM): <strong>30.89</strong> &bull; Summer Juniors (LCM): <strong>29.59</strong> &bull; U.S. Open (LCM): <strong>28.79</strong> &bull; 2028 U.S. Olympic Trials: <strong>28.09</strong></td></tr><tr><td><strong>100 L Breast</strong></td><td class='mono'><strong>1:04.48</strong></td><td><span class='badge' style='background:#15803d;color:#fff;'>AAAA</span></td><td class='small'>Sectionals (LCM): <strong>1:09.89</strong> &bull; Futures (LCM): <strong>1:08.19</strong> &bull; Winter Juniors (LCM): <strong>1:05.89</strong> &bull; Summer Juniors (LCM): <strong>1:04.79</strong> &bull; U.S. Open (LCM): <strong>1:03.29</strong> &bull; 2028 U.S. Olympic Trials: <strong>1:01.89</strong></td></tr><tr><td><strong>200 L Breast</strong></td><td class='mono'><strong>2:26.39</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AAA</span></td><td class='small'>Sectionals (LCM): <strong>2:33.49</strong> &bull; Futures (LCM): <strong>2:29.09</strong> &bull; Winter Juniors (LCM): <strong>2:24.09</strong> &bull; Summer Juniors (LCM): <strong>2:22.39</strong> &bull; 2028 U.S. Olympic Trials: <strong>2:15.39</strong></td></tr></tbody>
                 </table>
               </div>
             </details>
@@ -360,8 +443,8 @@
               <summary>Freestyle (6 events)</summary>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
-                  <tbody><tr><td><strong>50 Y Free</strong></td><td class='mono'><strong>22.47</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>21.69</strong> &bull; Futures (SCY): <strong>21.19</strong> &bull; Winter Juniors (SCY): <strong>20.49</strong></td></tr><tr><td><strong>100 Y Free</strong></td><td class='mono'><strong>48.79</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>47.39</strong> &bull; Futures (SCY): <strong>46.39</strong> &bull; Winter Juniors (SCY): <strong>44.89</strong></td></tr><tr><td><strong>200 Y Free</strong></td><td class='mono'><strong>1:51.50</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>A</span></td><td class='small'>Sectionals (SCY): <strong>1:43.49</strong> &bull; Futures (SCY): <strong>1:40.99</strong> &bull; Winter Juniors (SCY): <strong>1:38.29</strong></td></tr><tr><td><strong>500 Y Free</strong></td><td class='mono'><strong>5:29.64</strong></td><td><span class='muted'>15.35s to A</span></td><td class='small'>Sectionals (SCY): <strong>4:41.99</strong> &bull; Futures (SCY): <strong>4:34.99</strong> &bull; Winter Juniors (SCY): <strong>4:27.99</strong></td></tr><tr><td><strong>50 L Free</strong></td><td class='mono'><strong>25.55</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>100 L Free</strong></td><td class='mono'><strong>55.80</strong></td><td>—</td><td class='small'>Secondary Event</td></tr></tbody>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>Championship &amp; Olympic Trials Cuts</th></tr></thead>
+                  <tbody><tr><td><strong>50 Y Free</strong></td><td class='mono'><strong>22.47</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>21.69</strong> &bull; Futures (SCY): <strong>21.19</strong> &bull; Winter Juniors (SCY): <strong>20.49</strong></td></tr><tr><td><strong>100 Y Free</strong></td><td class='mono'><strong>48.79</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>47.39</strong> &bull; Futures (SCY): <strong>46.39</strong> &bull; Winter Juniors (SCY): <strong>44.89</strong></td></tr><tr><td><strong>200 Y Free</strong></td><td class='mono'><strong>1:51.50</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>A</span></td><td class='small'>Sectionals (SCY): <strong>1:43.49</strong> &bull; Futures (SCY): <strong>1:40.99</strong> &bull; Winter Juniors (SCY): <strong>1:38.29</strong></td></tr><tr><td><strong>500 Y Free</strong></td><td class='mono'><strong>5:29.64</strong></td><td><span class='muted'>15.35s to A</span></td><td class='small'>Sectionals (SCY): <strong>4:41.99</strong> &bull; Futures (SCY): <strong>4:34.99</strong> &bull; Winter Juniors (SCY): <strong>4:27.99</strong></td></tr><tr><td><strong>50 L Free</strong></td><td class='mono'><strong>25.55</strong></td><td>—</td><td class='small'>Secondary / High School Dual Event</td></tr><tr><td><strong>100 L Free</strong></td><td class='mono'><strong>55.80</strong></td><td>—</td><td class='small'>2028 U.S. Olympic Trials: <strong>49.79</strong></td></tr></tbody>
                 </table>
               </div>
             </details>
@@ -370,8 +453,8 @@
               <summary>IM (4 events)</summary>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
-                  <tbody><tr><td><strong>100 Y IM</strong></td><td class='mono'><strong>1:01.96</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>200 Y IM</strong></td><td class='mono'><strong>1:58.40</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AAA</span></td><td class='small'>Sectionals (SCY): <strong>1:56.89</strong> &bull; Futures (SCY): <strong>1:53.89</strong> &bull; Winter Juniors (SCY): <strong>1:49.99</strong></td></tr><tr><td><strong>400 Y IM</strong></td><td class='mono'><strong>4:33.52</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>A</span></td><td class='small'>Sectionals (SCY): <strong>4:10.49</strong> &bull; Futures (SCY): <strong>4:03.49</strong> &bull; Winter Juniors (SCY): <strong>3:55.19</strong></td></tr><tr><td><strong>200 L IM</strong></td><td class='mono'><strong>2:17.20</strong></td><td>—</td><td class='small'>Secondary Event</td></tr></tbody>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>Championship &amp; Olympic Trials Cuts</th></tr></thead>
+                  <tbody><tr><td><strong>100 Y IM</strong></td><td class='mono'><strong>1:01.96</strong></td><td>—</td><td class='small'>Secondary / High School Dual Event</td></tr><tr><td><strong>200 Y IM</strong></td><td class='mono'><strong>1:58.40</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AAA</span></td><td class='small'>Sectionals (SCY): <strong>1:56.89</strong> &bull; Futures (SCY): <strong>1:53.89</strong> &bull; Winter Juniors (SCY): <strong>1:49.99</strong></td></tr><tr><td><strong>400 Y IM</strong></td><td class='mono'><strong>4:33.52</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>A</span></td><td class='small'>Sectionals (SCY): <strong>4:10.49</strong> &bull; Futures (SCY): <strong>4:03.49</strong> &bull; Winter Juniors (SCY): <strong>3:55.19</strong></td></tr><tr><td><strong>200 L IM</strong></td><td class='mono'><strong>2:17.20</strong></td><td>—</td><td class='small'>2028 U.S. Olympic Trials: <strong>2:02.59</strong></td></tr></tbody>
                 </table>
               </div>
             </details>
@@ -380,8 +463,8 @@
               <summary>Butterfly (3 events)</summary>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
-                  <tbody><tr><td><strong>50 L Fly</strong></td><td class='mono'><strong>26.92</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>100 Y Fly</strong></td><td class='mono'><strong>54.04</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>51.89</strong> &bull; Futures (SCY): <strong>50.49</strong> &bull; Winter Juniors (SCY): <strong>48.89</strong></td></tr><tr><td><strong>200 Y Fly</strong></td><td class='mono'><strong>2:13.48</strong></td><td><span class='muted'>5.09s to A</span></td><td class='small'>Sectionals (SCY): <strong>1:55.49</strong> &bull; Futures (SCY): <strong>1:52.19</strong> &bull; Winter Juniors (SCY): <strong>1:48.49</strong></td></tr></tbody>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>Championship &amp; Olympic Trials Cuts</th></tr></thead>
+                  <tbody><tr><td><strong>50 L Fly</strong></td><td class='mono'><strong>26.92</strong></td><td>—</td><td class='small'>2028 U.S. Olympic Trials: <strong>23.99</strong></td></tr><tr><td><strong>100 Y Fly</strong></td><td class='mono'><strong>54.04</strong></td><td><span class='badge' style='background:#0369a1;color:#fff;'>AA</span></td><td class='small'>Sectionals (SCY): <strong>51.89</strong> &bull; Futures (SCY): <strong>50.49</strong> &bull; Winter Juniors (SCY): <strong>48.89</strong></td></tr><tr><td><strong>200 Y Fly</strong></td><td class='mono'><strong>2:13.48</strong></td><td><span class='muted'>5.09s to A</span></td><td class='small'>Sectionals (SCY): <strong>1:55.49</strong> &bull; Futures (SCY): <strong>1:52.19</strong> &bull; Winter Juniors (SCY): <strong>1:48.49</strong></td></tr></tbody>
                 </table>
               </div>
             </details>
@@ -390,15 +473,15 @@
               <summary>Backstroke (5 events)</summary>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>National Standards</th></tr></thead>
-                  <tbody><tr><td><strong>50 Y Back</strong></td><td class='mono'><strong>30.63</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>50 L Back</strong></td><td class='mono'><strong>34.56</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>100 Y Back</strong></td><td class='mono'><strong>59.80</strong></td><td><span class='muted'>1.41s to A</span></td><td class='small'>Sectionals (SCY): <strong>52.69</strong> &bull; Futures (SCY): <strong>51.19</strong> &bull; Winter Juniors (SCY): <strong>49.39</strong></td></tr><tr><td><strong>100 L Back</strong></td><td class='mono'><strong>1:11.86</strong></td><td>—</td><td class='small'>Secondary Event</td></tr><tr><td><strong>200 Y Back</strong></td><td class='mono'><strong>2:25.22</strong></td><td><span class='muted'>17.93s to A</span></td><td class='small'>Sectionals (SCY): <strong>1:54.89</strong> &bull; Futures (SCY): <strong>1:51.49</strong> &bull; Winter Juniors (SCY): <strong>1:47.69</strong></td></tr></tbody>
+                  <thead><tr><th>Event</th><th>Best Time</th><th>15-16 Tier</th><th>Championship &amp; Olympic Trials Cuts</th></tr></thead>
+                  <tbody><tr><td><strong>50 Y Back</strong></td><td class='mono'><strong>30.63</strong></td><td>—</td><td class='small'>Secondary / High School Dual Event</td></tr><tr><td><strong>50 L Back</strong></td><td class='mono'><strong>34.56</strong></td><td>—</td><td class='small'>Secondary / High School Dual Event</td></tr><tr><td><strong>100 Y Back</strong></td><td class='mono'><strong>59.80</strong></td><td><span class='muted'>1.41s to A</span></td><td class='small'>Sectionals (SCY): <strong>52.69</strong> &bull; Futures (SCY): <strong>51.19</strong> &bull; Winter Juniors (SCY): <strong>49.39</strong></td></tr><tr><td><strong>100 L Back</strong></td><td class='mono'><strong>1:11.86</strong></td><td>—</td><td class='small'>Secondary / High School Dual Event</td></tr><tr><td><strong>200 Y Back</strong></td><td class='mono'><strong>2:25.22</strong></td><td><span class='muted'>17.93s to A</span></td><td class='small'>Sectionals (SCY): <strong>1:54.89</strong> &bull; Futures (SCY): <strong>1:51.49</strong> &bull; Winter Juniors (SCY): <strong>1:47.69</strong></td></tr></tbody>
                 </table>
               </div>
             </details>
             
 
     <footer>
-      Private Family Dashboard &bull; Updated automatically via Swimcloud, USA Swimming Data Hub, SwimStandards &amp; SwimSwam.
+      Private Family Dashboard &bull; Data from Swimcloud (ID 2847057), SwimSwam, GoPSUsports, SwimStandards, ScoreMeUp &amp; USA Swimming (2026–2028 &amp; 2028 Olympic Trials).
     </footer>
   </div>
 </body>
