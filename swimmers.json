@@ -1,18 +1,17 @@
 {
-  "site_base_url": "https://tjbrandall.github.io/swimdash",
+  "site_base_url": "https://timjbrandall.github.io/swim-digest",
   "swimmers": [
     {
       "id": "2847057",
       "name": "James Brandall",
-      "swimstandards_slug": "james-brandall",
-      "gender": "M",
       "dob": "2010-03-22",
-      "age_group": "15-16",
-      "grad_year": 2028,
-      "lsc": "PC",
+      "gender": "M",
       "club": "QuickSilver Swimming",
+      "lsc": "PC",
       "high_school": "Leland High School",
+      "grad_year": 2028,
       "college_commit": "Penn State",
+      "swimstandards_slug": "james-brandall",
       "notify_triggers": ["pb", "cut", "pi", "rank", "rival"],
       "pi_threshold": 0.25,
       "baseline_pbs": {
@@ -40,7 +39,45 @@
         "100 Y Back": "59.80",
         "100 L Back": "1:11.86",
         "200 Y Back": "2:25.22"
-      }
+      },
+      "college_depth": {
+        "events": ["100 Breast", "200 Breast"],
+        "subtitle": "Projected Fall 2028 breaststroke depth chart (excluding Spring '27 graduates Toni Slavica and Alex Karahalis):",
+        "roster": [
+          {"name": "Vicente Villanueva", "year": "Senior ('28–29)", "t1": "52.64", "t2": "1:54.69", "note": "NCAA D1 B-Cut pace", "swimcloud_id": ""},
+          {"name": "Gabriel Campos", "year": "Junior ('28–29)", "t1": "54.90", "t2": "2:01.20", "note": "Returning Varsity", "swimcloud_id": ""},
+          {"name": "Artur Vilela Queiroz", "year": "Senior ('28–29)", "t1": "55.80", "t2": "2:02.10", "note": "Returning Varsity", "swimcloud_id": ""}
+        ],
+        "incoming_class": [
+          {"name": "Cesare Gagiola", "specialty": "Backstroke (Italy)", "swimcloud_id": ""},
+          {"name": "Adam Giersch", "specialty": "Distance Free (VA)", "swimcloud_id": ""},
+          {"name": "Zack Pecora", "specialty": "Sprint / All-Around", "swimcloud_id": ""},
+          {"name": "Isaac Waks", "specialty": "All-Around", "swimcloud_id": ""},
+          {"name": "Connor Minear", "specialty": "All-Around", "swimcloud_id": ""},
+          {"name": "Levente Varga", "specialty": "All-Around", "swimcloud_id": ""}
+        ]
+      },
+      "tracked_peers": [
+        {"name": "Shareef Elaydi", "club": "Santa Clara (PC)", "time": "53.12", "splits": "24.95 / 28.17", "swimcloud_id": ""},
+        {"name": "Isaac Carsel", "club": "Dart Swimming (SN)", "time": "53.75", "splits": "25.05 / 28.70", "swimcloud_id": ""},
+        {"name": "Andrew Pham", "club": "Sunnyvale (PC)", "time": "53.81", "splits": "—", "swimcloud_id": ""},
+        {"name": "Jack Cameron", "club": "QuickSilver (Teammate)", "time": "53.96", "splits": "25.26 / 28.70", "swimcloud_id": ""},
+        {"name": "Jordan Ragland", "club": "Life Time NorCal (PC)", "time": "54.07", "splits": "25.18 / 28.89", "swimcloud_id": ""}
+      ],
+      "class_rivals": [
+        {"name": "Wilson York", "commit": "Cal (Big Ten)", "highlight": true, "t1": "53.35", "t2": "1:55.14", "swimcloud_id": ""},
+        {"name": "Adam Barlow", "commit": "Indiana (Big Ten)", "highlight": true, "t1": "53.90", "t2": "2:00.80", "swimcloud_id": ""},
+        {"name": "Jack Maddan", "commit": "Virginia", "highlight": false, "t1": "54.06", "t2": "1:55.47", "swimcloud_id": ""},
+        {"name": "Sebastian Huang", "commit": "Uncommitted", "highlight": false, "t1": "54.70", "t2": "2:00.60", "swimcloud_id": ""},
+        {"name": "Noah Hardy", "commit": "Louisville", "highlight": false, "t1": "54.70", "t2": "2:01.10", "swimcloud_id": ""},
+        {"name": "Josiah Collins", "commit": "Indiana (Big Ten)", "highlight": true, "t1": "54.94", "t2": "1:57.94", "swimcloud_id": ""},
+        {"name": "Ethan Zhou", "commit": "Penn", "highlight": false, "t1": "55.03", "t2": "1:57.97", "swimcloud_id": ""},
+        {"name": "Cullen Kahl", "commit": "Cal (Big Ten)", "highlight": true, "t1": "55.17", "t2": "1:59.58", "swimcloud_id": ""},
+        {"name": "Charlie Russell", "commit": "Uncommitted", "highlight": false, "t1": "55.30", "t2": "1:58.50", "swimcloud_id": ""},
+        {"name": "Lucas Young", "commit": "Uncommitted", "highlight": false, "t1": "55.40", "t2": "1:59.80", "swimcloud_id": ""},
+        {"name": "Luke Sullivan", "commit": "Georgia", "highlight": false, "t1": "55.70", "t2": "—", "swimcloud_id": ""},
+        {"name": "Joshua Carmichael", "commit": "North Carolina", "highlight": false, "t1": "56.40", "t2": "1:59.70", "swimcloud_id": ""}
+      ]
     }
   ]
 }
