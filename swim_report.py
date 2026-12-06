@@ -24,6 +24,8 @@ HISTORY_DIR = DATA_DIR / "history"
 SITE_DIR = Path("docs")
 
 SWIMSTANDARDS_BASE = "https://swimstandards.com"
+USAS_EVENT_RANK_URL = "https://data.usaswimming.org/datahub/usas/timeseventrank"
+SCOREMEUP_BASE = "https://www.scoremeup.com/countries/USA/rankings"
 PSU_NEWS_URL = "https://gopsusports.com/sports/mens-swimming-and-diving/news"
 SWIMSWAM_PSU_RSS = "https://swimswam.com/tag/penn-state-swimming-and-diving/feed/"
 SWIMSWAM_BIGTEN_RSS = "https://swimswam.com/tag/big-ten/feed/"
@@ -31,6 +33,21 @@ SWIMSWAM_RECRUITING_RSS = "https://swimswam.com/tag/college-recruiting/feed/"
 
 NEWS_MAX_AGE_DAYS = 45
 DEFAULT_TRIGGERS = ["pb", "cut", "pi", "rank", "rival"]
+
+LSC_CLUB_KEYWORDS: dict[str, list[str]] = {
+    "PC": [
+        "quicksilver", "qss", "santa clara", "scsc", "de anza", "daca",
+        "palo alto", "pasa", "alto", "crow canyon", "crow", "terrapins", "tera",
+        "pleasanton", "pls", "orinda", "oaq", "san ramon", "srva", "walnut creek",
+        "wcab", "almaden", "peak", "south bay", "morgan hill", "mako", "neptune",
+        "north bay", "marin", "sunnyvale", "los altos", "menlo", "burlingame",
+        "san mateo", "fog city", "pacific", "california capital", "cca", "sierra marlins",
+        "smst", "dart", "davis", "woodland", "napa", "vallejo", "el cerrito",
+    ],
+    "SCS": ["nova", "irvine", "mission viejo", "nadadores", "rose bowl", "sandpipers", "socal", "la mirada", "canyons"],
+    "PV": ["nation's capital", "ncap", "machine", "rms", "rockville", "york", "arlington", "snow"],
+    "MA": ["suburban", "germantown", "north baltimore", "nbac", "delaware", "parkland", "emmaus"],
+}
 
 # ---------------------------------------------------------------------------
 # Swimcloud Power Index Base Standards (Boys & Girls 2028 Standards)
@@ -272,14 +289,16 @@ def resolve_swimmer_age_group(swimmer: dict[str, Any], ref_date: date | None = N
     return str(swimmer.get("age_group", "15-16"))
 
 
-def event_to_swimstandards_rank_url(event_name: str, gender: str, age_group: str, region: str = "usa") -> str:
+def event_to_usas_label(event_name: str) -> tuple[str, str]:
     parts = event_name.strip().split()
     dist = parts[0]
-    course = "lcm" if parts[1].upper() == "L" else ("scm" if parts[1].upper() == "S" else "scy")
-    stroke_map = {"free": "fr", "back": "bk", "breast": "br", "fly": "fl", "im": "im"}
-    stroke_code = stroke_map.get(parts[2].lower(), parts[2].lower())
-    g_word = "male" if gender.upper() == "M" else "female"
-    return f"{SWIMSTANDARDS_BASE}/rankings/{dist}{stroke_code}-{course}-{age_group}-{g_word}-{region.lower()}"
+    course = "LCM" if parts[1].upper() == "L" else ("SCM" if parts[1].upper() == "S" else "SCY")
+    stroke_map = {
+        "free": "Freestyle", "back": "Backstroke",
+        "breast": "Breaststroke", "fly": "Butterfly", "im": "Individual Medley",
+    }
+    stroke = stroke_map.get(parts[2].lower(), parts[2].title())
+    return f"{dist} {stroke}", course
 
 
 def calc_event_points(event_name: str, time_sec: float | None, gender: str) -> float | None:
@@ -417,10 +436,16 @@ def build_competition_window(
 
     deduped.sort(key=lambda x: x["time_sec"])
 
+    first_raw_rank = int(re.sub(r"[^\d]", "", str(deduped[0]["rank"])) or 1)
     self_idx = next((i for i, e in enumerate(deduped) if e["is_self"]), None)
     if self_idx is None:
         insert_pos = next((i for i, e in enumerate(deduped) if e["time_sec"] > pb_sec), len(deduped))
-        est_rank = f"~{insert_pos + 1}" if insert_pos < len(deduped) else f">{len(deduped)}"
+        if insert_pos == 0 and first_raw_rank > 1:
+            est_rank = f"Top {first_raw_rank - 1}"
+        elif insert_pos < len(deduped):
+            est_rank = f"~{first_raw_rank + insert_pos}"
+        else:
+            est_rank = f">{first_raw_rank + len(deduped) - 1}"
         deduped.insert(
             insert_pos,
             {
@@ -437,16 +462,19 @@ def build_competition_window(
         self_idx = insert_pos
 
     for idx, e in enumerate(deduped):
-        raw_r = str(e["rank"]).lstrip("#~>")
-        if raw_r.isdigit():
-            e["display_rank"] = f"#{raw_r}"
+        raw_str = str(e["rank"])
+        if raw_str.startswith(("Top ", "~", ">")):
+            e["display_rank"] = raw_str
+        elif raw_str.lstrip("#").isdigit():
+            e["display_rank"] = f"#{raw_str.lstrip('#')}"
         else:
             e["display_rank"] = f"~{idx + 1}"
         e["delta_sec"] = round(e["time_sec"] - pb_sec, 2)
 
     start = max(0, self_idx - above)
     end = min(len(deduped), self_idx + below + 1)
-    true_rank = self_idx + 1 if not str(deduped[self_idx]["rank"]).startswith(">") else None
+    self_raw = str(deduped[self_idx]["rank"]).lstrip("#")
+    true_rank = int(self_raw) if self_raw.isdigit() else None
     return deduped[start:end], true_rank
 
 
@@ -520,7 +548,7 @@ def detect_swimmer_changes(
 
 
 # ---------------------------------------------------------------------------
-# Live Scraping (Swimcloud, SwimStandards Rankings, GoPSUsports, SwimSwam)
+# Live Scraping (Swimcloud, SwimStandards Profile, USA Swimming Data Hub, Fallback)
 # ---------------------------------------------------------------------------
 def is_cloudflare_blocked(html_text: str) -> bool:
     markers = ["just a moment...", "attention required! | cloudflare", "cf-browser-verification", "challenge-platform"]
@@ -622,34 +650,6 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
     return scraped_times, list(dict.fromkeys(recent_meets))[:4]
 
 
-USAS_EVENT_RANK_URL = "https://data.usaswimming.org/datahub/usas/timeseventrank"
-SCOREMEUP_BASE = "https://www.scoremeup.com/countries/USA/rankings"
-
-LSC_CLUB_KEYWORDS: dict[str, list[str]] = {
-    "PC": [
-        "quicksilver", "qss", "santa clara", "scsc", "de anza", "daca",
-        "palo alto", "pasa", "alto", "crow canyon", "crow", "terrapins", "tera",
-        "pleasanton", "pls", "orinda", "oaq", "san ramon", "srva", "walnut creek",
-        "wcab", "almaden", "peak", "south bay", "morgan hill", "mako", "neptune",
-        "north bay", "marin", "sunnyvale", "los altos", "menlo", "burlingame",
-        "san mateo", "fog city", "pacific", "california capital", "cca", "sierra marlins",
-        "smst", "dart", "davis", "woodland", "napa", "vallejo", "el cerrito",
-    ],
-}
-
-
-def event_to_usas_label(event_name: str) -> tuple[str, str]:
-    parts = event_name.strip().split()
-    dist = parts[0]
-    course = "LCM" if parts[1].upper() == "L" else ("SCM" if parts[1].upper() == "S" else "SCY")
-    stroke_map = {
-        "free": "Freestyle", "back": "Backstroke",
-        "breast": "Breaststroke", "fly": "Butterfly", "im": "Individual Medley",
-    }
-    stroke = stroke_map.get(parts[2].lower(), parts[2].title())
-    return f"{dist} {stroke}", course
-
-
 def scrape_usaswimming_rankings(
     page: Any, event_name: str, gender: str, age_group: str, lsc: str = ""
 ) -> list[dict[str, str]]:
@@ -665,7 +665,6 @@ def scrape_usaswimming_rankings(
         page.goto(USAS_EVENT_RANK_URL, wait_until="domcontentloaded", timeout=25000)
         page.wait_for_timeout(2500)
 
-        # Interact with Data Hub filter selects/comboboxes when present
         selects = page.locator("select")
         sel_count = selects.count()
         for i in range(sel_count):
@@ -680,13 +679,11 @@ def scrape_usaswimming_rankings(
             elif "Male" in opts_text and "Female" in opts_text:
                 sel.select_option(label=g_label)
             elif lsc and f"({lsc.upper()})" in opts_text:
-                # Match LSC option like "Pacific Swimming (PC)"
                 for opt in sel.locator("option").all_inner_texts():
                     if f"({lsc.upper()})" in opt:
                         sel.select_option(label=opt.strip())
                         break
 
-        # Click Search / Apply button if rendered
         search_btn = page.locator("button:has-text('Search'), button:has-text('Apply')").first
         if search_btn.count() > 0:
             search_btn.click()
@@ -764,7 +761,6 @@ def scrape_scoremeup_fallback(page: Any, event_name: str, gender: str, age_group
         except Exception:
             break
     return rows
-
 
 
 # ---------------------------------------------------------------------------
@@ -1382,7 +1378,7 @@ def build_web_dashboard(
     {''.join(stroke_accordions)}
 
     <footer>
-      Private Family Dashboard &bull; Updated automatically via Swimcloud, SwimStandards &amp; SwimSwam.
+      Private Family Dashboard &bull; Updated automatically via Swimcloud, USA Swimming Data Hub, SwimStandards &amp; SwimSwam.
     </footer>
   </div>
 </body>
@@ -1568,12 +1564,23 @@ def main() -> None:
 
             usa_key = (f"{primary_scy_ev}|{gender}|{age_group}", "usa")
             if usa_key not in leaderboard_cache:
-                leaderboard_cache[usa_key] = scrape_open_leaderboard(page, primary_scy_ev, gender, age_group, region="usa")
+                usas_rows = scrape_usaswimming_rankings(page, primary_scy_ev, gender, age_group, lsc="")
+                if not usas_rows:
+                    usas_rows = scrape_scoremeup_fallback(page, primary_scy_ev, gender, age_group)
+                leaderboard_cache[usa_key] = usas_rows
             full_board = leaderboard_cache[usa_key]
 
             lsc_key = (f"{primary_scy_ev}|{gender}|{age_group}", lsc.lower())
             if lsc_key not in leaderboard_cache:
-                leaderboard_cache[lsc_key] = scrape_open_leaderboard(page, primary_scy_ev, gender, age_group, region=lsc.lower())
+                lsc_rows = scrape_usaswimming_rankings(page, primary_scy_ev, gender, age_group, lsc=lsc)
+                if not lsc_rows:
+                    kws = LSC_CLUB_KEYWORDS.get(lsc, [])
+                    lsc_rows = [
+                        r for r in full_board
+                        if any(kw in r.get("team", "").lower() for kw in kws)
+                        or swimmer["name"].lower() in r["name"].lower()
+                    ]
+                leaderboard_cache[lsc_key] = lsc_rows
             lsc_board = leaderboard_cache[lsc_key]
 
             nat_window, current_nat_rank = build_competition_window(
