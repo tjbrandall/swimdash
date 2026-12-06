@@ -379,10 +379,24 @@ def clean_leaderboard_text(raw: str) -> str:
     return " ".join(cleaned.split()).strip()
 
 
-def time_to_seconds(time_str: str) -> float | None:
-    if not time_str:
+def _extract_time_string(raw_value: Any) -> str:
+    """Extract a clean time string from a str, int/float, or nested dict."""
+    if raw_value is None:
+        return ""
+    if isinstance(raw_value, dict):
+        return _extract_time_string(raw_value.get("time"))
+    if isinstance(raw_value, (int, float)):
+        return str(raw_value)
+    if isinstance(raw_value, str):
+        return raw_value.strip()
+    return ""
+
+
+def time_to_seconds(time_str: Any) -> float | None:
+    raw = _extract_time_string(time_str)
+    if not raw:
         return None
-    cleaned = re.sub(r"[^\d:.]", "", time_str.strip())
+    cleaned = re.sub(r"[^\d:.]", "", raw)
     if not cleaned:
         return None
     parts = cleaned.split(":")
@@ -1085,20 +1099,49 @@ def record_history_run(
         runs.append(run_entry)
 
 
-def merge_pbs(seed_map: dict[str, str], scraped: dict[str, dict[str, str]], prev_pbs: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
+def _normalize_pb_entry(ev: str, raw_entry: Any) -> dict[str, Any] | None:
+    """Return a normalized PB record dict if a valid time exists, else None."""
+    if isinstance(raw_entry, dict):
+        t_str = _extract_time_string(raw_entry.get("time"))
+        if time_to_seconds(t_str) is None:
+            return None
+        cleaned = re.sub(r"[^\d:.]", "", t_str)
+        entry = dict(raw_entry)
+        entry["time"] = cleaned
+        entry["course"] = entry.get("course") or ("LCM" if " L " in f" {ev} " else "SCY")
+        entry["stroke"] = entry.get("stroke") or detect_stroke(ev)
+        return entry
+
+    t_str = _extract_time_string(raw_entry)
+    if time_to_seconds(t_str) is None:
+        return None
+    cleaned = re.sub(r"[^\d:.]", "", t_str)
+    return {
+        "time": cleaned,
+        "course": "LCM" if " L " in f" {ev} " else "SCY",
+        "stroke": detect_stroke(ev),
+    }
+
+
+def merge_pbs(
+    seed_map: dict[str, Any],
+    scraped: dict[str, Any],
+    prev_pbs: dict[str, Any],
+) -> dict[str, dict[str, str]]:
     merged: dict[str, dict[str, str]] = {}
-    for ev, t_str in seed_map.items():
-        merged[ev] = {"time": t_str, "course": "LCM" if " L " in f" {ev} " else "SCY", "stroke": detect_stroke(ev)}
-    for ev, info in prev_pbs.items():
-        curr_s = time_to_seconds(info.get("time", ""))
-        base_s = time_to_seconds(merged.get(ev, {}).get("time", ""))
-        if curr_s is not None and (base_s is None or curr_s <= base_s):
-            merged[ev] = dict(info)
-    for ev, info in scraped.items():
-        curr_s = time_to_seconds(info.get("time", ""))
-        base_s = time_to_seconds(merged.get(ev, {}).get("time", ""))
-        if curr_s is not None and (base_s is None or curr_s <= base_s):
-            merged[ev] = dict(info)
+
+    for source in (seed_map or {}, prev_pbs or {}, scraped or {}):
+        if not isinstance(source, dict):
+            continue
+        for ev, raw_info in source.items():
+            norm = _normalize_pb_entry(ev, raw_info)
+            if not norm:
+                continue
+            cand_s = time_to_seconds(norm.get("time"))
+            curr_s = time_to_seconds(merged.get(ev, {}).get("time"))
+            if cand_s is not None and (curr_s is None or cand_s <= curr_s):
+                merged[ev] = norm
+
     return merged
 
 
