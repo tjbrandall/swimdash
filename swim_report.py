@@ -449,18 +449,6 @@ def resolve_swimmer_age_group(swimmer: dict[str, Any], ref_date: date | None = N
     return str(swimmer.get("age_group", "15-16"))
 
 
-def event_to_usas_label(event_name: str) -> tuple[str, str]:
-    parts = event_name.strip().split()
-    dist = parts[0]
-    course = "LCM" if parts[1].upper() == "L" else ("SCM" if parts[1].upper() == "S" else "SCY")
-    stroke_map = {
-        "free": "Freestyle", "back": "Backstroke",
-        "breast": "Breaststroke", "fly": "Butterfly", "im": "Individual Medley",
-    }
-    stroke = stroke_map.get(parts[2].lower(), parts[2].title())
-    return f"{dist} {stroke}", course
-
-
 def calc_event_points(event_name: str, time_sec: float | None, gender: str) -> float | None:
     base_map = SWIMCLOUD_BASE_SECONDS.get(gender.upper(), SWIMCLOUD_BASE_SECONDS["M"])
     if time_sec is None or time_sec <= 0 or event_name not in base_map:
@@ -904,8 +892,12 @@ def scrape_swimstandards_rankings(
     target_pb_str: str = "",
     above: int = 5,
     max_pages: int = 4,
+    blocked_state: dict[str, bool] | None = None,
 ) -> list[dict[str, str]]:
-    """Scrape public unpaywalled rankings starting at #1 from SwimStandards (with DOM/route diagnostics)."""
+    """Scrape public unpaywalled rankings starting at #1 from SwimStandards, short-circuiting on 403/Cloudflare."""
+    if blocked_state and blocked_state.get("swimstandards_rankings"):
+        return []
+
     base_slug = _event_to_swimstandards_slug(event_name, gender, age_group, lsc=lsc)
     rows: list[dict[str, str]] = []
     seen_entries: set[tuple[str, str, str]] = set()
@@ -920,33 +912,20 @@ def scrape_swimstandards_rankings(
 
         url = f"{SWIMSTANDARDS_BASE}/rankings/{base_slug}" + (f"?page={pg}" if pg > 1 else "")
         try:
-            resp = page.goto(url, wait_until="domcontentloaded", timeout=20000)
-            page.wait_for_timeout(2000)
-            soup = BeautifulSoup(page.content(), "lxml")
-            all_trs = soup.select("table tr")
+            resp = page.goto(url, wait_until="domcontentloaded", timeout=15000)
+            page.wait_for_timeout(1200)
+            html = page.content()
+            status_code = resp.status if resp else 0
+            if status_code in {403, 503} or is_cloudflare_blocked(html):
+                if blocked_state is not None:
+                    blocked_state["swimstandards_rankings"] = True
+                print(f"[INFO] SwimStandards rankings blocked (status={status_code}); skipping remaining /rankings/ calls.")
+                return []
 
-            if pg == 1:
-                status_code = resp.status if resp else "N/A"
-                title_txt = clean_leaderboard_text(soup.title.get_text(" ", strip=True)) if soup.title else "No <title>"
-                ranking_hrefs = list(
-                    dict.fromkeys(
-                        a.get("href", "")
-                        for a in soup.select("a[href*='ranking']")
-                        if a.get("href")
-                    )
-                )[:6]
-                sample_trs = [
-                    [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
-                    for tr in all_trs[:4]
-                ]
-                print(
-                    f"[DEBUG-SS] req={url} | final={page.url} | status={status_code} | "
-                    f"title='{title_txt}' | trs={len(all_trs)} | ranking_links={ranking_hrefs}"
-                )
-                print(f"[DEBUG-SS-ROWS] sample_trs={sample_trs}")
-
+            soup = BeautifulSoup(html, "lxml")
             page_added = 0
-            for tr in all_trs:
+
+            for tr in soup.select("table tr"):
                 cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
                 if len(cells) < 4:
                     continue
@@ -2217,6 +2196,7 @@ def main() -> None:
 
         official_psu_news = scrape_gopsusports_mens_news(page)
         leaderboard_cache: dict[tuple[str, str], list[dict[str, str]]] = {}
+        blocked_state: dict[str, bool] = {"swimstandards_rankings": False}
 
         for swimmer in swimmers:
             sid = str(swimmer["id"]).strip()
@@ -2255,13 +2235,14 @@ def main() -> None:
             usa_key = (f"{primary_scy_ev}|{gender}|{age_group}", "usa")
             if usa_key not in leaderboard_cache:
                 usas_rows = scrape_swimstandards_rankings(
-                    page, primary_scy_ev, gender, age_group, lsc="", target_pb_str=primary_pb_str, above=5
-                )
-                print(
-                    f"[DEBUG] SwimStandards National ({primary_scy_ev} {gender} {age_group}): "
-                    f"{len(usas_rows)} rows | range: "
-                    f"{usas_rows[0]['time'] if usas_rows else 'N/A'} .. {usas_rows[-1]['time'] if usas_rows else 'N/A'} | "
-                    f"first 3 ranks: {[r['rank'] for r in usas_rows[:3]]}"
+                    page,
+                    primary_scy_ev,
+                    gender,
+                    age_group,
+                    lsc="",
+                    target_pb_str=primary_pb_str,
+                    above=5,
+                    blocked_state=blocked_state,
                 )
                 slower_in_usas = (
                     sum(1 for r in usas_rows if (time_to_seconds(r.get("time", "")) or 0.0) > pb_sec)
@@ -2272,11 +2253,6 @@ def main() -> None:
                     smu_rows = scrape_scoremeup_fallback(
                         page, primary_scy_ev, gender, age_group, target_pb_str=primary_pb_str, above=5
                     )
-                    print(
-                        f"[DEBUG] ScoreMeUp Fallback ({primary_scy_ev} {gender} {age_group}): "
-                        f"{len(smu_rows)} rows | range: "
-                        f"{smu_rows[0]['time'] if smu_rows else 'N/A'} .. {smu_rows[-1]['time'] if smu_rows else 'N/A'}"
-                    )
                     usas_rows = merge_ranking_boards(usas_rows, smu_rows)
                 leaderboard_cache[usa_key] = usas_rows
             full_board = leaderboard_cache[usa_key]
@@ -2284,11 +2260,14 @@ def main() -> None:
             lsc_key = (f"{primary_scy_ev}|{gender}|{age_group}", lsc.lower())
             if lsc_key not in leaderboard_cache:
                 lsc_rows = scrape_swimstandards_rankings(
-                    page, primary_scy_ev, gender, age_group, lsc=lsc, target_pb_str=primary_pb_str, above=5
-                )
-                print(
-                    f"[DEBUG] SwimStandards LSC ({lsc}): {len(lsc_rows)} rows | range: "
-                    f"{lsc_rows[0]['time'] if lsc_rows else 'N/A'} .. {lsc_rows[-1]['time'] if lsc_rows else 'N/A'}"
+                    page,
+                    primary_scy_ev,
+                    gender,
+                    age_group,
+                    lsc=lsc,
+                    target_pb_str=primary_pb_str,
+                    above=5,
+                    blocked_state=blocked_state,
                 )
                 kws = LSC_CLUB_KEYWORDS.get(lsc, [])
                 board_lsc_matches = [
@@ -2304,7 +2283,9 @@ def main() -> None:
             if primary_scy_ev == "100 Y Breast" and gender == "M":
                 key_1718 = (f"{primary_scy_ev}|M|17-18", "usa")
                 if key_1718 not in leaderboard_cache:
-                    r17 = scrape_swimstandards_rankings(page, primary_scy_ev, "M", "17-18", lsc="")
+                    r17 = scrape_swimstandards_rankings(
+                        page, primary_scy_ev, "M", "17-18", lsc="", blocked_state=blocked_state
+                    )
                     if not r17:
                         r17 = scrape_scoremeup_fallback(page, primary_scy_ev, "M", "17-18")
                     leaderboard_cache[key_1718] = r17
