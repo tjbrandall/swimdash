@@ -1,0 +1,83 @@
+"""Parser and logic tests. Fixtures are trimmed copies of Swimcloud markup
+( December 2026 ) with made-up meet names, so a layout change fails here
+instead of silently emptying the dashboard."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import swim_report as sr  # noqa: E402
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def test_normalize_event_formats():
+    assert sr.normalize_swimcloud_event("100 Breast SCY") == "100 Y Breast"
+    assert sr.normalize_swimcloud_event("200 Breast LCM") == "200 L Breast"
+    assert sr.normalize_swimcloud_event("200 IM SCY") == "200 Y IM"
+    assert sr.normalize_swimcloud_event("100 Y Fly") == "100 Y Fly"
+    assert sr.normalize_swimcloud_event("100 Butterfly", "LCM") == "100 L Fly"
+    assert sr.normalize_swimcloud_event("Team Rankings") is None
+
+
+def test_parse_swimcloud_times():
+    times = sr.parse_swimcloud_times((FIX / "swimcloud_times.html").read_text())
+    assert set(times) == {"50 Y Free", "50 Y Back", "100 Y Breast", "100 L Breast", "200 Y IM"}
+    assert times["100 L Breast"]["time"] == "1:04.48"
+    assert times["100 L Breast"]["course"] == "LCM"
+    assert times["100 Y Breast"]["meet"] == "Example Section Championship"
+    assert times["100 Y Breast"]["date"] == "May 8, 2026"
+    assert times["100 Y Breast"]["tag"] == "FTR-18U"
+
+
+def test_parse_swimcloud_profile():
+    prof = sr.parse_swimcloud_profile((FIX / "swimcloud_profile.html").read_text())
+    assert prof["power_index"] == 21.28
+    assert prof["class_rank"] == 302
+    assert prof["state_rank"] == 25
+    assert prof["class_year"] == 2028
+    assert prof["state"] == "CA"
+
+
+def test_parse_empty_page():
+    assert sr.parse_swimcloud_times("<html><body>Just a moment...</body></html>") == {}
+    prof = sr.parse_swimcloud_profile("<html></html>")
+    assert prof["power_index"] is None and prof["class_rank"] is None
+
+
+def test_live_times_override_faster_typed_baseline():
+    baseline = {"200 Y IM": {"time": "1:54.10"}, "1650 Y Free": {"time": "17:30.00"}}
+    prev = {"200 Y IM": {"time": "1:54.10"}}
+    live = {"200 Y IM": {"time": "1:58.40", "meet": "Example"}}
+    merged = sr.merge_pbs(baseline, live, prev)
+    assert merged["200 Y IM"]["time"] == "1:58.40"
+    assert merged["1650 Y Free"]["time"] == "17:30.00"  # gap filled from baseline
+
+
+def test_merge_without_live_keeps_fastest_known():
+    merged = sr.merge_pbs({"100 Y Breast": {"time": "56.50"}}, {}, {"100 Y Breast": {"time": "55.92"}})
+    assert merged["100 Y Breast"]["time"] == "55.92"
+
+
+def _changes(**kw):
+    base = dict(
+        swimmer={"notify_triggers": ["rank", "pi"]},
+        current_pbs={}, previous_pbs={}, current_pi=21.0, previous_pi=21.0,
+        current_cuts=set(), previous_cuts=set(),
+        current_nat_rank=None, previous_nat_rank=None,
+        current_lsc_peers={}, previous_lsc_peers={}, primary_event_label="x",
+    )
+    base.update(kw)
+    return sr.detect_swimmer_changes(**base)
+
+
+def test_rank_alert_needs_a_previous_rank():
+    assert _changes(current_nat_rank=302, previous_nat_rank=None) == {}
+    assert "rank" in _changes(current_nat_rank=295, previous_nat_rank=302)
+    assert _changes(current_nat_rank=301, previous_nat_rank=302) == {}
+
+
+def test_freshness_label():
+    assert sr.freshness_label(True, "2026-12-07T19:30:00+00:00") == "Swimcloud, updated Mon Dec 7, 11:30 AM PT"
+    assert "last confirmed never" in sr.freshness_label(False, None)

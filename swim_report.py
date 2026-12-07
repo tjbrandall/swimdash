@@ -14,9 +14,9 @@ from email.mime.text import MIMEText
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
 
 # ---------------------------------------------------------------------------
 # Paths & Core Endpoints
@@ -848,14 +848,10 @@ def detect_swimmer_changes(
                 f"Recruiting Power Index improved by {pi_drop:.2f} pts ({previous_pi:.2f} → {current_pi:.2f})"
             )
 
-    if "rank" in enabled and current_nat_rank is not None:
-        if previous_nat_rank is None:
+    if "rank" in enabled and current_nat_rank is not None and previous_nat_rank is not None:
+        if (previous_nat_rank - current_nat_rank) >= 3:
             changes["rank"].append(
-                f"Ranked #{current_nat_rank} nationally in {primary_event_label}"
-            )
-        elif (previous_nat_rank - current_nat_rank) >= 3:
-            changes["rank"].append(
-                f"Climbed {previous_nat_rank - current_nat_rank} spots in USA National Rankings ({primary_event_label}: #{previous_nat_rank} → #{current_nat_rank})"
+                f"Climbed {previous_nat_rank - current_nat_rank} spots in the {primary_event_label} (#{previous_nat_rank} → #{current_nat_rank})"
             )
 
     if "rival" in enabled and previous_lsc_peers:
@@ -883,75 +879,155 @@ def is_cloudflare_blocked(html_text: str) -> bool:
     return any(m in lower for m in markers)
 
 
+SWIMCLOUD_COURSE_CODES = {"SCY": "Y", "LCM": "L", "SCM": "S"}
+SWIMCLOUD_STROKES = {
+    "free": "Free", "freestyle": "Free", "back": "Back", "backstroke": "Back",
+    "breast": "Breast", "breaststroke": "Breast", "fly": "Fly", "butterfly": "Fly", "im": "IM",
+}
+
+
 def normalize_swimcloud_event(raw_event: str, course_hint: str = "") -> str | None:
+    """Turn Swimcloud event labels into this script's '100 Y Breast' form.
+
+    Handles '100 Breast SCY' (current Swimcloud times table), '100 Y Breast',
+    and '100 Breast' plus a separate course hint.
+    """
     clean = " ".join(raw_event.strip().split())
     m_direct = re.match(r"^(\d+)\s+([YLS])\s+(Free|Back|Breast|Fly|IM)$", clean, re.I)
     if m_direct:
         dist, code, stroke = m_direct.groups()
-        return f"{dist} {code.upper()} {stroke.title() if stroke.upper() != 'IM' else 'IM'}"
-    m_split = re.match(r"^(\d+)\s+(Free|Freestyle|Back|Backstroke|Breast|Breaststroke|Fly|Butterfly|IM)$", clean, re.I)
+        return f"{dist} {code.upper()} {SWIMCLOUD_STROKES[stroke.lower()]}"
+    m_split = re.match(
+        r"^(\d+)\s+(Free|Freestyle|Back|Backstroke|Breast|Breaststroke|Fly|Butterfly|IM)(?:\s+(SCY|LCM|SCM))?$",
+        clean,
+        re.I,
+    )
     if m_split:
-        dist, stroke_raw = m_split.groups()
-        s_map = {
-            "free": "Free", "freestyle": "Free", "back": "Back", "backstroke": "Back",
-            "breast": "Breast", "breaststroke": "Breast", "fly": "Fly", "butterfly": "Fly", "im": "IM",
-        }
-        stroke_norm = s_map.get(stroke_raw.lower(), stroke_raw.title())
-        c_upper = course_hint.upper()
-        c_code = "L" if ("LCM" in c_upper or "50M" in c_upper) else ("S" if "SCM" in c_upper else "Y")
-        return f"{dist} {c_code} {stroke_norm}"
+        dist, stroke_raw, course = m_split.groups()
+        course = (course or "").upper()
+        if not course:
+            c_upper = course_hint.upper()
+            course = "LCM" if ("LCM" in c_upper or "50M" in c_upper) else ("SCM" if "SCM" in c_upper else "SCY")
+        return f"{dist} {SWIMCLOUD_COURSE_CODES[course]} {SWIMCLOUD_STROKES[stroke_raw.lower()]}"
     return None
 
 
-def try_scrape_swimcloud(
-    page: Any, swimmer_id: str, id_cache: dict[str, str]
-) -> tuple[dict[str, dict[str, str]], float | None, str]:
-    scraped_times: dict[str, dict[str, str]] = {}
-    official_pi: float | None = None
-    try:
-        if not swimmer_id or swimmer_id == "0000000":
-            return {}, None, "Live SwimStandards"
+def _course_for_event(norm_ev: str) -> str:
+    code = norm_ev.split()[1]
+    return {"Y": "SCY", "L": "LCM", "S": "SCM"}[code]
 
-        resp_prof = page.goto(f"{SWIMCLOUD_BASE}/swimmer/{swimmer_id}/", wait_until="domcontentloaded", timeout=18000)
-        page.wait_for_timeout(1800)
-        prof_html = page.content()
-        if (resp_prof and resp_prof.status in {403, 503}) or is_cloudflare_blocked(prof_html):
-            return {}, None, "Live SwimStandards"
 
-        prof_soup = BeautifulSoup(prof_html, "lxml")
-        harvest_swimcloud_links_from_soup(prof_soup, id_cache)
+def parse_swimcloud_times(html_text: str) -> dict[str, dict[str, str]]:
+    """Parse the personal bests table on swimcloud.com/swimmer/<id>/times/."""
+    soup = BeautifulSoup(html_text, "lxml")
+    times: dict[str, dict[str, str]] = {}
+    for row in soup.select("table tbody tr"):
+        cells = row.find_all("td")
+        if len(cells) < 2:
+            continue
+        norm_ev = normalize_swimcloud_event(cells[0].get_text(" ", strip=True))
+        time_txt = cells[1].get_text(" ", strip=True)
+        if not norm_ev or time_to_seconds(time_txt) is None:
+            continue
+        entry = {
+            "time": re.sub(r"[^\d:.]", "", time_txt),
+            "course": _course_for_event(norm_ev),
+            "stroke": detect_stroke(norm_ev),
+            "source": "swimcloud",
+        }
+        if len(cells) >= 5:
+            entry["meet"] = cells[3].get_text(" ", strip=True)
+            entry["date"] = cells[4].get_text(" ", strip=True)
+        tag = cells[2].get_text(" ", strip=True) if len(cells) >= 3 else ""
+        if tag:
+            entry["tag"] = tag
+        prev = times.get(norm_ev)
+        if prev is None or time_to_seconds(entry["time"]) < time_to_seconds(prev["time"]):
+            times[norm_ev] = entry
+    return times
 
-        m_pi = re.search(r"Power\s*Index\s*[:\-]?\s*(\d{1,3}\.\d{2})", prof_soup.get_text(" ", strip=True), re.I)
+
+def _ordinal_to_int(text: str) -> int | None:
+    m = re.search(r"(\d[\d,]*)\s*(?:st|nd|rd|th)?", text or "")
+    return int(m.group(1).replace(",", "")) if m else None
+
+
+def parse_swimcloud_profile(html_text: str) -> dict[str, Any]:
+    """Pull Power Index and recruiting class ranks from a Swimcloud swimmer profile."""
+    soup = BeautifulSoup(html_text, "lxml")
+    out: dict[str, Any] = {"power_index": None, "class_rank": None, "state_rank": None, "class_year": None, "state": None}
+
+    pi_link = soup.select_one('a[href*="/powerindex"]')
+    if pi_link:
+        m = re.search(r"\d{1,3}\.\d{2}", pi_link.get_text(" ", strip=True))
+        if m:
+            out["power_index"] = float(m.group(0))
+    if out["power_index"] is None:
+        m_pi = re.search(r"Power\s*Index\s*[:\-]?\s*(\d{1,3}\.\d{2})", soup.get_text(" ", strip=True), re.I)
         if m_pi:
-            official_pi = float(m_pi.group(1))
+            out["power_index"] = float(m_pi.group(1))
 
-        resp_times = page.goto(f"{SWIMCLOUD_BASE}/swimmer/{swimmer_id}/times/", wait_until="domcontentloaded", timeout=18000)
-        page.wait_for_timeout(1800)
+    for link in soup.select('a[href*="/recruiting/rankings/"]'):
+        m = re.search(r"/recruiting/rankings/(\d{4})/[MF]/(?:([A-Z]{2})/)?", link.get("href", ""))
+        if not m:
+            continue
+        rank = _ordinal_to_int(link.get_text(" ", strip=True))
+        if rank is None:
+            continue
+        out["class_year"] = int(m.group(1))
+        if m.group(2):
+            out["state"], out["state_rank"] = m.group(2), rank
+        else:
+            out["class_rank"] = rank
+    return out
+
+
+def try_scrape_swimcloud(page: Any, swimmer_id: str, id_cache: dict[str, str]) -> dict[str, Any]:
+    """Fetch a swimmer's Swimcloud profile and best times.
+
+    Returns a dict with ok, times, power_index, class_rank, state_rank and error.
+    ok is False when Swimcloud could not be reached or returned no usable data,
+    so callers can fall back to last known values instead of guessing.
+    """
+    result: dict[str, Any] = {
+        "ok": False, "times": {}, "power_index": None, "class_rank": None,
+        "state_rank": None, "class_year": None, "state": None, "error": "",
+    }
+    if not swimmer_id or swimmer_id == "0000000":
+        result["error"] = "no Swimcloud ID"
+        return result
+    try:
+        resp_prof = page.goto(f"{SWIMCLOUD_BASE}/swimmer/{swimmer_id}/", wait_until="domcontentloaded", timeout=25000)
+        try:
+            page.wait_for_selector('a[href*="/powerindex"]', timeout=8000)
+        except Exception:
+            pass
+        prof_html = page.content()
+        if (resp_prof and resp_prof.status in {403, 429, 503}) or is_cloudflare_blocked(prof_html):
+            result["error"] = f"profile blocked (status {resp_prof.status if resp_prof else '?'})"
+            return result
+        harvest_swimcloud_links_from_soup(BeautifulSoup(prof_html, "lxml"), id_cache)
+        result.update(parse_swimcloud_profile(prof_html))
+
+        resp_times = page.goto(f"{SWIMCLOUD_BASE}/swimmer/{swimmer_id}/times/", wait_until="domcontentloaded", timeout=25000)
+        try:
+            page.wait_for_selector("table tbody tr", timeout=10000)
+        except Exception:
+            pass
         times_html = page.content()
-        if not ((resp_times and resp_times.status in {403, 503}) or is_cloudflare_blocked(times_html)):
-            times_soup = BeautifulSoup(times_html, "lxml")
-            harvest_swimcloud_links_from_soup(times_soup, id_cache)
-            for row in times_soup.select("table tr"):
-                cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
-                if len(cells) >= 2:
-                    joined = " ".join(cells).upper()
-                    c_hint = "LCM" if "LCM" in joined else ("SCM" if "SCM" in joined else "SCY")
-                    norm_ev = normalize_swimcloud_event(cells[0], c_hint)
-                    if norm_ev:
-                        for cell in cells[1:4]:
-                            if time_to_seconds(cell) is not None and re.search(r"\d+\.\d{2}", cell):
-                                scraped_times[norm_ev] = {
-                                    "time": re.sub(r"[^\d:.]", "", cell),
-                                    "course": "LCM" if " L " in f" {norm_ev} " else "SCY",
-                                    "stroke": detect_stroke(norm_ev),
-                                }
-                                break
-
-        if scraped_times or official_pi is not None:
-            return scraped_times, official_pi, f"Live Swimcloud (ID {swimmer_id})"
+        if (resp_times and resp_times.status in {403, 429, 503}) or is_cloudflare_blocked(times_html):
+            result["error"] = f"times blocked (status {resp_times.status if resp_times else '?'})"
+            return result
+        harvest_swimcloud_links_from_soup(BeautifulSoup(times_html, "lxml"), id_cache)
+        result["times"] = parse_swimcloud_times(times_html)
+        result["ok"] = bool(result["times"])
+        if not result["ok"]:
+            result["error"] = "times table empty"
     except Exception as exc:
-        print(f"[WARN] Swimcloud scrape skipped for {swimmer_id}: {exc}")
-    return {}, None, "Live SwimStandards"
+        result["error"] = f"{type(exc).__name__}: {exc}"
+    if not result["ok"]:
+        print(f"[WARN] Swimcloud fetch failed for {swimmer_id}: {result['error']}")
+    return result
 
 
 def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[str, str]], list[str]]:
@@ -1449,20 +1525,32 @@ def merge_pbs(
     scraped: dict[str, Any],
     prev_pbs: dict[str, Any],
 ) -> dict[str, dict[str, str]]:
-    merged: dict[str, dict[str, str]] = {}
+    """Combine best times from the live scrape, the last run and swimmers.json.
 
-    for source in (seed_map or {}, prev_pbs or {}, scraped or {}):
-        if not isinstance(source, dict):
-            continue
-        for ev, raw_info in source.items():
-            norm = _normalize_pb_entry(ev, raw_info)
-            if not norm:
+    Live Swimcloud times are the source of truth for every event they cover,
+    even when a hand-typed or older value is faster, so typos and stale
+    numbers get corrected. Earlier runs and baseline_pbs only fill in events
+    the live scrape did not return.
+    """
+    def fastest(sources: list[Any]) -> dict[str, dict[str, str]]:
+        out: dict[str, dict[str, str]] = {}
+        for source in sources:
+            if not isinstance(source, dict):
                 continue
-            cand_s = time_to_seconds(norm.get("time"))
-            curr_s = time_to_seconds(merged.get(ev, {}).get("time"))
-            if cand_s is not None and (curr_s is None or cand_s <= curr_s):
-                merged[ev] = norm
+            for ev, raw_info in source.items():
+                norm = _normalize_pb_entry(ev, raw_info)
+                if not norm:
+                    continue
+                cand_s = time_to_seconds(norm.get("time"))
+                curr_s = time_to_seconds(out.get(ev, {}).get("time"))
+                if cand_s is not None and (curr_s is None or cand_s <= curr_s):
+                    out[ev] = norm
+        return out
 
+    live = fastest([scraped or {}])
+    fallback = fastest([seed_map or {}, prev_pbs or {}])
+    merged = dict(fallback)
+    merged.update(live)
     return merged
 
 
@@ -1541,6 +1629,34 @@ def render_competition_table_rows(
     return "".join(out)
 
 
+PACIFIC = ZoneInfo("America/Los_Angeles")
+
+
+def format_pacific(iso_ts: str | None) -> str:
+    if not iso_ts:
+        return "never"
+    try:
+        dt = datetime.fromisoformat(iso_ts)
+    except ValueError:
+        return iso_ts
+    return dt.astimezone(PACIFIC).strftime("%a %b %-d, %-I:%M %p PT")
+
+
+def freshness_label(sc_ok: bool, fetched_at: str | None, error: str = "") -> str:
+    if sc_ok:
+        return f"Swimcloud, updated {format_pacific(fetched_at)}"
+    return f"Swimcloud unreachable this run; times last confirmed {format_pacific(fetched_at)}"
+
+
+def rank_summary(class_rank: int | None, state_rank: int | None, class_year: Any, state_code: str) -> str:
+    parts = []
+    if class_rank:
+        parts.append(f"#{class_rank} in the {class_year} class")
+    if state_rank:
+        parts.append(f"#{state_rank} in {state_code}")
+    return " &bull; ".join(parts) if parts else ""
+
+
 def build_web_dashboard(
     swimmer: dict[str, Any],
     current_pbs: dict[str, dict[str, str]],
@@ -1555,6 +1671,8 @@ def build_web_dashboard(
     current_pi: float,
     data_source_label: str,
     id_cache: dict[str, str],
+    swimcloud_ok: bool = True,
+    rank_line: str = "",
 ) -> str:
     today = date.today()
     report_date = datetime.now(timezone.utc).strftime("%A, %b %d, %Y")
@@ -2019,12 +2137,14 @@ def build_web_dashboard(
 <body>
   <div class="wrap">
     <div class="hero">
-      <div class="kicker">Swim &amp; Recruiting Dashboard &bull; Feed: {data_source_label}</div>
+      <div class="kicker">Swim &amp; Recruiting Dashboard &bull; Data: {data_source_label}</div>
       <h1><a href="{SWIMCLOUD_BASE}/swimmer/{sid}/" target="_blank" rel="noopener noreferrer">{swimmer['name']}</a></h1>
       <div class="sub">
         {swimmer.get('club', '')} &bull; {swimmer.get('high_school', '')} '{str(swimmer.get('grad_year', ''))[-2:]}
         {f" &bull; {college_commit} Commit" if college_commit else ""} &bull; {report_date}
       </div>
+      {f'<div class="sub">Swimcloud recruiting rank: {rank_line}</div>' if rank_line else ""}
+      {"" if swimcloud_ok else '<div class="sub" style="color:#fca5a5;font-weight:700;">Swimcloud could not be reached on this run, so times and ranks may be out of date.</div>'}
     </div>
 
     <div class="briefing">
@@ -2246,6 +2366,7 @@ def send_weekly_monday_digest(
     current_pbs: dict[str, dict[str, str]],
     history_runs: list[dict[str, Any]],
     current_nat_rank: int | None,
+    rank_line: str = "",
 ) -> None:
     """Guaranteed Monday morning summary email regardless of overnight changes."""
     recipient = (swimmer.get("notify_email") or "").strip()
@@ -2296,9 +2417,13 @@ def send_weekly_monday_digest(
     )
 
     nat_rank_line = (
-        f"#{current_nat_rank} nationally in {hero_events[0]['scy_ev']}"
-        if (current_nat_rank and hero_events)
-        else "Tracking national rankings"
+        f"Swimcloud recruiting rank {rank_line.replace(' &bull; ', ', ')}"
+        if rank_line
+        else (
+            f"#{current_nat_rank} nationally in {hero_events[0]['scy_ev']}"
+            if (current_nat_rank and hero_events)
+            else "Tracking national rankings"
+        )
     )
     ot_line = (
         f"{ot_shot['event']}: {ot_shot['pb']} ({ot_shot['gap']:.2f}s away from {ot_shot['cut']} cut)"
@@ -2414,6 +2539,8 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--disable-blink-features=AutomationControlled"])
         context = browser.new_context(
@@ -2426,7 +2553,11 @@ def main() -> None:
 
         official_psu_news = scrape_gopsusports_mens_news(page)
         leaderboard_cache: dict[tuple[str, str], list[dict[str, str]]] = {}
-        blocked_state: dict[str, bool] = {"swimstandards_rankings": False}
+        # SwimStandards /rankings/ sits behind a Cloudflare bot check (even in a normal
+        # browser as of 2026-12), so skip it unless explicitly turned back on.
+        blocked_state: dict[str, bool] = {
+            "swimstandards_rankings": os.environ.get("SWIMSTANDARDS_RANKINGS", "") != "1"
+        }
 
         for swimmer in swimmers:
             sid = str(swimmer["id"]).strip()
@@ -2441,20 +2572,35 @@ def main() -> None:
 
             print(f"[INFO] Processing {swimmer['name']} (ID {sid}, age group {age_group})...")
             history = load_swimmer_history(sid)
-            last_run = history["runs"][-1] if history["runs"] else {}
+            last_run = history.get("latest") or (history["runs"][-1] if history["runs"] else {})
 
             prev_pbs = last_run.get("pbs", {})
             prev_pi = last_run.get("power_index")
             prev_cuts = set(last_run.get("achieved_cuts", []))
             prev_nat_rank = last_run.get("nat_rank")
             prev_lsc_peers = last_run.get("lsc_peers", {})
+            prev_class_rank = last_run.get("class_rank")
+            prev_official_pi = last_run.get("official_pi")
 
-            sc_times, official_pi, source_label = try_scrape_swimcloud(page, sid, id_cache)
+            sc = try_scrape_swimcloud(page, sid, id_cache)
+            sc_ok = sc["ok"]
+            run_time = datetime.now(timezone.utc)
+            sc_fetched_at = run_time.isoformat() if sc_ok else last_run.get("swimcloud_fetched_at")
             ss_times, recent_meets = parse_swimstandards_profile(page, swimmer.get("swimstandards_slug", ""))
-            current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), {**ss_times, **sc_times}, prev_pbs)
+            if sc_ok:
+                current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), sc["times"], prev_pbs)
+            else:
+                # Swimcloud unreachable: keep last known times; SwimStandards only fills gaps.
+                current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), prev_pbs, ss_times)
 
             pi_info = calculate_power_index(current_pbs, gender)
+            official_pi = sc["power_index"] if sc["power_index"] is not None else prev_official_pi
             current_pi = official_pi if official_pi is not None else pi_info["composite"]
+            class_rank = sc["class_rank"] if sc_ok and sc["class_rank"] else last_run.get("class_rank")
+            state_rank = sc["state_rank"] if sc_ok and sc["state_rank"] else last_run.get("state_rank")
+            class_year = sc["class_year"] or last_run.get("class_year") or swimmer.get("grad_year")
+            state_code = sc["state"] or last_run.get("state") or "State"
+            source_label = freshness_label(sc_ok, sc_fetched_at, sc["error"])
             current_cuts = compute_achieved_cuts(current_pbs, gender, age_group)
 
             hero_events = select_hero_events(current_pbs, gender)
@@ -2628,12 +2774,22 @@ def main() -> None:
                 previous_pi=prev_pi,
                 current_cuts=current_cuts,
                 previous_cuts=prev_cuts,
-                current_nat_rank=current_nat_rank,
-                previous_nat_rank=prev_nat_rank,
+                current_nat_rank=class_rank,
+                previous_nat_rank=prev_class_rank,
                 current_lsc_peers=current_lsc_peers_map,
                 previous_lsc_peers=prev_lsc_peers,
-                primary_event_label=primary_scy_ev,
+                primary_event_label=f"Swimcloud {class_year} class rankings",
             )
+            if not sc_ok:
+                # Never alert on fallback data: only rival moves come from other sources.
+                detected_changes = {k: v for k, v in detected_changes.items() if k == "rival"}
+            elif not last_run.get("swimcloud_fetched_at"):
+                # First successful Swimcloud run: it re-baselines times that were typed by
+                # hand or came from other sites, so differences are corrections, not news.
+                print("[INFO] First Swimcloud baseline for this swimmer; skipping PB/cut/PI/rank alerts once.")
+                detected_changes = {k: v for k, v in detected_changes.items() if k == "rival"}
+            elif official_pi is None or prev_official_pi is None:
+                detected_changes.pop("pi", None)
 
             rss_recruiting = fetch_rss_items(SWIMSWAM_RECRUITING_RSS, gender=gender, max_items=40)
             keywords = [swimmer["name"].lower(), str(swimmer.get("grad_year", "")), lsc.lower(), swimmer.get("club", "").lower()]
@@ -2670,6 +2826,8 @@ def main() -> None:
                 current_pi=current_pi,
                 data_source_label=source_label,
                 id_cache=id_cache,
+                swimcloud_ok=sc_ok,
+                rank_line=rank_summary(class_rank, state_rank, class_year, state_code),
             )
 
             out_filename = f"{sid}-{token}.html"
@@ -2682,17 +2840,28 @@ def main() -> None:
                 or prev_pi is None
                 or abs(current_pi - prev_pi) >= 0.01
             )
+            run_entry = {
+                "timestamp": run_time.isoformat(),
+                "power_index": current_pi,
+                "official_pi": official_pi,
+                "nat_rank": current_nat_rank,
+                "class_rank": class_rank,
+                "state_rank": state_rank,
+                "class_year": class_year,
+                "state": state_code if state_code != "State" else None,
+                "swimcloud_ok": sc_ok,
+                "swimcloud_fetched_at": sc_fetched_at,
+                "achieved_cuts": sorted(current_cuts),
+                "lsc_peers": current_lsc_peers_map,
+                "pbs": current_pbs,
+            }
+            # "latest" always holds the last run so change detection compares
+            # against it; "runs" stays a one-per-day log for charts and digests.
+            history["latest"] = run_entry
             record_history_run(
                 history=history,
-                run_entry={
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                    "power_index": current_pi,
-                    "nat_rank": current_nat_rank,
-                    "achieved_cuts": sorted(current_cuts),
-                    "lsc_peers": current_lsc_peers_map,
-                    "pbs": current_pbs,
-                },
-                has_meaningful_change=has_meaningful_change,
+                run_entry=run_entry,
+                has_meaningful_change=has_meaningful_change or class_rank != prev_class_rank,
             )
             save_swimmer_history(sid, history)
 
@@ -2706,6 +2875,7 @@ def main() -> None:
                         current_pbs=current_pbs,
                         history_runs=history["runs"],
                         current_nat_rank=current_nat_rank,
+                        rank_line=rank_summary(class_rank, state_rank, class_year, state_code),
                     )
                 elif detected_changes:
                     send_multi_trigger_alert(swimmer, dash_url, current_pi, detected_changes)
