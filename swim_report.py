@@ -770,7 +770,7 @@ def detect_swimmer_changes(
 
 
 # ---------------------------------------------------------------------------
-# Live Scraping (Swimcloud, SwimStandards Profile, USA Swimming Data Hub, Fallback)
+# Live Scraping (Swimcloud, SwimStandards Profile & Rankings, ScoreMeUp Fallback)
 # ---------------------------------------------------------------------------
 def is_cloudflare_blocked(html_text: str) -> bool:
     markers = ["just a moment...", "attention required! | cloudflare", "cf-browser-verification", "challenge-platform"]
@@ -879,100 +879,23 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
     return scraped_times, list(dict.fromkeys(recent_meets))[:4]
 
 
-def _extract_ranking_rows_from_html(html_text: str, lsc: str) -> list[dict[str, str]]:
-    extracted: list[dict[str, str]] = []
-    for tr in BeautifulSoup(html_text, "lxml").select("table tr, [role='row']"):
-        cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
-        if not cells:
-            cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.select("[role='gridcell'], [role='cell']")]
-        if len(cells) < 4:
-            continue
-        rank_digits = re.sub(r"[^\d]", "", cells[0])
-        if not rank_digits:
-            continue
-        time_val = ""
-        name_val = cells[1]
-        team_val = ""
-        date_val = ""
-        for cell in cells[2:]:
-            if not time_val and re.match(r"^\d{1,2}:\d{2}\.\d{2}$|^\d{2}\.\d{2}$", cell):
-                time_val = cell
-            elif not date_val and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cell):
-                date_val = cell
-            elif not team_val and not cell.isdigit() and len(cell) > 2:
-                team_val = cell
-        if name_val and time_to_seconds(time_val) is not None:
-            extracted.append(
-                {
-                    "rank": rank_digits,
-                    "name": name_val,
-                    "time": time_val,
-                    "lsc": lsc.upper(),
-                    "team": team_val or "USA Swimming",
-                    "date": date_val,
-                }
-            )
-    return extracted
+def _event_to_swimstandards_slug(event_name: str, gender: str, age_group: str, lsc: str = "") -> str:
+    parts = event_name.strip().split()
+    dist = parts[0]
+    course = "lcm" if parts[1].upper() == "L" else ("scm" if parts[1].upper() == "S" else "scy")
+    stroke_code = {
+        "free": "fr",
+        "back": "bk",
+        "breast": "br",
+        "fly": "fl",
+        "im": "im",
+    }.get(parts[2].lower(), parts[2].lower()[:2])
+    g_slug = "male" if gender.upper() == "M" else "female"
+    scope = lsc.strip().lower() if lsc.strip() else "usa"
+    return f"{dist}{stroke_code}-{course}-{age_group}-{g_slug}-{scope}"
 
 
-def _collect_virtualized_grid_rows(page: Any, lsc: str, max_scroll_steps: int = 18) -> list[dict[str, str]]:
-    """Scroll a virtualized Data Hub table from top to bottom so off-screen rows are captured."""
-    collected: list[dict[str, str]] = []
-    seen: set[tuple[str, str, str]] = set()
-
-    def _harvest() -> int:
-        added = 0
-        for item in _extract_ranking_rows_from_html(page.content(), lsc):
-            sig = (item["rank"], item["name"].lower(), item["time"])
-            if sig not in seen:
-                seen.add(sig)
-                collected.append(item)
-                added += 1
-        return added
-
-    try:
-        page.evaluate(
-            """() => {
-                document.querySelectorAll('div, table, [role="grid"]').forEach(el => {
-                    if (el.scrollHeight > el.clientHeight + 20) el.scrollTop = 0;
-                });
-                window.scrollTo(0, 0);
-            }"""
-        )
-        page.wait_for_timeout(400)
-    except Exception:
-        pass
-
-    _harvest()
-    for _ in range(max_scroll_steps):
-        try:
-            moved = page.evaluate(
-                """() => {
-                    let scrolled = false;
-                    document.querySelectorAll('div, table, [role="grid"]').forEach(el => {
-                        if (el.scrollHeight > el.clientHeight + 20 && el.scrollTop + el.clientHeight < el.scrollHeight - 5) {
-                            el.scrollTop += Math.max(280, Math.floor(el.clientHeight * 0.75));
-                            scrolled = true;
-                        }
-                    });
-                    if (!scrolled && (window.innerHeight + window.scrollY) < document.body.scrollHeight - 20) {
-                        window.scrollBy(0, 500);
-                        scrolled = true;
-                    }
-                    return scrolled;
-                }"""
-            )
-            page.wait_for_timeout(350)
-            _harvest()
-            if not moved:
-                break
-        except Exception:
-            break
-
-    return collected
-
-
-def scrape_usaswimming_rankings(
+def scrape_swimstandards_rankings(
     page: Any,
     event_name: str,
     gender: str,
@@ -980,85 +903,73 @@ def scrape_usaswimming_rankings(
     lsc: str = "",
     target_pb_str: str = "",
     above: int = 5,
-    max_pages: int = 8,
+    max_pages: int = 4,
 ) -> list[dict[str, str]]:
+    """Scrape public unpaywalled rankings starting at #1 from SwimStandards."""
+    base_slug = _event_to_swimstandards_slug(event_name, gender, age_group, lsc=lsc)
     rows: list[dict[str, str]] = []
     seen_entries: set[tuple[str, str, str]] = set()
-    ev_label, course_label = event_to_usas_label(event_name)
-    g_label = "Male" if gender.upper() == "M" else "Female"
     pb_sec = time_to_seconds(target_pb_str)
 
-    def _add_rows(new_batch: list[dict[str, str]]) -> int:
-        added = 0
-        for item in new_batch:
-            sig = (item["rank"], item["name"].lower(), item["time"])
-            if sig not in seen_entries:
-                seen_entries.add(sig)
-                rows.append(item)
-                added += 1
-        return added
-
-    try:
-        page.goto(USAS_EVENT_RANK_URL, wait_until="domcontentloaded", timeout=25000)
-        page.wait_for_timeout(2500)
-
-        selects = page.locator("select")
-        sel_count = selects.count()
-        for i in range(sel_count):
-            sel = selects.nth(i)
-            opts_text = " | ".join(sel.locator("option").all_inner_texts())
-            if "100 Breaststroke" in opts_text or "50 Freestyle" in opts_text:
-                sel.select_option(label=ev_label)
-            elif "SCY" in opts_text and "LCM" in opts_text:
-                sel.select_option(label=course_label)
-            elif "15-16" in opts_text and "13-14" in opts_text:
-                sel.select_option(label=age_group)
-            elif "Male" in opts_text and "Female" in opts_text:
-                sel.select_option(label=g_label)
-            elif lsc and f"({lsc.upper()})" in opts_text:
-                for opt in sel.locator("option").all_inner_texts():
-                    if f"({lsc.upper()})" in opt:
-                        sel.select_option(label=opt.strip())
-                        break
-
-        search_btn = page.locator("button:has-text('Search'), button:has-text('Apply')").first
-        if search_btn.count() > 0:
-            search_btn.click()
-        page.wait_for_timeout(2800)
-
-        time_hdr = page.locator("th:has-text('Time'), [role='columnheader']:has-text('Time')").first
-        if time_hdr.count() > 0:
-            aria_sort = (time_hdr.get_attribute("aria-sort") or "").lower()
-            if aria_sort != "ascending":
-                try:
-                    time_hdr.click()
-                    page.wait_for_timeout(1200)
-                except Exception:
-                    pass
-
-        _add_rows(_collect_virtualized_grid_rows(page, lsc))
-
-        for _ in range(1, max_pages):
-            faster_count = (
-                sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
-                if pb_sec is not None
-                else len(rows)
-            )
-            if pb_sec is not None and faster_count >= (above + 2):
+    for pg in range(1, max_pages + 1):
+        if pb_sec is not None:
+            faster_count = sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
+            slower_count = sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 0.0) > pb_sec)
+            if faster_count >= (above + 2) and slower_count >= (above + 2):
                 break
 
-            next_btn = page.locator(
-                "button:has-text('Next'), a:has-text('Next'), button[aria-label*='Next'], a[aria-label*='Next']"
-            ).first
-            if next_btn.count() == 0 or not next_btn.is_enabled():
+        url = f"{SWIMSTANDARDS_BASE}/rankings/{base_slug}" + (f"?page={pg}" if pg > 1 else "")
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=20000)
+            page.wait_for_timeout(1600)
+            soup = BeautifulSoup(page.content(), "lxml")
+            page_added = 0
+
+            for tr in soup.select("table tr"):
+                cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
+                if len(cells) < 4:
+                    continue
+                rank_digits = re.sub(r"[^\d]", "", cells[0])
+                if not rank_digits:
+                    continue
+
+                raw_name = re.sub(r"^Name\s+", "", cells[1], flags=re.I).strip()
+                raw_name = re.sub(r"\s+\d{1,2}$", "", raw_name).strip()
+
+                time_val = ""
+                team_val = ""
+                date_val = ""
+                for cell in cells[2:]:
+                    clean_c = re.sub(r"^(Time|Team|Meet Start)\s+", "", cell, flags=re.I).strip()
+                    if not time_val and re.match(r"^\d{1,2}:\d{2}\.\d{2}$|^\d{2}\.\d{2}$", clean_c):
+                        time_val = clean_c
+                    elif not date_val and re.match(r"^\d{4}-\d{2}-\d{2}$|^\d{1,2}/\d{1,2}/\d{2,4}$", clean_c):
+                        date_val = clean_c
+                    elif not team_val and not clean_c.isdigit() and len(clean_c) >= 2 and not clean_c.startswith("<"):
+                        team_val = clean_c
+
+                if raw_name and time_to_seconds(time_val) is not None:
+                    sig = (rank_digits, raw_name.lower(), time_val)
+                    if sig not in seen_entries:
+                        seen_entries.add(sig)
+                        rows.append(
+                            {
+                                "rank": rank_digits,
+                                "name": raw_name,
+                                "time": time_val,
+                                "lsc": lsc.upper(),
+                                "team": team_val or "USA Swimming",
+                                "date": date_val,
+                            }
+                        )
+                        page_added += 1
+
+            if page_added == 0:
                 break
-            next_btn.click()
-            page.wait_for_timeout(1800)
-            added = _add_rows(_collect_virtualized_grid_rows(page, lsc))
-            if added == 0:
-                break
-    except Exception as exc:
-        print(f"[WARN] USA Swimming Data Hub scrape skipped ({event_name}, {lsc or 'USA'}): {exc}")
+        except Exception as exc:
+            print(f"[WARN] SwimStandards rankings scrape skipped ({base_slug} p{pg}): {exc}")
+            break
+
     return rows
 
 
@@ -1124,7 +1035,7 @@ def merge_ranking_boards(
     primary_rows: list[dict[str, str]],
     supplemental_rows: list[dict[str, str]],
 ) -> list[dict[str, str]]:
-    """Combine Data Hub and ScoreMeUp rows without duplicating swimmers."""
+    """Combine ranking sources without duplicating swimmers."""
     merged: list[dict[str, str]] = []
     seen_names: set[str] = set()
     for row in list(primary_rows) + list(supplemental_rows):
@@ -2322,21 +2233,21 @@ def main() -> None:
 
             usa_key = (f"{primary_scy_ev}|{gender}|{age_group}", "usa")
             if usa_key not in leaderboard_cache:
-                usas_rows = scrape_usaswimming_rankings(
+                usas_rows = scrape_swimstandards_rankings(
                     page, primary_scy_ev, gender, age_group, lsc="", target_pb_str=primary_pb_str, above=5
                 )
                 print(
-                    f"[DEBUG] USAS National ({primary_scy_ev} {gender} {age_group}): "
+                    f"[DEBUG] SwimStandards National ({primary_scy_ev} {gender} {age_group}): "
                     f"{len(usas_rows)} rows | range: "
                     f"{usas_rows[0]['time'] if usas_rows else 'N/A'} .. {usas_rows[-1]['time'] if usas_rows else 'N/A'} | "
                     f"first 3 ranks: {[r['rank'] for r in usas_rows[:3]]}"
                 )
-                faster_in_usas = (
-                    sum(1 for r in usas_rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
+                slower_in_usas = (
+                    sum(1 for r in usas_rows if (time_to_seconds(r.get("time", "")) or 0.0) > pb_sec)
                     if pb_sec is not None
                     else len(usas_rows)
                 )
-                if not usas_rows or faster_in_usas < 5:
+                if not usas_rows or slower_in_usas < 5:
                     smu_rows = scrape_scoremeup_fallback(
                         page, primary_scy_ev, gender, age_group, target_pb_str=primary_pb_str, above=5
                     )
@@ -2351,11 +2262,11 @@ def main() -> None:
 
             lsc_key = (f"{primary_scy_ev}|{gender}|{age_group}", lsc.lower())
             if lsc_key not in leaderboard_cache:
-                lsc_rows = scrape_usaswimming_rankings(
+                lsc_rows = scrape_swimstandards_rankings(
                     page, primary_scy_ev, gender, age_group, lsc=lsc, target_pb_str=primary_pb_str, above=5
                 )
                 print(
-                    f"[DEBUG] USAS LSC ({lsc}): {len(lsc_rows)} rows | range: "
+                    f"[DEBUG] SwimStandards LSC ({lsc}): {len(lsc_rows)} rows | range: "
                     f"{lsc_rows[0]['time'] if lsc_rows else 'N/A'} .. {lsc_rows[-1]['time'] if lsc_rows else 'N/A'}"
                 )
                 kws = LSC_CLUB_KEYWORDS.get(lsc, [])
@@ -2372,7 +2283,7 @@ def main() -> None:
             if primary_scy_ev == "100 Y Breast" and gender == "M":
                 key_1718 = (f"{primary_scy_ev}|M|17-18", "usa")
                 if key_1718 not in leaderboard_cache:
-                    r17 = scrape_usaswimming_rankings(page, primary_scy_ev, "M", "17-18", lsc="")
+                    r17 = scrape_swimstandards_rankings(page, primary_scy_ev, "M", "17-18", lsc="")
                     if not r17:
                         r17 = scrape_scoremeup_fallback(page, primary_scy_ev, "M", "17-18")
                     leaderboard_cache[key_1718] = r17
