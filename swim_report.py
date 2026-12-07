@@ -497,6 +497,29 @@ def calculate_power_index(pbs: dict[str, dict[str, str]], gender: str) -> dict[s
     return {"composite": round(w_sum / sum(weights), 2), "ranked_distinct": ranked, "slots": slots}
 
 
+def resolve_pi_goal(swimmer: dict[str, Any], current_pi: float) -> tuple[float, str]:
+    """Compute an active Recruiting Index goal (lower is stronger) that stays ahead of current_pi."""
+    raw_goal = swimmer.get("pi_goal")
+    if raw_goal is not None:
+        try:
+            explicit_goal = round(float(raw_goal), 2)
+            if current_pi <= explicit_goal:
+                return explicit_goal, f"Lower = stronger (Goal: {explicit_goal:.2f})"
+            next_tier = round(max(1.0, explicit_goal - 0.50), 2)
+            return next_tier, f"Lower = stronger (Beat {explicit_goal:.2f} goal; next: {next_tier:.2f})"
+        except (TypeError, ValueError):
+            pass
+
+    base_goal = 18.60
+    if current_pi <= base_goal:
+        return base_goal, f"Lower = stronger (Goal: {base_goal:.2f})"
+
+    next_goal = round(max(1.0, (int(current_pi * 2) / 2.0) - 0.50), 2)
+    if next_goal >= current_pi:
+        next_goal = round(max(1.0, current_pi - 0.50), 2)
+    return next_goal, f"Lower = stronger (Beat {base_goal:.2f} goal; next: {next_goal:.2f})"
+
+
 def select_hero_events(pbs: dict[str, dict[str, str]], gender: str) -> list[dict[str, Any]]:
     pi_info = calculate_power_index(pbs, gender)
     ranked = pi_info["ranked_distinct"]
@@ -1254,6 +1277,7 @@ def build_web_dashboard(
     lsc = swimmer.get("lsc", "PC").upper()
     college_commit = swimmer.get("college_commit")
     nat_standards = DEFAULT_NATIONAL_STANDARDS.get(gender, DEFAULT_NATIONAL_STANDARDS["M"])
+    active_pi_goal, pi_goal_hint = resolve_pi_goal(swimmer, current_pi)
 
     hero_events = select_hero_events(current_pbs, gender)
     primary_hero = hero_events[0] if hero_events else None
@@ -1794,7 +1818,7 @@ def build_web_dashboard(
         <div class="stat">
           <div class="lbl">Recruiting Index</div>
           <div class="val" style="color:#4338ca;">{current_pi:.2f}</div>
-          <div class="hint">Lower = stronger (Goal: 18.60)</div>
+          <div class="hint">{pi_goal_hint}</div>
         </div>
         <div class="stat">
           <div class="lbl">Main Event ({primary_hero['canonical'] if primary_hero else 'Primary'})</div>
@@ -1863,7 +1887,7 @@ def build_web_dashboard(
     <h2>Appendix: Reference Math &amp; Full Event Sheet</h2>
     <div class="callout">
       <strong>How Swimcloud Recruiting Index ({current_pi:.2f}) Is Calculated:</strong> Swimcloud scores every event on a 1–100 scale (lower = faster; 1.00 = NCAA D1 standard)
-      and combines a swimmer's top 4 distinct events. Dropping 100 Y Breast to 55.00 and 200 Y Breast to 2:02.50 improves the composite score from <strong>{current_pi:.2f}</strong> to <strong>18.60</strong>.
+      and combines a swimmer's top 4 distinct events. Active target benchmark is <strong>{active_pi_goal:.2f}</strong>; dropping 100 Y Breast to 55.00 and 200 Y Breast to 2:02.50 further improves the composite score.
     </div>
     <div class="grid-4">{slot_cards}</div>
 
