@@ -647,13 +647,11 @@ def build_competition_window(
     first_raw_rank = int(re.sub(r"[^\d]", "", str(deduped[0]["rank"])) or 1)
     self_idx = next((i for i, e in enumerate(deduped) if e["is_self"]), None)
     was_missing = self_idx is None
-    inserted_at_top = False
 
     if self_idx is None:
         insert_pos = next((i for i, e in enumerate(deduped) if e["time_sec"] > pb_sec), len(deduped))
         if insert_pos == 0 and first_raw_rank > 1:
-            est_rank = f"Faster than #{first_raw_rank}"
-            inserted_at_top = True
+            est_rank = f"#{max(1, first_raw_rank - 1)}"
         elif insert_pos < len(deduped):
             est_rank = f"~{first_raw_rank + insert_pos}"
         else:
@@ -684,18 +682,24 @@ def build_competition_window(
             e["display_rank"] = f"~{idx + 1}"
         e["delta_sec"] = round(e["time_sec"] - pb_sec, 2)
 
-    if was_missing and inserted_at_top:
-        others = [e for e in deduped if not e["is_self"]]
-        window = [deduped[self_idx]] + others[: (above + below)]
-    elif was_missing and self_idx < above and len(deduped) > 1:
-        others = [e for e in deduped if not e["is_self"]]
-        top_above = others[:above]
-        remaining = [e for e in others[above:] if e["time_sec"] >= pb_sec][:below]
-        window = top_above + [deduped[self_idx]] + remaining
+    faster_entries = [e for e in deduped[:self_idx] if not e["is_self"]]
+    slower_entries = [e for e in deduped[self_idx + 1 :] if not e["is_self"]]
+
+    if was_missing and not faster_entries and first_raw_rank > 1:
+        # When scraped rows only start below the swimmer's PB, keep the swimmer anchored
+        # with slower peers below so the window reflects actual scraped rows.
+        window = [deduped[self_idx]] + slower_entries[: (above + below)]
     else:
-        start = max(0, self_idx - above)
-        end = min(len(deduped), self_idx + below + 1)
-        window = deduped[start:end]
+        take_above = min(above, len(faster_entries))
+        take_below = min(below, len(slower_entries))
+        if take_above < above and len(slower_entries) > take_below:
+            take_below = min(len(slower_entries), above + below - take_above)
+        elif take_below < below and len(faster_entries) > take_above:
+            take_above = min(len(faster_entries), above + below - take_below)
+
+        above_slice = faster_entries[-take_above:] if take_above > 0 else []
+        below_slice = slower_entries[:take_below] if take_below > 0 else []
+        window = above_slice + [deduped[self_idx]] + below_slice
 
     self_raw = str(deduped[self_idx]["rank"]).lstrip("#")
     true_rank = int(self_raw) if self_raw.isdigit() else None
@@ -881,12 +885,65 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
     return scraped_times, list(dict.fromkeys(recent_meets))[:4]
 
 
+def _extract_ranking_rows_from_html(html_text: str, lsc: str) -> list[dict[str, str]]:
+    extracted: list[dict[str, str]] = []
+    for tr in BeautifulSoup(html_text, "lxml").select("table tr"):
+        cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
+        if len(cells) < 4:
+            continue
+        rank_digits = re.sub(r"[^\d]", "", cells[0])
+        if not rank_digits:
+            continue
+        time_val = ""
+        name_val = cells[1]
+        team_val = ""
+        date_val = ""
+        for cell in cells[2:]:
+            if not time_val and re.match(r"^\d{1,2}:\d{2}\.\d{2}$|^\d{2}\.\d{2}$", cell):
+                time_val = cell
+            elif not date_val and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cell):
+                date_val = cell
+            elif not team_val and not cell.isdigit() and len(cell) > 2:
+                team_val = cell
+        if name_val and time_to_seconds(time_val) is not None:
+            extracted.append(
+                {
+                    "rank": rank_digits,
+                    "name": name_val,
+                    "time": time_val,
+                    "lsc": lsc.upper(),
+                    "team": team_val or "USA Swimming",
+                    "date": date_val,
+                }
+            )
+    return extracted
+
+
 def scrape_usaswimming_rankings(
-    page: Any, event_name: str, gender: str, age_group: str, lsc: str = ""
+    page: Any,
+    event_name: str,
+    gender: str,
+    age_group: str,
+    lsc: str = "",
+    target_pb_str: str = "",
+    above: int = 5,
+    max_pages: int = 8,
 ) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
+    seen_entries: set[tuple[str, str, str]] = set()
     ev_label, course_label = event_to_usas_label(event_name)
     g_label = "Male" if gender.upper() == "M" else "Female"
+    pb_sec = time_to_seconds(target_pb_str)
+
+    def _add_rows(new_batch: list[dict[str, str]]) -> int:
+        added = 0
+        for item in new_batch:
+            sig = (item["rank"], item["name"].lower(), item["time"])
+            if sig not in seen_entries:
+                seen_entries.add(sig)
+                rows.append(item)
+                added += 1
+        return added
 
     try:
         page.goto(USAS_EVENT_RANK_URL, wait_until="domcontentloaded", timeout=25000)
@@ -916,47 +973,53 @@ def scrape_usaswimming_rankings(
             search_btn.click()
         page.wait_for_timeout(2800)
 
-        for tr in BeautifulSoup(page.content(), "lxml").select("table tr"):
-            cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
-            if len(cells) < 4:
-                continue
-            rank_digits = re.sub(r"[^\d]", "", cells[0])
-            if not rank_digits:
-                continue
-            time_val = ""
-            name_val = cells[1]
-            team_val = ""
-            date_val = ""
-            for cell in cells[2:]:
-                if not time_val and re.match(r"^\d{1,2}:\d{2}\.\d{2}$|^\d{2}\.\d{2}$", cell):
-                    time_val = cell
-                elif not date_val and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cell):
-                    date_val = cell
-                elif not team_val and not cell.isdigit() and len(cell) > 2:
-                    team_val = cell
-            if name_val and time_to_seconds(time_val) is not None:
-                rows.append(
-                    {
-                        "rank": rank_digits,
-                        "name": name_val,
-                        "time": time_val,
-                        "lsc": lsc.upper(),
-                        "team": team_val or "USA Swimming",
-                        "date": date_val,
-                    }
-                )
+        _add_rows(_extract_ranking_rows_from_html(page.content(), lsc))
+
+        for _ in range(1, max_pages):
+            faster_count = (
+                sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
+                if pb_sec is not None
+                else len(rows)
+            )
+            if pb_sec is not None and faster_count >= (above + 2):
+                break
+
+            next_btn = page.locator(
+                "button:has-text('Next'), a:has-text('Next'), button[aria-label*='Next'], a[aria-label*='Next']"
+            ).first
+            if next_btn.count() == 0 or not next_btn.is_enabled():
+                break
+            next_btn.click()
+            page.wait_for_timeout(1800)
+            added = _add_rows(_extract_ranking_rows_from_html(page.content(), lsc))
+            if added == 0:
+                break
     except Exception as exc:
         print(f"[WARN] USA Swimming Data Hub scrape skipped ({event_name}, {lsc or 'USA'}): {exc}")
     return rows
 
 
-def scrape_scoremeup_fallback(page: Any, event_name: str, gender: str, age_group: str) -> list[dict[str, str]]:
+def scrape_scoremeup_fallback(
+    page: Any,
+    event_name: str,
+    gender: str,
+    age_group: str,
+    target_pb_str: str = "",
+    above: int = 5,
+) -> list[dict[str, str]]:
     ev_slug = "-".join(event_name.lower().split())
     g_word = "boys" if gender.upper() == "M" else "girls"
     slug = f"{ev_slug}-{g_word}-{age_group}"
     rows: list[dict[str, str]] = []
+    seen_entries: set[tuple[str, str, str]] = set()
     cut_tokens = {"aaaa", "aaa", "aa", "a", "bb", "b", "min", "jr", "fut", "sec", "ot"}
-    for pg in range(1, 4):
+    pb_sec = time_to_seconds(target_pb_str)
+
+    for pg in range(1, 9):
+        if pb_sec is not None:
+            faster_count = sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
+            if faster_count >= (above + 2):
+                break
         try:
             page.goto(f"{SCOREMEUP_BASE}/{slug}?page={pg}", wait_until="domcontentloaded", timeout=18000)
             page.wait_for_timeout(1300)
@@ -972,17 +1035,20 @@ def scrape_scoremeup_fallback(page: Any, event_name: str, gender: str, age_group
                         if len(extra) > 2 and not re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", extra):
                             club_val = extra
                             break
-                    rows.append(
-                        {
-                            "rank": cells[0],
-                            "name": cells[1],
-                            "time": cells[2],
-                            "lsc": "",
-                            "team": club_val or "USA Swimming",
-                            "date": "",
-                        }
-                    )
-                    page_rows += 1
+                    sig = (cells[0], cells[1].lower(), cells[2])
+                    if sig not in seen_entries:
+                        seen_entries.add(sig)
+                        rows.append(
+                            {
+                                "rank": cells[0],
+                                "name": cells[1],
+                                "time": cells[2],
+                                "lsc": "",
+                                "team": club_val or "USA Swimming",
+                                "date": "",
+                            }
+                        )
+                        page_rows += 1
             if page_rows == 0:
                 break
         except Exception:
@@ -2250,15 +2316,21 @@ def main() -> None:
 
             usa_key = (f"{primary_scy_ev}|{gender}|{age_group}", "usa")
             if usa_key not in leaderboard_cache:
-                usas_rows = scrape_usaswimming_rankings(page, primary_scy_ev, gender, age_group, lsc="")
+                usas_rows = scrape_usaswimming_rankings(
+                    page, primary_scy_ev, gender, age_group, lsc="", target_pb_str=primary_pb_str, above=5
+                )
                 if not usas_rows:
-                    usas_rows = scrape_scoremeup_fallback(page, primary_scy_ev, gender, age_group)
+                    usas_rows = scrape_scoremeup_fallback(
+                        page, primary_scy_ev, gender, age_group, target_pb_str=primary_pb_str, above=5
+                    )
                 leaderboard_cache[usa_key] = usas_rows
             full_board = leaderboard_cache[usa_key]
 
             lsc_key = (f"{primary_scy_ev}|{gender}|{age_group}", lsc.lower())
             if lsc_key not in leaderboard_cache:
-                lsc_rows = scrape_usaswimming_rankings(page, primary_scy_ev, gender, age_group, lsc=lsc)
+                lsc_rows = scrape_usaswimming_rankings(
+                    page, primary_scy_ev, gender, age_group, lsc=lsc, target_pb_str=primary_pb_str, above=5
+                )
                 if not lsc_rows:
                     kws = LSC_CLUB_KEYWORDS.get(lsc, [])
                     lsc_rows = [
