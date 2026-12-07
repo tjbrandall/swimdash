@@ -30,7 +30,8 @@ SITE_DIR = Path("docs")
 SWIMCLOUD_BASE = "https://www.swimcloud.com"
 SWIMSTANDARDS_BASE = "https://swimstandards.com"
 USAS_EVENT_RANK_URL = "https://data.usaswimming.org/datahub/usas/timeseventrank"
-SCOREMEUP_BASE = "https://www.scoremeup.com/countries/USA/rankings"
+SCOREMEUP_ROOT = "https://www.scoremeup.com"
+SCOREMEUP_BASE = f"{SCOREMEUP_ROOT}/countries/USA/rankings"
 PSU_NEWS_URL = "https://gopsusports.com/sports/mens-swimming-and-diving/news"
 SWIMSWAM_PSU_RSS = "https://swimswam.com/tag/penn-state-swimming-and-diving/feed/"
 SWIMSWAM_BIGTEN_RSS = "https://swimswam.com/tag/big-ten/feed/"
@@ -49,6 +50,100 @@ LSC_CLUB_KEYWORDS: dict[str, list[str]] = {
         "san mateo", "fog city", "pacific", "california capital", "cca", "sierra marlins",
         "smst", "dart", "davis", "woodland", "napa", "vallejo", "el cerrito",
     ],
+}
+
+LSC_SCOREMEUP_NAMES: dict[str, str] = {
+    "PC": "Pacific Swimming",
+    "SC": "Southern California Swimming",
+    "SI": "San Diego Imperial Swimming",
+    "CC": "Central California Swimming",
+    "SN": "Sierra Nevada Swimming",
+    "PN": "Pacific Northwest Swimming",
+    "OR": "Oregon Swimming",
+    "AZ": "Arizona Swimming",
+    "CO": "Colorado Swimming",
+    "UT": "Utah Swimming",
+    "PV": "Potomac Valley Swimming",
+    "NC": "North Carolina Swimming",
+    "GA": "Georgia Swimming",
+    "FL": "Florida Swimming",
+    "FG": "Florida Gold Coast Swimming",
+    "GU": "Gulf Swimming",
+    "NT": "North Texas Swimming",
+    "ST": "South Texas Swimming",
+    "IL": "Illinois Swimming",
+    "IN": "Indiana Swimming",
+    "OH": "Ohio Swimming",
+    "MI": "Michigan Swimming",
+    "MN": "Minnesota Swimming",
+    "WI": "Wisconsin Swimming",
+    "NE": "New England Swimming",
+    "MR": "Metropolitan Swimming",
+    "NJ": "New Jersey Swimming",
+    "MA": "Middle Atlantic Swimming",
+    "VA": "Virginia Swimming",
+}
+
+LSC_ZONE_NAMES: dict[str, str] = {
+    "PC": "Western Zone",
+    "SC": "Western Zone",
+    "SI": "Western Zone",
+    "CC": "Western Zone",
+    "SN": "Western Zone",
+    "PN": "Western Zone",
+    "OR": "Western Zone",
+    "AZ": "Western Zone",
+    "CO": "Western Zone",
+    "UT": "Western Zone",
+    "IE": "Western Zone",
+    "MT": "Western Zone",
+    "NM": "Western Zone",
+    "SR": "Western Zone",
+    "WY": "Western Zone",
+    "AK": "Western Zone",
+    "HI": "Western Zone",
+    "PV": "Eastern Zone",
+    "NE": "Eastern Zone",
+    "MR": "Eastern Zone",
+    "NJ": "Eastern Zone",
+    "MA": "Eastern Zone",
+    "VA": "Eastern Zone",
+    "MD": "Eastern Zone",
+    "CT": "Eastern Zone",
+    "AD": "Eastern Zone",
+    "NI": "Eastern Zone",
+    "AM": "Eastern Zone",
+    "ME": "Eastern Zone",
+    "NC": "Southern Zone",
+    "GA": "Southern Zone",
+    "FL": "Southern Zone",
+    "FG": "Southern Zone",
+    "GU": "Southern Zone",
+    "NT": "Southern Zone",
+    "ST": "Southern Zone",
+    "WT": "Southern Zone",
+    "BD": "Southern Zone",
+    "KY": "Southern Zone",
+    "LA": "Southern Zone",
+    "MS": "Southern Zone",
+    "SE": "Southern Zone",
+    "SC_ZONE": "Southern Zone",
+    "WV": "Southern Zone",
+    "IL": "Central Zone",
+    "IN": "Central Zone",
+    "OH": "Central Zone",
+    "MI": "Central Zone",
+    "MN": "Central Zone",
+    "WI": "Central Zone",
+    "IA": "Central Zone",
+    "LE": "Central Zone",
+    "MV": "Central Zone",
+    "MW": "Central Zone",
+    "ND": "Central Zone",
+    "OK": "Central Zone",
+    "OZ": "Central Zone",
+    "SD": "Central Zone",
+    "AR": "Central Zone",
 }
 
 # ---------------------------------------------------------------------------
@@ -758,7 +853,7 @@ def detect_swimmer_changes(
 
 
 # ---------------------------------------------------------------------------
-# Live Scraping (Swimcloud, SwimStandards Profile & Rankings, ScoreMeUp Fallback)
+# Live Scraping (Swimcloud, SwimStandards Profile & Rankings, ScoreMeUp LSC/Zone/USA)
 # ---------------------------------------------------------------------------
 def is_cloudflare_blocked(html_text: str) -> bool:
     markers = ["just a moment...", "attention required! | cloudflare", "cf-browser-verification", "challenge-platform"]
@@ -973,6 +1068,80 @@ def scrape_swimstandards_rankings(
     return rows
 
 
+def _build_scoremeup_base_url(scope: str = "usa", lsc: str = "", zone: str = "") -> str:
+    """Resolve ScoreMeUp rankings base URL for USA, an LSC (e.g., PC -> Pacific Swimming), or a Zone."""
+    sc = scope.strip().lower()
+    if sc == "lsc" and lsc.strip():
+        code = lsc.strip().upper()
+        lsc_full = LSC_SCOREMEUP_NAMES.get(code, lsc.strip())
+        return f"{SCOREMEUP_ROOT}/lsc/{urllib.parse.quote(lsc_full)}/rankings"
+    if sc == "zone":
+        zone_full = zone.strip() or LSC_ZONE_NAMES.get(lsc.strip().upper(), "")
+        if zone_full:
+            return f"{SCOREMEUP_ROOT}/zones/{urllib.parse.quote(zone_full)}/rankings"
+    return SCOREMEUP_BASE
+
+
+def _parse_scoremeup_table(soup: BeautifulSoup, lsc_code: str = "") -> list[dict[str, str]]:
+    """Deterministically parse ScoreMeUp ranking tables using header indices (Ranking, Name, Time, ..., Team, Date)."""
+    parsed: list[dict[str, str]] = []
+    cut_prefixes = ("aaaa:", "aaa:", "aa:", "a:", "bb:", "b:", "min:", "jr:", "fut:", "sec:", "ot:")
+
+    for table in soup.select("table"):
+        headers = [clean_leaderboard_text(th.get_text(" ", strip=True)).lower() for th in table.select("thead th, tr th")]
+        team_col_idx = next((i for i, h in enumerate(headers) if h in {"team", "club"}), None)
+        date_col_idx = next((i for i, h in enumerate(headers) if h == "date"), None)
+
+        for row in table.select("tr"):
+            cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in row.find_all("td")]
+            if len(cells) < 4:
+                continue
+            rank_digits = re.sub(r"[^\d]", "", cells[0])
+            if not rank_digits or time_to_seconds(cells[2]) is None:
+                continue
+
+            name_val = cells[1]
+            time_val = cells[2]
+
+            club_val = ""
+            if team_col_idx is not None and team_col_idx < len(cells):
+                club_val = cells[team_col_idx]
+            elif len(cells) >= 8 and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cells[6]):
+                club_val = cells[5]
+            elif len(cells) >= 9 and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cells[7]):
+                club_val = cells[6]
+
+            if not club_val:
+                for extra in cells[3:]:
+                    low = extra.lower()
+                    if not low or extra.isdigit() or re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", extra):
+                        continue
+                    if any(low.startswith(pref) for pref in cut_prefixes) or "(+" in low or "| " in low:
+                        continue
+                    if len(extra) > 2:
+                        club_val = extra
+                        break
+
+            date_val = ""
+            if date_col_idx is not None and date_col_idx < len(cells):
+                date_val = cells[date_col_idx]
+            else:
+                date_val = next((c for c in cells[3:] if re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", c)), "")
+
+            if name_val:
+                parsed.append(
+                    {
+                        "rank": rank_digits,
+                        "name": name_val,
+                        "time": time_val,
+                        "lsc": lsc_code.upper(),
+                        "team": club_val or "USA Swimming",
+                        "date": date_val,
+                    }
+                )
+    return parsed
+
+
 def scrape_scoremeup_fallback(
     page: Any,
     event_name: str,
@@ -980,53 +1149,45 @@ def scrape_scoremeup_fallback(
     age_group: str,
     target_pb_str: str = "",
     above: int = 5,
+    scope: str = "usa",
+    lsc: str = "",
+    zone: str = "",
+    max_pages: int = 12,
 ) -> list[dict[str, str]]:
+    """Scrape ScoreMeUp age-group rankings across USA, LSC (/lsc/Pacific%20Swimming/rankings/...), or Zone."""
     ev_slug = "-".join(event_name.lower().split())
     g_word = "boys" if gender.upper() == "M" else "girls"
     slug = f"{ev_slug}-{g_word}-{age_group}"
+    base_url = _build_scoremeup_base_url(scope=scope, lsc=lsc, zone=zone)
+    lsc_tag = lsc.upper() if scope.strip().lower() == "lsc" else ""
+
     rows: list[dict[str, str]] = []
     seen_entries: set[tuple[str, str, str]] = set()
-    cut_tokens = {"aaaa", "aaa", "aa", "a", "bb", "b", "min", "jr", "fut", "sec", "ot"}
     pb_sec = time_to_seconds(target_pb_str)
 
-    for pg in range(1, 12):
+    for pg in range(1, max_pages + 1):
         if pb_sec is not None:
             faster_count = sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
             slower_count = sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 0.0) > pb_sec)
             if faster_count >= (above + 2) and slower_count >= (above + 2):
                 break
         try:
-            page.goto(f"{SCOREMEUP_BASE}/{slug}?page={pg}", wait_until="domcontentloaded", timeout=18000)
+            url = f"{base_url}/{slug}" + (f"?page={pg}" if pg > 1 else "")
+            page.goto(url, wait_until="domcontentloaded", timeout=18000)
             page.wait_for_timeout(1300)
+            soup = BeautifulSoup(page.content(), "lxml")
+            parsed_page = _parse_scoremeup_table(soup, lsc_code=lsc_tag)
             page_rows = 0
-            for row in BeautifulSoup(page.content(), "lxml").select("table tr"):
-                cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in row.find_all(["td", "th"])]
-                if len(cells) >= 4 and cells[0].isdigit() and time_to_seconds(cells[2]) is not None:
-                    club_val = ""
-                    for extra in cells[3:]:
-                        low = extra.lower()
-                        if any(tok == low.split()[0] for tok in cut_tokens if low):
-                            continue
-                        if len(extra) > 2 and not re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", extra):
-                            club_val = extra
-                            break
-                    sig = (cells[0], cells[1].lower(), cells[2])
-                    if sig not in seen_entries:
-                        seen_entries.add(sig)
-                        rows.append(
-                            {
-                                "rank": cells[0],
-                                "name": cells[1],
-                                "time": cells[2],
-                                "lsc": "",
-                                "team": club_val or "USA Swimming",
-                                "date": "",
-                            }
-                        )
-                        page_rows += 1
+            for item in parsed_page:
+                sig = (item["rank"], item["name"].lower(), item["time"])
+                if sig not in seen_entries:
+                    seen_entries.add(sig)
+                    rows.append(item)
+                    page_rows += 1
             if page_rows == 0:
                 break
-        except Exception:
+        except Exception as exc:
+            print(f"[WARN] ScoreMeUp {scope} scrape skipped ({slug} p{pg}): {exc}")
             break
     return rows
 
@@ -1070,15 +1231,30 @@ def merge_ranking_boards(
     primary_rows: list[dict[str, str]],
     supplemental_rows: list[dict[str, str]],
 ) -> list[dict[str, str]]:
-    """Combine ranking sources without duplicating swimmers."""
-    merged: list[dict[str, str]] = []
-    seen_names: set[str] = set()
+    """Combine ranking sources without duplicating swimmers, keeping the fastest time and best metadata."""
+    merged_by_name: dict[str, dict[str, str]] = {}
     for row in list(primary_rows) + list(supplemental_rows):
         n_key = clean_leaderboard_text(row.get("name", "")).lower()
-        if not n_key or n_key in seen_names:
+        if not n_key:
             continue
-        seen_names.add(n_key)
-        merged.append(row)
+        cand_sec = time_to_seconds(row.get("time", "")) or 999.0
+        existing = merged_by_name.get(n_key)
+        if existing is None:
+            merged_by_name[n_key] = dict(row)
+        else:
+            ex_sec = time_to_seconds(existing.get("time", "")) or 999.0
+            if cand_sec < ex_sec:
+                updated = dict(row)
+                if not updated.get("swimcloud_id") and existing.get("swimcloud_id"):
+                    updated["swimcloud_id"] = existing["swimcloud_id"]
+                merged_by_name[n_key] = updated
+            else:
+                if not existing.get("swimcloud_id") and row.get("swimcloud_id"):
+                    existing["swimcloud_id"] = row["swimcloud_id"]
+                if existing.get("team") in {"", "USA Swimming"} and row.get("team") not in {"", "USA Swimming"}:
+                    existing["team"] = row["team"]
+
+    merged = list(merged_by_name.values())
     merged.sort(key=lambda r: time_to_seconds(r.get("time", "")) or 999.0)
     return merged
 
@@ -2270,6 +2446,40 @@ def main() -> None:
             nat_seed_rows = normalize_seed_entries(swimmer.get("national_top_seed"), default_lsc="")
             lsc_seed_rows = normalize_seed_entries(swimmer.get("lsc_top_seed"), default_lsc=lsc)
 
+            # 1. LSC Board (Section D): SwimStandards LSC -> ScoreMeUp /lsc/{LSC}/rankings -> USA club-filtered fallback
+            lsc_key = (f"{primary_scy_ev}|{gender}|{age_group}", f"lsc:{lsc.lower()}")
+            if lsc_key not in leaderboard_cache:
+                lsc_rows = scrape_swimstandards_rankings(
+                    page,
+                    primary_scy_ev,
+                    gender,
+                    age_group,
+                    lsc=lsc,
+                    target_pb_str=primary_pb_str,
+                    above=5,
+                    blocked_state=blocked_state,
+                )
+                slower_in_lsc = (
+                    sum(1 for r in lsc_rows if (time_to_seconds(r.get("time", "")) or 0.0) > pb_sec)
+                    if pb_sec is not None
+                    else len(lsc_rows)
+                )
+                if not lsc_rows or slower_in_lsc < 5:
+                    smu_lsc_rows = scrape_scoremeup_fallback(
+                        page,
+                        primary_scy_ev,
+                        gender,
+                        age_group,
+                        target_pb_str=primary_pb_str,
+                        above=5,
+                        scope="lsc",
+                        lsc=lsc,
+                        max_pages=4,
+                    )
+                    lsc_rows = merge_ranking_boards(lsc_rows, smu_lsc_rows)
+                leaderboard_cache[lsc_key] = lsc_rows
+
+            # 2. National Board (Section C): SwimStandards USA -> ScoreMeUp USA + Zone + LSC rows
             usa_key = (f"{primary_scy_ev}|{gender}|{age_group}", "usa")
             if usa_key not in leaderboard_cache:
                 usas_rows = scrape_swimstandards_rankings(
@@ -2288,34 +2498,51 @@ def main() -> None:
                     else len(usas_rows)
                 )
                 if not usas_rows or slower_in_usas < 5:
-                    smu_rows = scrape_scoremeup_fallback(
-                        page, primary_scy_ev, gender, age_group, target_pb_str=primary_pb_str, above=5
+                    smu_usa_rows = scrape_scoremeup_fallback(
+                        page,
+                        primary_scy_ev,
+                        gender,
+                        age_group,
+                        target_pb_str=primary_pb_str,
+                        above=5,
+                        scope="usa",
+                        max_pages=12,
                     )
-                    usas_rows = merge_ranking_boards(usas_rows, smu_rows)
-                leaderboard_cache[usa_key] = usas_rows
-            full_board = merge_ranking_boards(nat_seed_rows, leaderboard_cache[usa_key])
+                    usas_rows = merge_ranking_boards(usas_rows, smu_usa_rows)
 
-            lsc_key = (f"{primary_scy_ev}|{gender}|{age_group}", lsc.lower())
-            if lsc_key not in leaderboard_cache:
-                lsc_rows = scrape_swimstandards_rankings(
-                    page,
-                    primary_scy_ev,
-                    gender,
-                    age_group,
-                    lsc=lsc,
-                    target_pb_str=primary_pb_str,
-                    above=5,
-                    blocked_state=blocked_state,
-                )
-                kws = LSC_CLUB_KEYWORDS.get(lsc, [])
-                board_lsc_matches = [
-                    r for r in leaderboard_cache[usa_key]
-                    if any(kw in r.get("team", "").lower() for kw in kws)
-                    or swimmer["name"].lower() in r["name"].lower()
-                ]
-                lsc_rows = merge_ranking_boards(lsc_rows, board_lsc_matches)
-                leaderboard_cache[lsc_key] = lsc_rows
-            lsc_board = merge_ranking_boards(lsc_seed_rows, leaderboard_cache[lsc_key])
+                zone_name = LSC_ZONE_NAMES.get(lsc, "")
+                if zone_name:
+                    smu_zone_rows = scrape_scoremeup_fallback(
+                        page,
+                        primary_scy_ev,
+                        gender,
+                        age_group,
+                        target_pb_str=primary_pb_str,
+                        above=5,
+                        scope="zone",
+                        lsc=lsc,
+                        zone=zone_name,
+                        max_pages=4,
+                    )
+                    usas_rows = merge_ranking_boards(usas_rows, smu_zone_rows)
+
+                leaderboard_cache[usa_key] = usas_rows
+
+            combined_usa_rows = merge_ranking_boards(
+                leaderboard_cache[usa_key],
+                leaderboard_cache[lsc_key],
+            )
+            full_board = merge_ranking_boards(nat_seed_rows, combined_usa_rows)
+
+            kws = LSC_CLUB_KEYWORDS.get(lsc, [])
+            board_lsc_matches = [
+                r for r in combined_usa_rows
+                if r.get("lsc", "").upper() == lsc
+                or any(kw in r.get("team", "").lower() for kw in kws)
+                or swimmer["name"].lower() in r["name"].lower()
+            ]
+            combined_lsc_rows = merge_ranking_boards(leaderboard_cache[lsc_key], board_lsc_matches)
+            lsc_board = merge_ranking_boards(lsc_seed_rows, combined_lsc_rows)
 
             radar_older: list[dict[str, str]] = []
             if primary_scy_ev == "100 Y Breast" and gender == "M":
@@ -2325,7 +2552,7 @@ def main() -> None:
                         page, primary_scy_ev, "M", "17-18", lsc="", blocked_state=blocked_state
                     )
                     if not r17:
-                        r17 = scrape_scoremeup_fallback(page, primary_scy_ev, "M", "17-18")
+                        r17 = scrape_scoremeup_fallback(page, primary_scy_ev, "M", "17-18", scope="usa", max_pages=6)
                     leaderboard_cache[key_1718] = r17
                 radar_older = [
                     r for r in leaderboard_cache[key_1718]
