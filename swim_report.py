@@ -683,6 +683,24 @@ def compute_achieved_cuts(
 # ---------------------------------------------------------------------------
 # Head-to-Head Competition Window (Directly Above & Below Swimmer)
 # ---------------------------------------------------------------------------
+def _is_valid_club_name(val: str) -> bool:
+    """Return True if a candidate string looks like a club/team rather than a time standard or date."""
+    low = clean_leaderboard_text(val).lower()
+    if not low or low.isdigit() or len(low) < 2:
+        return False
+    if re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", low) or re.match(r"^\d{4}-\d{2}-\d{2}$", low):
+        return False
+    if re.match(r"^(aaaa|aaa|aa|a|bb|b)\s*:?\s*(min|max)?\b", low):
+        return False
+    standard_tokens = (
+        "aaaa min", "aaa min", "aa min", "a min", "bb min", "b min",
+        "to next standard", "time standard", "(+", "| ", "min)",
+    )
+    if any(tok in low for tok in standard_tokens):
+        return False
+    return True
+
+
 def build_competition_window(
     board: list[dict[str, str]],
     swimmer_name: str,
@@ -698,6 +716,7 @@ def build_competition_window(
 
     deduped: list[dict[str, Any]] = []
     seen_names: set[str] = set()
+    clean_self_club = clean_leaderboard_text(swimmer_club)
 
     for r in board:
         t_s = time_to_seconds(r.get("time", ""))
@@ -709,11 +728,14 @@ def build_competition_window(
         seen_names.add(name_key)
 
         is_self = swimmer_name.lower() in name_key
+        raw_team = clean_leaderboard_text(r.get("team", ""))
+        team_val = clean_self_club if (is_self and clean_self_club) else (raw_team if _is_valid_club_name(raw_team) else "—")
+
         entry = {
             "rank": r.get("rank", ""),
             "name": clean_leaderboard_text(r["name"]),
             "swimcloud_id": swimmer_id if is_self else r.get("swimcloud_id", ""),
-            "team": clean_leaderboard_text(r.get("team", "")),
+            "team": team_val,
             "lsc": r.get("lsc", ""),
             "time": r["time"],
             "time_sec": t_s,
@@ -744,7 +766,7 @@ def build_competition_window(
                 "rank": est_rank,
                 "name": swimmer_name,
                 "swimcloud_id": swimmer_id,
-                "team": swimmer_club,
+                "team": clean_self_club or "—",
                 "lsc": "",
                 "time": swimmer_pb_str,
                 "time_sec": pb_sec,
@@ -1040,7 +1062,7 @@ def scrape_swimstandards_rankings(
                         time_val = clean_c
                     elif not date_val and re.match(r"^\d{4}-\d{2}-\d{2}$|^\d{1,2}/\d{1,2}/\d{2,4}$", clean_c):
                         date_val = clean_c
-                    elif not team_val and not clean_c.isdigit() and len(clean_c) >= 2 and not clean_c.startswith("<"):
+                    elif not team_val and _is_valid_club_name(clean_c) and not clean_c.startswith("<"):
                         team_val = clean_c
 
                 if raw_name and time_to_seconds(time_val) is not None:
@@ -1053,7 +1075,7 @@ def scrape_swimstandards_rankings(
                                 "name": raw_name,
                                 "time": time_val,
                                 "lsc": lsc.upper(),
-                                "team": team_val or "USA Swimming",
+                                "team": team_val or "—",
                                 "date": date_val,
                             }
                         )
@@ -1083,9 +1105,8 @@ def _build_scoremeup_base_url(scope: str = "usa", lsc: str = "", zone: str = "")
 
 
 def _parse_scoremeup_table(soup: BeautifulSoup, lsc_code: str = "") -> list[dict[str, str]]:
-    """Deterministically parse ScoreMeUp ranking tables using header indices (Ranking, Name, Time, ..., Team, Date)."""
+    """Deterministically parse ScoreMeUp ranking tables using header indices while skipping time standards."""
     parsed: list[dict[str, str]] = []
-    cut_prefixes = ("aaaa:", "aaa:", "aa:", "a:", "bb:", "b:", "min:", "jr:", "fut:", "sec:", "ot:")
 
     for table in soup.select("table"):
         headers = [clean_leaderboard_text(th.get_text(" ", strip=True)).lower() for th in table.select("thead th, tr th")]
@@ -1104,21 +1125,16 @@ def _parse_scoremeup_table(soup: BeautifulSoup, lsc_code: str = "") -> list[dict
             time_val = cells[2]
 
             club_val = ""
-            if team_col_idx is not None and team_col_idx < len(cells):
+            if team_col_idx is not None and team_col_idx < len(cells) and _is_valid_club_name(cells[team_col_idx]):
                 club_val = cells[team_col_idx]
-            elif len(cells) >= 8 and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cells[6]):
+            elif len(cells) >= 8 and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cells[6]) and _is_valid_club_name(cells[5]):
                 club_val = cells[5]
-            elif len(cells) >= 9 and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cells[7]):
+            elif len(cells) >= 9 and re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", cells[7]) and _is_valid_club_name(cells[6]):
                 club_val = cells[6]
 
             if not club_val:
                 for extra in cells[3:]:
-                    low = extra.lower()
-                    if not low or extra.isdigit() or re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", extra):
-                        continue
-                    if any(low.startswith(pref) for pref in cut_prefixes) or "(+" in low or "| " in low:
-                        continue
-                    if len(extra) > 2:
+                    if _is_valid_club_name(extra):
                         club_val = extra
                         break
 
@@ -1135,7 +1151,7 @@ def _parse_scoremeup_table(soup: BeautifulSoup, lsc_code: str = "") -> list[dict
                         "name": name_val,
                         "time": time_val,
                         "lsc": lsc_code.upper(),
-                        "team": club_val or "USA Swimming",
+                        "team": club_val or "—",
                         "date": date_val,
                     }
                 )
@@ -1209,7 +1225,8 @@ def normalize_seed_entries(
             continue
         rank_val = str(item.get("rank") or "").strip()
         rank_digits = re.sub(r"[^\d]", "", rank_val) or rank_val
-        team_val = clean_leaderboard_text(str(item.get("team") or "")) or "USA Swimming"
+        raw_team = clean_leaderboard_text(str(item.get("team") or ""))
+        team_val = raw_team if _is_valid_club_name(raw_team) else "—"
         lsc_val = str(item.get("lsc") or default_lsc or "").strip().upper()
         sc_id_val = str(item.get("swimcloud_id") or "").strip()
         date_val = clean_leaderboard_text(str(item.get("date") or ""))
@@ -1247,11 +1264,13 @@ def merge_ranking_boards(
                 updated = dict(row)
                 if not updated.get("swimcloud_id") and existing.get("swimcloud_id"):
                     updated["swimcloud_id"] = existing["swimcloud_id"]
+                if not _is_valid_club_name(updated.get("team", "")) and _is_valid_club_name(existing.get("team", "")):
+                    updated["team"] = existing["team"]
                 merged_by_name[n_key] = updated
             else:
                 if not existing.get("swimcloud_id") and row.get("swimcloud_id"):
                     existing["swimcloud_id"] = row["swimcloud_id"]
-                if existing.get("team") in {"", "USA Swimming"} and row.get("team") not in {"", "USA Swimming"}:
+                if not _is_valid_club_name(existing.get("team", "")) and _is_valid_club_name(row.get("team", "")):
                     existing["team"] = row["team"]
 
     merged = list(merged_by_name.values())
@@ -1867,7 +1886,7 @@ def build_web_dashboard(
     if radar_older:
         r_trs = "".join(
             f"<tr><td>{render_swimmer_link(r['name'], id_cache, explicit_id=r.get('swimcloud_id'), bold=True)}</td>"
-            f"<td class='mono'><strong>{r['time']}</strong></td><td>17–18 (#{r['rank']})</td><td>{r['team']}</td><td>National 17–18 Sub-56.00</td></tr>"
+            f"<td class='mono'><strong>{r['time']}</strong></td><td>17–18 (#{r['rank']})</td><td>{r['team'] if _is_valid_club_name(r.get('team', '')) else '—'}</td><td>National 17–18 Sub-56.00</td></tr>"
             for r in radar_older[:10]
         )
         radar_rows_html = f"""
