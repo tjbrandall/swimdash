@@ -905,7 +905,7 @@ def scrape_swimstandards_rankings(
     above: int = 5,
     max_pages: int = 4,
 ) -> list[dict[str, str]]:
-    """Scrape public unpaywalled rankings starting at #1 from SwimStandards."""
+    """Scrape public unpaywalled rankings starting at #1 from SwimStandards (with DOM/route diagnostics)."""
     base_slug = _event_to_swimstandards_slug(event_name, gender, age_group, lsc=lsc)
     rows: list[dict[str, str]] = []
     seen_entries: set[tuple[str, str, str]] = set()
@@ -920,12 +920,33 @@ def scrape_swimstandards_rankings(
 
         url = f"{SWIMSTANDARDS_BASE}/rankings/{base_slug}" + (f"?page={pg}" if pg > 1 else "")
         try:
-            page.goto(url, wait_until="domcontentloaded", timeout=20000)
-            page.wait_for_timeout(1600)
+            resp = page.goto(url, wait_until="domcontentloaded", timeout=20000)
+            page.wait_for_timeout(2000)
             soup = BeautifulSoup(page.content(), "lxml")
-            page_added = 0
+            all_trs = soup.select("table tr")
 
-            for tr in soup.select("table tr"):
+            if pg == 1:
+                status_code = resp.status if resp else "N/A"
+                title_txt = clean_leaderboard_text(soup.title.get_text(" ", strip=True)) if soup.title else "No <title>"
+                ranking_hrefs = list(
+                    dict.fromkeys(
+                        a.get("href", "")
+                        for a in soup.select("a[href*='ranking']")
+                        if a.get("href")
+                    )
+                )[:6]
+                sample_trs = [
+                    [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
+                    for tr in all_trs[:4]
+                ]
+                print(
+                    f"[DEBUG-SS] req={url} | final={page.url} | status={status_code} | "
+                    f"title='{title_txt}' | trs={len(all_trs)} | ranking_links={ranking_hrefs}"
+                )
+                print(f"[DEBUG-SS-ROWS] sample_trs={sample_trs}")
+
+            page_added = 0
+            for tr in all_trs:
                 cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
                 if len(cells) < 4:
                     continue
