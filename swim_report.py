@@ -874,8 +874,18 @@ def detect_swimmer_changes(
 # Live Scraping (Swimcloud, SwimStandards Profile & Rankings, ScoreMeUp LSC/Zone/USA)
 # ---------------------------------------------------------------------------
 def is_cloudflare_blocked(html_text: str) -> bool:
-    markers = ["just a moment...", "attention required! | cloudflare", "cf-browser-verification", "challenge-platform"]
+    """True only for Cloudflare's interstitial challenge page.
+
+    Normal Swimcloud pages also load a /cdn-cgi/challenge-platform/ script, so
+    that string must not count as a block ( it made every fetch look blocked ).
+    """
     lower = html_text.lower()
+    markers = [
+        "<title>just a moment...</title>",
+        "attention required! | cloudflare",
+        "cf-browser-verification",
+        "performing security verification",
+    ]
     return any(m in lower for m in markers)
 
 
@@ -1005,7 +1015,7 @@ def try_scrape_swimcloud(page: Any, swimmer_id: str, id_cache: dict[str, str]) -
         prof_html = page.content()
         if (resp_prof and resp_prof.status in {403, 429, 503}) or is_cloudflare_blocked(prof_html):
             result["error"] = f"profile blocked (status {resp_prof.status if resp_prof else '?'})"
-            return result
+            return _report_swimcloud(result, swimmer_id)
         harvest_swimcloud_links_from_soup(BeautifulSoup(prof_html, "lxml"), id_cache)
         result.update(parse_swimcloud_profile(prof_html))
 
@@ -1017,7 +1027,7 @@ def try_scrape_swimcloud(page: Any, swimmer_id: str, id_cache: dict[str, str]) -
         times_html = page.content()
         if (resp_times and resp_times.status in {403, 429, 503}) or is_cloudflare_blocked(times_html):
             result["error"] = f"times blocked (status {resp_times.status if resp_times else '?'})"
-            return result
+            return _report_swimcloud(result, swimmer_id)
         harvest_swimcloud_links_from_soup(BeautifulSoup(times_html, "lxml"), id_cache)
         result["times"] = parse_swimcloud_times(times_html)
         result["ok"] = bool(result["times"])
@@ -1025,8 +1035,14 @@ def try_scrape_swimcloud(page: Any, swimmer_id: str, id_cache: dict[str, str]) -
             result["error"] = "times table empty"
     except Exception as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
-    if not result["ok"]:
-        print(f"[WARN] Swimcloud fetch failed for {swimmer_id}: {result['error']}")
+    return _report_swimcloud(result, swimmer_id)
+
+
+def _report_swimcloud(result: dict[str, Any], swimmer_id: str) -> dict[str, Any]:
+    if result["ok"]:
+        print(f"[OK] Swimcloud {swimmer_id}: {len(result['times'])} best times, PI {result['power_index']}, class rank {result['class_rank']}", flush=True)
+    else:
+        print(f"[WARN] Swimcloud fetch failed for {swimmer_id}: {result['error']}", flush=True)
     return result
 
 
