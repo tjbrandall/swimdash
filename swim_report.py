@@ -1031,6 +1031,41 @@ def scrape_scoremeup_fallback(
     return rows
 
 
+def normalize_seed_entries(
+    raw_seed: Any,
+    default_lsc: str = "",
+) -> list[dict[str, str]]:
+    """Normalize optional seed rows from swimmers.json into ranking board format."""
+    if not isinstance(raw_seed, list):
+        return []
+    normalized: list[dict[str, str]] = []
+    for item in raw_seed:
+        if not isinstance(item, dict):
+            continue
+        name_val = clean_leaderboard_text(str(item.get("name") or ""))
+        time_val = clean_leaderboard_text(_extract_time_string(item.get("time")))
+        if not name_val or time_to_seconds(time_val) is None:
+            continue
+        rank_val = str(item.get("rank") or "").strip()
+        rank_digits = re.sub(r"[^\d]", "", rank_val) or rank_val
+        team_val = clean_leaderboard_text(str(item.get("team") or "")) or "USA Swimming"
+        lsc_val = str(item.get("lsc") or default_lsc or "").strip().upper()
+        sc_id_val = str(item.get("swimcloud_id") or "").strip()
+        date_val = clean_leaderboard_text(str(item.get("date") or ""))
+        normalized.append(
+            {
+                "rank": rank_digits,
+                "name": name_val,
+                "time": time_val,
+                "lsc": lsc_val,
+                "team": team_val,
+                "date": date_val,
+                "swimcloud_id": sc_id_val,
+            }
+        )
+    return normalized
+
+
 def merge_ranking_boards(
     primary_rows: list[dict[str, str]],
     supplemental_rows: list[dict[str, str]],
@@ -2232,6 +2267,9 @@ def main() -> None:
             primary_pb_str = current_pbs.get(primary_scy_ev, {}).get("time", "")
             pb_sec = time_to_seconds(primary_pb_str)
 
+            nat_seed_rows = normalize_seed_entries(swimmer.get("national_top_seed"), default_lsc="")
+            lsc_seed_rows = normalize_seed_entries(swimmer.get("lsc_top_seed"), default_lsc=lsc)
+
             usa_key = (f"{primary_scy_ev}|{gender}|{age_group}", "usa")
             if usa_key not in leaderboard_cache:
                 usas_rows = scrape_swimstandards_rankings(
@@ -2255,7 +2293,7 @@ def main() -> None:
                     )
                     usas_rows = merge_ranking_boards(usas_rows, smu_rows)
                 leaderboard_cache[usa_key] = usas_rows
-            full_board = leaderboard_cache[usa_key]
+            full_board = merge_ranking_boards(nat_seed_rows, leaderboard_cache[usa_key])
 
             lsc_key = (f"{primary_scy_ev}|{gender}|{age_group}", lsc.lower())
             if lsc_key not in leaderboard_cache:
@@ -2271,13 +2309,13 @@ def main() -> None:
                 )
                 kws = LSC_CLUB_KEYWORDS.get(lsc, [])
                 board_lsc_matches = [
-                    r for r in full_board
+                    r for r in leaderboard_cache[usa_key]
                     if any(kw in r.get("team", "").lower() for kw in kws)
                     or swimmer["name"].lower() in r["name"].lower()
                 ]
                 lsc_rows = merge_ranking_boards(lsc_rows, board_lsc_matches)
                 leaderboard_cache[lsc_key] = lsc_rows
-            lsc_board = leaderboard_cache[lsc_key]
+            lsc_board = merge_ranking_boards(lsc_seed_rows, leaderboard_cache[lsc_key])
 
             radar_older: list[dict[str, str]] = []
             if primary_scy_ev == "100 Y Breast" and gender == "M":
