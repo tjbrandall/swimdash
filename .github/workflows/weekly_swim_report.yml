@@ -15,7 +15,9 @@ on:
 
     # 2. Weekdays ~3x/day during PST (7:00 AM, 1:00 PM, 7:00 PM PST = 15:00, 21:00, 03:00 UTC next day)
     #    Note: 03:00 UTC on Tue–Sat corresponds to 7:00 PM PST on Mon–Fri
-    - cron: "0 15,21 * * 1-5"
+    #    (Monday 7 AM is already covered by the digest cron above, so it is left out here.)
+    - cron: "0 15 * * 2-5"
+    - cron: "0 21 * * 1-5"
     - cron: "0 3 * * 2-6"
 
     # 3. Weekends every 15 minutes during meet hours:
@@ -32,7 +34,9 @@ permissions:
 
 jobs:
   build-and-notify:
-    runs-on: ubuntu-latest
+    # Swimcloud blocks GitHub's cloud runners. Set the repository variable
+    # SWIMDASH_RUNNER to "self-hosted" to run on a home machine instead.
+    runs-on: ${{ vars.SWIMDASH_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -45,8 +49,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install beautifulsoup4 lxml playwright
-          playwright install chromium
+          pip install -r requirements.txt
+          python -m playwright install chromium
 
       - name: Run Swim Report & Alerts
         env:
