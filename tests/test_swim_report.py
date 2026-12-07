@@ -110,3 +110,47 @@ def test_fastest_pbs_keeps_high_school_time_missing_from_scoremeup():
 def test_scoremeup_slug():
     assert sr.scoremeup_slug_for({"name": "Jane Q. Doe"}) == "jane-q-doe"
     assert sr.scoremeup_slug_for({"name": "x", "scoremeup_slug": "jane-doe-1"}) == "jane-doe-1"
+
+
+def test_parse_pacswim_results_index():
+    meets = sr.parse_pacswim_results_index((FIX / "pacswim_index.html").read_text(), 2026)
+    assert meets == [{
+        "url": "https://www.pacswim.org/userfiles/meets/documents/1/example-senior-08nov2026-wodob.zip",
+        "meet": "Example Senior SCY Meet (host: EXA)",
+        "end_date": "2026-11-08",
+    }]
+
+
+def test_parse_sdif_swims_uses_prelim_and_final_not_seed():
+    text = (FIX / "pacswim_meet.cl2").read_text()
+    swims = sr.parse_sdif_swims(text, "Swimmer", "Test")
+    assert swims == [
+        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "Test Valley Winter Invite"},
+        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "Test Valley Winter Invite"},
+        {"event": "200 Y IM", "time": "2:03.40", "date": "2026-11-07", "meet": "Test Valley Winter Invite"},
+    ]
+
+
+def test_read_results_zip_and_best_times():
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("meet.hy3", "ignored")
+        zf.writestr("meet.cl2", (FIX / "pacswim_meet.cl2").read_bytes())
+    text = sr.read_results_zip(buf.getvalue())
+    cache = {"seen": {"u": {"meet": "M", "end_date": "2026-11-08", "swims": sr.parse_sdif_swims(text, "Swimmer", "Test")}}}
+    best = sr.pacswim_best_times(cache)
+    assert best["100 Y Breast"]["time"] == "56.80"
+    assert best["100 Y Breast"]["source"] == "pacswim"
+    assert best["200 Y IM"]["course"] == "SCY"
+    assert sr.pacswim_recent_meets(cache) == ["M (2026-11-08)"]
+
+
+def test_pi_goal_hint_is_not_inverted():
+    goal, hint = sr.resolve_pi_goal({}, 20.97)
+    assert 18.60 <= goal < 20.97
+    assert "Beat" not in hint
+    goal, hint = sr.resolve_pi_goal({"pi_goal": 18.6}, 20.97)
+    assert goal == 18.6 and "to go" in hint
