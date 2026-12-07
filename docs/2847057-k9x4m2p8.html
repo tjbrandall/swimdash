@@ -65,7 +65,7 @@
       <h1><a href="https://www.swimcloud.com/swimmer/2847057/" target="_blank" rel="noopener noreferrer">James Brandall</a></h1>
       <div class="sub">
         QuickSilver Swimming &bull; Leland '28
-         &bull; Penn State Commit &bull; Sunday, Dec 06, 2026
+         &bull; Penn State Commit &bull; Monday, Dec 07, 2026
       </div>
     </div>
 
@@ -101,6 +101,46 @@
     </div>
 
     
+        <div class="chart-box">
+          <div class="small" style="font-weight:700;margin-bottom:6px;">Season Progression Trend (100 Y Breast &amp; Power Index)</div>
+          <canvas id="trendChart" height="100"></canvas>
+        </div>
+        <script>
+          const ctx = document.getElementById('trendChart');
+          new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: ["2026-12-06", "2026-12-07"],
+              datasets: [
+                {
+                  label: 'Recruiting Power Index (Lower = Faster)',
+                  data: [20.97, 17.74],
+                  borderColor: '#4338ca',
+                  backgroundColor: 'rgba(67,56,202,0.1)',
+                  yAxisID: 'y',
+                  tension: 0.25
+                },
+                {
+                  label: '100 Y Breast (Seconds)',
+                  data: [55.92, 55.92],
+                  borderColor: '#0284c7',
+                  backgroundColor: 'rgba(2,132,199,0.1)',
+                  yAxisID: 'y1',
+                  tension: 0.25
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              interaction: { mode: 'index', intersect: false },
+              scales: {
+                y: { type: 'linear', position: 'left', title: { display: true, text: 'Power Index' } },
+                y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Seconds' } }
+              }
+            }
+          });
+        </script>
+        
 
     <h2>2. James's 3 Core Races &amp; Goal Progress</h2>
     
@@ -359,7 +399,7 @@
     <div class="table-wrap">
       <table>
         <thead><tr><th>Target Meet / Deadline</th><th>Date &amp; Location</th><th>Countdown</th><th>Where James Stands</th></tr></thead>
-        <tbody><tr><td><strong>2026 Speedo Winter Junior Championships – West</strong></td><td>Dec 09, 2026 &bull; Austin, TX</td><td class='accent'>0 wks (3d)</td><td class='small'>Qualified (100m Breast)</td></tr><tr><td><strong>2027 TYR Futures Championships (Long Course)</strong></td><td>Jul 28, 2027 &bull; Multi-Site (West)</td><td class='accent'>33 wks (234d)</td><td class='small'>Qualified (50 / 100 / 200 Breast)</td></tr><tr><td><strong>2027 Speedo Summer Junior Nationals (Long Course)</strong></td><td>Aug 02, 2027 &bull; Huntsville, AL</td><td class='accent'>34 wks (239d)</td><td class='small'>Qualified (50m & 100m Breast)</td></tr><tr><td><strong>2027 Speedo Winter Junior Championships (Short Course)</strong></td><td>Dec 08, 2027 &bull; West Site (TBD)</td><td class='accent'>52 wks (367d)</td><td class='small'>0.43s away in 100y Breast (Senior Taper)</td></tr><tr><td><strong>2028 U.S. Olympic Trials Qualifying Window Closes</strong></td><td>May 30, 2028 &bull; Window Open (Dec 2, 2026 – May 30, 2028)</td><td class='accent'>77 wks (541d)</td><td class='small'>1.11s away in 50m Breast (28.09 cut)</td></tr><tr><td><strong>2028 U.S. Olympic Team Trials (Long Course)</strong></td><td>Jun 09, 2028 &bull; Indianapolis, IN (Lucas Oil Stadium)</td><td class='accent'>78 wks (551d)</td><td class='small'>Summer Before Penn State</td></tr></tbody>
+        <tbody><tr><td><strong>2026 Speedo Winter Junior Championships – West</strong></td><td>Dec 09, 2026 &bull; Austin, TX</td><td class='accent'>0 wks (2d)</td><td class='small'>Qualified (100m Breast)</td></tr><tr><td><strong>2027 TYR Futures Championships (Long Course)</strong></td><td>Jul 28, 2027 &bull; Multi-Site (West)</td><td class='accent'>33 wks (233d)</td><td class='small'>Qualified (50 / 100 / 200 Breast)</td></tr><tr><td><strong>2027 Speedo Summer Junior Nationals (Long Course)</strong></td><td>Aug 02, 2027 &bull; Huntsville, AL</td><td class='accent'>34 wks (238d)</td><td class='small'>Qualified (50m & 100m Breast)</td></tr><tr><td><strong>2027 Speedo Winter Junior Championships (Short Course)</strong></td><td>Dec 08, 2027 &bull; West Site (TBD)</td><td class='accent'>52 wks (366d)</td><td class='small'>0.43s away in 100y Breast (Senior Taper)</td></tr><tr><td><strong>2028 U.S. Olympic Trials Qualifying Window Closes</strong></td><td>May 30, 2028 &bull; Window Open (Dec 2, 2026 – May 30, 2028)</td><td class='accent'>77 wks (540d)</td><td class='small'>1.11s away in 50m Breast (28.09 cut)</td></tr><tr><td><strong>2028 U.S. Olympic Team Trials (Long Course)</strong></td><td>Jun 09, 2028 &bull; Indianapolis, IN (Lucas Oil Stadium)</td><td class='accent'>78 wks (550d)</td><td class='small'>Summer Before Penn State</td></tr></tbody>
       </table>
     </div>
 
@@ -418,7 +458,7 @@
     <h2>Appendix: Reference Math &amp; Full Event Sheet</h2>
     <div class="callout">
       <strong>How Swimcloud Recruiting Index (17.74) Is Calculated:</strong> Swimcloud scores every event on a 1–100 scale (lower = faster; 1.00 = NCAA D1 standard)
-      and combines a swimmer's top 4 distinct events. Dropping 100 Y Breast to 55.00 and 200 Y Breast to 2:02.50 improves the composite score from <strong>17.74</strong> to <strong>18.60</strong>.
+      and combines a swimmer's top 4 distinct events. Active target benchmark is <strong>18.60</strong>; dropping 100 Y Breast to 55.00 and 200 Y Breast to 2:02.50 further improves the composite score.
     </div>
     <div class="grid-4"><div class='stat'><div class='lbl'>Slot #1 (100% Weight)</div><div class='val' style='font-size:17px;'>100 L Breast</div><div class='hint'><strong>1:03.85</strong> &rarr; 16.30 pts</div></div><div class='stat'><div class='lbl'>Slot #2 (100% Weight)</div><div class='val' style='font-size:17px;'>50 L Breast</div><div class='hint'><strong>29.20</strong> &rarr; 18.27 pts</div></div><div class='stat'><div class='lbl'>Slot #3 (25% Weight)</div><div class='val' style='font-size:17px;'>200 L Breast</div><div class='hint'><strong>2:19.40</strong> &rarr; 20.15 pts</div></div><div class='stat'><div class='lbl'>Slot #4 (2% Weight)</div><div class='val' style='font-size:17px;'>200 Y IM</div><div class='hint'><strong>1:54.10</strong> &rarr; 33.48 pts</div></div></div>
 
