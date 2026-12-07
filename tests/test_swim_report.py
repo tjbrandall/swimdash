@@ -81,3 +81,10 @@ def test_rank_alert_needs_a_previous_rank():
 def test_freshness_label():
     assert sr.freshness_label(True, "2026-12-07T19:30:00+00:00") == "Swimcloud, updated Mon Dec 7, 11:30 AM PT"
     assert "last confirmed never" in sr.freshness_label(False, None)
+
+
+def test_cloudflare_check_ignores_normal_pages():
+    normal = '<html><head><title>Swimmer | Swimcloud</title></head><body><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></body></html>'
+    challenge = '<html><head><title>Just a moment...</title></head><body>Performing security verification</body></html>'
+    assert not sr.is_cloudflare_blocked(normal)
+    assert sr.is_cloudflare_blocked(challenge)
