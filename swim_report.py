@@ -1026,7 +1026,6 @@ def scrape_usaswimming_rankings(
             search_btn.click()
         page.wait_for_timeout(2800)
 
-        # Ensure Time column is sorted ascending (fastest first) if clickable
         time_hdr = page.locator("th:has-text('Time'), [role='columnheader']:has-text('Time')").first
         if time_hdr.count() > 0:
             aria_sort = (time_hdr.get_attribute("aria-sort") or "").lower()
@@ -1444,78 +1443,6 @@ def build_web_dashboard(
     primary_scy_sec = primary_hero["scy_sec"] if (primary_hero and primary_hero["scy_sec"]) else None
     primary_pb_str = current_pbs.get(primary_scy_ev, {}).get("time", "—")
 
-    distinct_points: list[dict[str, Any]] = []
-    seen_dates: set[str] = set()
-    for r in history_runs[-20:]:
-        day = (r.get("timestamp") or "")[:10]
-        if not day or day in seen_dates:
-            continue
-        seen_dates.add(day)
-        ev_sec = time_to_seconds(r.get("pbs", {}).get(primary_scy_ev, {}).get("time", ""))
-        distinct_points.append({
-            "date": day,
-            "pi": r.get("power_index", current_pi),
-            "sec": ev_sec if ev_sec is not None else primary_scy_sec,
-        })
-
-    today_iso = today.isoformat()
-    if not distinct_points or distinct_points[-1]["date"] != today_iso:
-        distinct_points.append({"date": today_iso, "pi": current_pi, "sec": primary_scy_sec})
-    else:
-        distinct_points[-1] = {"date": today_iso, "pi": current_pi, "sec": primary_scy_sec}
-
-    has_real_trend = len(distinct_points) >= 2 and (
-        len({round(pt["pi"], 2) for pt in distinct_points}) > 1
-        or len({round(pt["sec"], 2) for pt in distinct_points if pt["sec"] is not None}) > 1
-    )
-
-    trend_chart_html = ""
-    if has_real_trend:
-        chart_labels = [pt["date"] for pt in distinct_points]
-        chart_pi = [pt["pi"] for pt in distinct_points]
-        chart_ev_times = [pt["sec"] for pt in distinct_points]
-        trend_chart_html = f"""
-        <div class="chart-box">
-          <div class="small" style="font-weight:700;margin-bottom:6px;">Season Progression Trend ({primary_scy_ev} &amp; Power Index)</div>
-          <canvas id="trendChart" height="100"></canvas>
-        </div>
-        <script>
-          const ctx = document.getElementById('trendChart');
-          new Chart(ctx, {{
-            type: 'line',
-            data: {{
-              labels: {json.dumps(chart_labels)},
-              datasets: [
-                {{
-                  label: 'Recruiting Power Index (Lower = Faster)',
-                  data: {json.dumps(chart_pi)},
-                  borderColor: '#4338ca',
-                  backgroundColor: 'rgba(67,56,202,0.1)',
-                  yAxisID: 'y',
-                  tension: 0.25
-                }},
-                {{
-                  label: '{primary_scy_ev} (Seconds)',
-                  data: {json.dumps(chart_ev_times)},
-                  borderColor: '#0284c7',
-                  backgroundColor: 'rgba(2,132,199,0.1)',
-                  yAxisID: 'y1',
-                  tension: 0.25
-                }}
-              ]
-            }},
-            options: {{
-              responsive: true,
-              interaction: {{ mode: 'index', intersect: false }},
-              scales: {{
-                y: {{ type: 'linear', position: 'left', title: {{ display: true, text: 'Power Index' }} }},
-                y1: {{ type: 'linear', position: 'right', grid: {{ drawOnChartArea: false }}, title: {{ display: true, text: 'Seconds' }} }}
-              }}
-            }}
-          }});
-        </script>
-        """
-
     role_tags = ["Primary Event", "Closest Olympic Trials Cut", "Biggest Power Index Upside"]
     hero_cards_html = []
     for idx, h in enumerate(hero_events):
@@ -1897,7 +1824,6 @@ def build_web_dashboard(
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>{swimmer['name']} — Swim &amp; Recruiting Dashboard</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {{ --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0284c7; --navy:#0f172a; }}
     * {{ box-sizing:border-box; }}
@@ -1946,7 +1872,6 @@ def build_web_dashboard(
     .news-list {{ padding-left:18px; font-size:13px; }}
     .news-list li {{ margin-bottom:8px; }}
     .news-list a {{ color:#0369a1; font-weight:600; text-decoration:none; }}
-    .chart-box {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:18px; }}
     footer {{ margin-top:26px; font-size:11.5px; color:var(--muted); text-align:center; }}
   </style>
 </head>
@@ -1991,8 +1916,6 @@ def build_web_dashboard(
         {f"<div class='muted' style='margin-top:4px;'>Recent Meets: {', '.join(recent_meets[:3])}</div>" if recent_meets else ""}
       </div>
     </div>
-
-    {trend_chart_html}
 
     <h2>2. {first_name}'s 3 Core Races &amp; Goal Progress</h2>
     {''.join(hero_cards_html)}
@@ -2073,7 +1996,7 @@ def parse_recipients(raw_recipients: str | list[str] | None) -> list[str]:
 
 def dispatch_smtp_email(recipient: str | list[str], subject: str, plain_body: str, html_body: str, log_tag: str) -> None:
     recipients = parse_recipients(recipient)
-    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_host = os.environ.get("SMTP_HOST", "").strip() or "smtp.gmail.com"
     smtp_user = os.environ.get("SMTP_USER", "").strip()
     smtp_pass = "".join(os.environ.get("SMTP_PASS", "").split())
     if not (recipients and smtp_user and smtp_pass):
@@ -2402,6 +2325,12 @@ def main() -> None:
                 usas_rows = scrape_usaswimming_rankings(
                     page, primary_scy_ev, gender, age_group, lsc="", target_pb_str=primary_pb_str, above=5
                 )
+                print(
+                    f"[DEBUG] USAS National ({primary_scy_ev} {gender} {age_group}): "
+                    f"{len(usas_rows)} rows | range: "
+                    f"{usas_rows[0]['time'] if usas_rows else 'N/A'} .. {usas_rows[-1]['time'] if usas_rows else 'N/A'} | "
+                    f"first 3 ranks: {[r['rank'] for r in usas_rows[:3]]}"
+                )
                 faster_in_usas = (
                     sum(1 for r in usas_rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
                     if pb_sec is not None
@@ -2411,6 +2340,11 @@ def main() -> None:
                     smu_rows = scrape_scoremeup_fallback(
                         page, primary_scy_ev, gender, age_group, target_pb_str=primary_pb_str, above=5
                     )
+                    print(
+                        f"[DEBUG] ScoreMeUp Fallback ({primary_scy_ev} {gender} {age_group}): "
+                        f"{len(smu_rows)} rows | range: "
+                        f"{smu_rows[0]['time'] if smu_rows else 'N/A'} .. {smu_rows[-1]['time'] if smu_rows else 'N/A'}"
+                    )
                     usas_rows = merge_ranking_boards(usas_rows, smu_rows)
                 leaderboard_cache[usa_key] = usas_rows
             full_board = leaderboard_cache[usa_key]
@@ -2419,6 +2353,10 @@ def main() -> None:
             if lsc_key not in leaderboard_cache:
                 lsc_rows = scrape_usaswimming_rankings(
                     page, primary_scy_ev, gender, age_group, lsc=lsc, target_pb_str=primary_pb_str, above=5
+                )
+                print(
+                    f"[DEBUG] USAS LSC ({lsc}): {len(lsc_rows)} rows | range: "
+                    f"{lsc_rows[0]['time'] if lsc_rows else 'N/A'} .. {lsc_rows[-1]['time'] if lsc_rows else 'N/A'}"
                 )
                 kws = LSC_CLUB_KEYWORDS.get(lsc, [])
                 board_lsc_matches = [
