@@ -17,10 +17,10 @@
       "baseline_pbs": {
         "100 Y Breast": { "time": "55.92", "course": "SCY", "stroke": "Breaststroke" },
         "200 Y Breast": { "time": "2:05.48", "course": "SCY", "stroke": "Breaststroke" },
-        "100 L Breast": { "time": "1:03.85", "course": "LCM", "stroke": "Breaststroke" },
-        "200 L Breast": { "time": "2:19.40", "course": "LCM", "stroke": "Breaststroke" },
+        "100 L Breast": { "time": "1:04.48", "course": "LCM", "stroke": "Breaststroke" },
+        "200 L Breast": { "time": "2:25.75", "course": "LCM", "stroke": "Breaststroke" },
         "50 L Breast": { "time": "29.20", "course": "LCM", "stroke": "Breaststroke" },
-        "200 Y IM": { "time": "1:54.10", "course": "SCY", "stroke": "IM" }
+        "200 Y IM": { "time": "1:58.40", "course": "SCY", "stroke": "IM" }
       },
       "college_depth": {
         "events": ["100 Breast", "200 Breast"],

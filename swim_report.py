@@ -1046,6 +1046,88 @@ def _report_swimcloud(result: dict[str, Any], swimmer_id: str) -> dict[str, Any]
     return result
 
 
+SCOREMEUP_STROKES = {"free": "Free", "back": "Back", "breast": "Breast", "fly": "Fly", "im": "IM"}
+
+
+def normalize_scoremeup_event(raw_event: str) -> str | None:
+    """'Breast 100 Y' -> '100 Y Breast'; 'IM 200 M' -> '200 L IM' ( M = long course meters )."""
+    m = re.match(r"^(Free|Back|Breast|Fly|IM)\s+(\d+)\s+([YMS])$", " ".join(raw_event.split()), re.I)
+    if not m:
+        return None
+    stroke, dist, course = m.groups()
+    code = {"Y": "Y", "M": "L", "S": "S"}[course.upper()]
+    return f"{dist} {code} {SCOREMEUP_STROKES[stroke.lower()]}"
+
+
+def _scoremeup_rank(cell_text: str) -> int | None:
+    txt = cell_text.strip().replace(",", "")
+    return int(txt) if txt.isdigit() else None
+
+
+def parse_scoremeup_swimmer(html_text: str) -> dict[str, dict[str, Any]]:
+    """Parse the Personal Best tables on scoremeup.com/swimmers/<slug>.
+
+    Each event carries time, date, standard and unofficial ranks for the
+    swimmer's age group: team, LSC, zone and USA.
+    """
+    soup = BeautifulSoup(html_text, "lxml")
+    out: dict[str, dict[str, Any]] = {}
+    for table in soup.find_all("table"):
+        header = [th.get_text(" ", strip=True) for th in table.find_all("th")]
+        if not header or header[0] != "Event" or "USA" not in header:
+            continue
+        for row in table.find_all("tr"):
+            cells = row.find_all("td", recursive=False)
+            if len(cells) < 11:
+                continue
+            norm_ev = normalize_scoremeup_event(cells[0].get_text(" ", strip=True))
+            time_txt = cells[1].get_text(" ", strip=True)
+            if not norm_ev or time_to_seconds(time_txt) is None:
+                continue
+            out[norm_ev] = {
+                "time": re.sub(r"[^\d:.]", "", time_txt),
+                "course": _course_for_event(norm_ev),
+                "stroke": detect_stroke(norm_ev),
+                "date": cells[4].get_text(" ", strip=True),
+                "standard": cells[5].get_text(" ", strip=True),
+                "source": "scoremeup",
+                "ranks": {
+                    "team": _scoremeup_rank(cells[7].get_text(" ", strip=True)),
+                    "lsc": _scoremeup_rank(cells[8].get_text(" ", strip=True)),
+                    "zone": _scoremeup_rank(cells[9].get_text(" ", strip=True)),
+                    "usa": _scoremeup_rank(cells[10].get_text(" ", strip=True)),
+                },
+            }
+    return out
+
+
+def scoremeup_slug_for(swimmer: dict[str, Any]) -> str:
+    if swimmer.get("scoremeup_slug"):
+        return swimmer["scoremeup_slug"]
+    return re.sub(r"[^a-z0-9]+", "-", swimmer.get("name", "").lower()).strip("-")
+
+
+def fetch_scoremeup_swimmer(page: Any, slug: str) -> dict[str, Any]:
+    result: dict[str, Any] = {"ok": False, "times": {}, "error": ""}
+    try:
+        resp = page.goto(f"{SCOREMEUP_ROOT}/swimmers/{slug}", wait_until="domcontentloaded", timeout=30000)
+        html_text = page.content()
+        if (resp and resp.status >= 400) or is_cloudflare_blocked(html_text):
+            result["error"] = f"blocked or missing (status {resp.status if resp else '?'})"
+        else:
+            result["times"] = parse_scoremeup_swimmer(html_text)
+            result["ok"] = bool(result["times"])
+            if not result["ok"]:
+                result["error"] = "no personal best table"
+    except Exception as exc:
+        result["error"] = f"{type(exc).__name__}: {exc}"
+    if result["ok"]:
+        print(f"[OK] ScoreMeUp {slug}: {len(result['times'])} best times", flush=True)
+    else:
+        print(f"[WARN] ScoreMeUp fetch failed for {slug}: {result['error']}", flush=True)
+    return result
+
+
 def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[str, str]], list[str]]:
     scraped_times: dict[str, dict[str, str]] = {}
     recent_meets: list[str] = []
@@ -1570,6 +1652,21 @@ def merge_pbs(
     return merged
 
 
+def fastest_pbs(*sources: dict[str, Any]) -> dict[str, dict[str, str]]:
+    """Fastest time per event across sources; on a tie the later source wins."""
+    out: dict[str, dict[str, str]] = {}
+    for source in sources:
+        for ev, raw_info in (source or {}).items():
+            norm = _normalize_pb_entry(ev, raw_info)
+            if not norm:
+                continue
+            new = time_to_seconds(norm.get("time"))
+            cur = time_to_seconds(out.get(ev, {}).get("time"))
+            if new is not None and (cur is None or new <= cur):
+                out[ev] = norm
+    return out
+
+
 def get_motivational_badge(event: str, pb_sec: float | None, gender: str, age_group: str) -> str:
     table = MOTIVATIONAL_CUTS.get((gender.upper(), age_group), {})
     if pb_sec is None or event not in table:
@@ -1658,14 +1755,33 @@ def format_pacific(iso_ts: str | None) -> str:
     return dt.astimezone(PACIFIC).strftime("%a %b %-d, %-I:%M %p PT")
 
 
-def freshness_label(sc_ok: bool, fetched_at: str | None, error: str = "") -> str:
+def freshness_label(
+    sc_ok: bool,
+    fetched_at: str | None,
+    error: str = "",
+    smu_ok: bool = False,
+    smu_fetched_at: str | None = None,
+) -> str:
     if sc_ok:
         return f"Swimcloud, updated {format_pacific(fetched_at)}"
-    return f"Swimcloud unreachable this run; times last confirmed {format_pacific(fetched_at)}"
+    if smu_ok:
+        note = f" ( Swimcloud last {format_pacific(fetched_at)} )" if fetched_at else ""
+        return f"ScoreMeUp, updated {format_pacific(smu_fetched_at)}{note}"
+    return f"no live source this run; times last confirmed {format_pacific(fetched_at or smu_fetched_at)}"
 
 
-def rank_summary(class_rank: int | None, state_rank: int | None, class_year: Any, state_code: str) -> str:
+def rank_summary(
+    class_rank: int | None,
+    state_rank: int | None,
+    class_year: Any,
+    state_code: str,
+    usa_event_rank: int | None = None,
+    event: str = "",
+    age_group: str = "",
+) -> str:
     parts = []
+    if usa_event_rank:
+        parts.append(f"#{usa_event_rank} in the USA, {age_group} {event}")
     if class_rank:
         parts.append(f"#{class_rank} in the {class_year} class")
     if state_rank:
@@ -2159,8 +2275,8 @@ def build_web_dashboard(
         {swimmer.get('club', '')} &bull; {swimmer.get('high_school', '')} '{str(swimmer.get('grad_year', ''))[-2:]}
         {f" &bull; {college_commit} Commit" if college_commit else ""} &bull; {report_date}
       </div>
-      {f'<div class="sub">Swimcloud recruiting rank: {rank_line}</div>' if rank_line else ""}
-      {"" if swimcloud_ok else '<div class="sub" style="color:#fca5a5;font-weight:700;">Swimcloud could not be reached on this run, so times and ranks may be out of date.</div>'}
+      {f'<div class="sub">Rank: {rank_line}</div>' if rank_line else ""}
+      {"" if swimcloud_ok else '<div class="sub" style="color:#fca5a5;font-weight:700;">No live data source could be reached on this run, so times and ranks may be out of date.</div>'}
     </div>
 
     <div class="briefing">
@@ -2433,7 +2549,7 @@ def send_weekly_monday_digest(
     )
 
     nat_rank_line = (
-        f"Swimcloud recruiting rank {rank_line.replace(' &bull; ', ', ')}"
+        rank_line.replace(" &bull; ", "; ")
         if rank_line
         else (
             f"#{current_nat_rank} nationally in {hero_events[0]['scy_ev']}"
@@ -2599,15 +2715,25 @@ def main() -> None:
             prev_official_pi = last_run.get("official_pi")
 
             sc = try_scrape_swimcloud(page, sid, id_cache)
+            smu = fetch_scoremeup_swimmer(page, scoremeup_slug_for(swimmer))
             sc_ok = sc["ok"]
             run_time = datetime.now(timezone.utc)
             sc_fetched_at = run_time.isoformat() if sc_ok else last_run.get("swimcloud_fetched_at")
-            ss_times, recent_meets = parse_swimstandards_profile(page, swimmer.get("swimstandards_slug", ""))
+            smu_fetched_at = run_time.isoformat() if smu["ok"] else last_run.get("scoremeup_fetched_at")
+            # Live source for this run: Swimcloud when it answers, else ScoreMeUp.
+            live_source = "swimcloud" if sc_ok else ("scoremeup" if smu["ok"] else "")
+            live_ok = bool(live_source)
+            recent_meets: list[str] = []
+            # Only previous values that came from a live source are trusted; older
+            # unsourced entries were copies of hand-typed baseline times.
+            prev_sourced = {ev: v for ev, v in (prev_pbs or {}).items() if isinstance(v, dict) and v.get("source")}
             if sc_ok:
-                current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), sc["times"], prev_pbs)
+                current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), sc["times"], prev_sourced)
             else:
-                # Swimcloud unreachable: keep last known times; SwimStandards only fills gaps.
-                current_pbs = merge_pbs(swimmer.get("baseline_pbs", {}), prev_pbs, ss_times)
+                # ScoreMeUp misses some meets ( e.g. high school ), so take the fastest of
+                # ScoreMeUp, earlier live values and the baseline.
+                live_times = {ev: {k: v for k, v in info.items() if k != "ranks"} for ev, info in smu["times"].items()}
+                current_pbs = fastest_pbs(swimmer.get("baseline_pbs", {}), prev_sourced, live_times)
 
             pi_info = calculate_power_index(current_pbs, gender)
             official_pi = sc["power_index"] if sc["power_index"] is not None else prev_official_pi
@@ -2616,7 +2742,7 @@ def main() -> None:
             state_rank = sc["state_rank"] if sc_ok and sc["state_rank"] else last_run.get("state_rank")
             class_year = sc["class_year"] or last_run.get("class_year") or swimmer.get("grad_year")
             state_code = sc["state"] or last_run.get("state") or "State"
-            source_label = freshness_label(sc_ok, sc_fetched_at, sc["error"])
+            source_label = freshness_label(sc_ok, sc_fetched_at, sc["error"], smu["ok"], smu_fetched_at)
             current_cuts = compute_achieved_cuts(current_pbs, gender, age_group)
 
             hero_events = select_hero_events(current_pbs, gender)
@@ -2763,6 +2889,22 @@ def main() -> None:
                 r["name"]: r["time"] for r in lsc_board if swimmer["name"].lower() not in r["name"].lower()
             }
 
+            # Rank to track and alert on: Swimcloud class rank when available, else
+            # ScoreMeUp's USA age group rank in the primary event. Only compare like with like.
+            smu_primary = smu["times"].get(primary_scy_ev, {}) if smu["ok"] else {}
+            smu_usa_rank = (smu_primary.get("ranks") or {}).get("usa")
+            if class_rank and sc_ok:
+                rank_metric, rank_value = "swimcloud_class", class_rank
+                rank_label = f"Swimcloud {class_year} class rankings"
+            elif smu_usa_rank:
+                rank_metric, rank_value = f"scoremeup_usa:{primary_scy_ev}", smu_usa_rank
+                rank_label = f"USA {age_group} rankings, {primary_scy_ev} ( ScoreMeUp )"
+            else:
+                rank_metric, rank_value, rank_label = "", None, ""
+            prev_rank_value = last_run.get("rank_value") if last_run.get("rank_metric") == rank_metric else None
+            if smu_usa_rank and not current_nat_rank:
+                current_nat_rank = smu_usa_rank
+
             table_candidates: list[dict[str, str]] = []
             for r in (swimmer.get("college_depth") or {}).get("roster", []):
                 table_candidates.append({"name": r.get("name", ""), "club": swimmer.get("college_commit", ""), "swimcloud_id": r.get("swimcloud_id", "")})
@@ -2790,19 +2932,19 @@ def main() -> None:
                 previous_pi=prev_pi,
                 current_cuts=current_cuts,
                 previous_cuts=prev_cuts,
-                current_nat_rank=class_rank,
-                previous_nat_rank=prev_class_rank,
+                current_nat_rank=rank_value,
+                previous_nat_rank=prev_rank_value,
                 current_lsc_peers=current_lsc_peers_map,
                 previous_lsc_peers=prev_lsc_peers,
-                primary_event_label=f"Swimcloud {class_year} class rankings",
+                primary_event_label=rank_label,
             )
-            if not sc_ok:
+            if not live_ok:
                 # Never alert on fallback data: only rival moves come from other sources.
                 detected_changes = {k: v for k, v in detected_changes.items() if k == "rival"}
-            elif not last_run.get("swimcloud_fetched_at"):
+            elif not last_run.get(f"{live_source}_fetched_at"):
                 # First successful Swimcloud run: it re-baselines times that were typed by
                 # hand or came from other sites, so differences are corrections, not news.
-                print("[INFO] First Swimcloud baseline for this swimmer; skipping PB/cut/PI/rank alerts once.")
+                print(f"[INFO] First {live_source} baseline for this swimmer; skipping PB/cut/PI/rank alerts once.", flush=True)
                 detected_changes = {k: v for k, v in detected_changes.items() if k == "rival"}
             elif official_pi is None or prev_official_pi is None:
                 detected_changes.pop("pi", None)
@@ -2842,8 +2984,8 @@ def main() -> None:
                 current_pi=current_pi,
                 data_source_label=source_label,
                 id_cache=id_cache,
-                swimcloud_ok=sc_ok,
-                rank_line=rank_summary(class_rank, state_rank, class_year, state_code),
+                swimcloud_ok=live_ok,
+                rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
             )
 
             out_filename = f"{sid}-{token}.html"
@@ -2867,6 +3009,9 @@ def main() -> None:
                 "state": state_code if state_code != "State" else None,
                 "swimcloud_ok": sc_ok,
                 "swimcloud_fetched_at": sc_fetched_at,
+                "scoremeup_fetched_at": smu_fetched_at,
+                "rank_metric": rank_metric,
+                "rank_value": rank_value,
                 "achieved_cuts": sorted(current_cuts),
                 "lsc_peers": current_lsc_peers_map,
                 "pbs": current_pbs,
@@ -2877,7 +3022,7 @@ def main() -> None:
             record_history_run(
                 history=history,
                 run_entry=run_entry,
-                has_meaningful_change=has_meaningful_change or class_rank != prev_class_rank,
+                has_meaningful_change=has_meaningful_change or rank_value != prev_rank_value,
             )
             save_swimmer_history(sid, history)
 
@@ -2891,7 +3036,7 @@ def main() -> None:
                         current_pbs=current_pbs,
                         history_runs=history["runs"],
                         current_nat_rank=current_nat_rank,
-                        rank_line=rank_summary(class_rank, state_rank, class_year, state_code),
+                        rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
                     )
                 elif detected_changes:
                     send_multi_trigger_alert(swimmer, dash_url, current_pi, detected_changes)

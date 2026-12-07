@@ -88,3 +88,25 @@ def test_cloudflare_check_ignores_normal_pages():
     challenge = '<html><head><title>Just a moment...</title></head><body>Performing security verification</body></html>'
     assert not sr.is_cloudflare_blocked(normal)
     assert sr.is_cloudflare_blocked(challenge)
+
+
+def test_parse_scoremeup_swimmer():
+    times = sr.parse_scoremeup_swimmer((FIX / "scoremeup_swimmer.html").read_text())
+    assert set(times) == {"50 Y Free", "100 Y Breast", "500 Y Free", "200 L IM"}
+    br = times["100 Y Breast"]
+    assert br["time"] == "56.02" and br["date"] == "12/10/2025" and br["source"] == "scoremeup"
+    assert br["ranks"] == {"team": 1, "lsc": 2, "zone": 9, "usa": 20}
+    assert times["500 Y Free"]["ranks"]["usa"] is None  # "1,000+"
+    assert times["200 L IM"]["course"] == "LCM"
+
+
+def test_fastest_pbs_keeps_high_school_time_missing_from_scoremeup():
+    merged = sr.fastest_pbs({"100 Y Breast": {"time": "55.92"}}, {}, {"100 Y Breast": {"time": "56.02", "source": "scoremeup"}})
+    assert merged["100 Y Breast"]["time"] == "55.92"
+    merged = sr.fastest_pbs({"100 Y Breast": {"time": "55.92"}}, {}, {"100 Y Breast": {"time": "55.50", "source": "scoremeup"}})
+    assert merged["100 Y Breast"]["time"] == "55.50"
+
+
+def test_scoremeup_slug():
+    assert sr.scoremeup_slug_for({"name": "Jane Q. Doe"}) == "jane-q-doe"
+    assert sr.scoremeup_slug_for({"name": "x", "scoremeup_slug": "jane-doe-1"}) == "jane-doe-1"
