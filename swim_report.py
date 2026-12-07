@@ -646,7 +646,6 @@ def build_competition_window(
 
     first_raw_rank = int(re.sub(r"[^\d]", "", str(deduped[0]["rank"])) or 1)
     self_idx = next((i for i, e in enumerate(deduped) if e["is_self"]), None)
-    was_missing = self_idx is None
 
     if self_idx is None:
         insert_pos = next((i for i, e in enumerate(deduped) if e["time_sec"] > pb_sec), len(deduped))
@@ -685,21 +684,16 @@ def build_competition_window(
     faster_entries = [e for e in deduped[:self_idx] if not e["is_self"]]
     slower_entries = [e for e in deduped[self_idx + 1 :] if not e["is_self"]]
 
-    if was_missing and not faster_entries and first_raw_rank > 1:
-        # When scraped rows only start below the swimmer's PB, keep the swimmer anchored
-        # with slower peers below so the window reflects actual scraped rows.
-        window = [deduped[self_idx]] + slower_entries[: (above + below)]
-    else:
-        take_above = min(above, len(faster_entries))
-        take_below = min(below, len(slower_entries))
-        if take_above < above and len(slower_entries) > take_below:
-            take_below = min(len(slower_entries), above + below - take_above)
-        elif take_below < below and len(faster_entries) > take_above:
-            take_above = min(len(faster_entries), above + below - take_below)
+    take_above = min(above, len(faster_entries))
+    take_below = min(below, len(slower_entries))
+    if take_above < above and len(slower_entries) > take_below:
+        take_below = min(len(slower_entries), above + below - take_above)
+    elif take_below < below and len(faster_entries) > take_above:
+        take_above = min(len(faster_entries), above + below - take_below)
 
-        above_slice = faster_entries[-take_above:] if take_above > 0 else []
-        below_slice = slower_entries[:take_below] if take_below > 0 else []
-        window = above_slice + [deduped[self_idx]] + below_slice
+    above_slice = faster_entries[-take_above:] if take_above > 0 else []
+    below_slice = slower_entries[:take_below] if take_below > 0 else []
+    window = above_slice + [deduped[self_idx]] + below_slice
 
     self_raw = str(deduped[self_idx]["rank"]).lstrip("#")
     true_rank = int(self_raw) if self_raw.isdigit() else None
@@ -887,8 +881,10 @@ def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[st
 
 def _extract_ranking_rows_from_html(html_text: str, lsc: str) -> list[dict[str, str]]:
     extracted: list[dict[str, str]] = []
-    for tr in BeautifulSoup(html_text, "lxml").select("table tr"):
+    for tr in BeautifulSoup(html_text, "lxml").select("table tr, [role='row']"):
         cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
+        if not cells:
+            cells = [clean_leaderboard_text(c.get_text(" ", strip=True)) for c in tr.select("[role='gridcell'], [role='cell']")]
         if len(cells) < 4:
             continue
         rank_digits = re.sub(r"[^\d]", "", cells[0])
@@ -917,6 +913,63 @@ def _extract_ranking_rows_from_html(html_text: str, lsc: str) -> list[dict[str, 
                 }
             )
     return extracted
+
+
+def _collect_virtualized_grid_rows(page: Any, lsc: str, max_scroll_steps: int = 18) -> list[dict[str, str]]:
+    """Scroll a virtualized Data Hub table from top to bottom so off-screen rows are captured."""
+    collected: list[dict[str, str]] = []
+    seen: set[tuple[str, str, str]] = set()
+
+    def _harvest() -> int:
+        added = 0
+        for item in _extract_ranking_rows_from_html(page.content(), lsc):
+            sig = (item["rank"], item["name"].lower(), item["time"])
+            if sig not in seen:
+                seen.add(sig)
+                collected.append(item)
+                added += 1
+        return added
+
+    try:
+        page.evaluate(
+            """() => {
+                document.querySelectorAll('div, table, [role="grid"]').forEach(el => {
+                    if (el.scrollHeight > el.clientHeight + 20) el.scrollTop = 0;
+                });
+                window.scrollTo(0, 0);
+            }"""
+        )
+        page.wait_for_timeout(400)
+    except Exception:
+        pass
+
+    _harvest()
+    for _ in range(max_scroll_steps):
+        try:
+            moved = page.evaluate(
+                """() => {
+                    let scrolled = false;
+                    document.querySelectorAll('div, table, [role="grid"]').forEach(el => {
+                        if (el.scrollHeight > el.clientHeight + 20 && el.scrollTop + el.clientHeight < el.scrollHeight - 5) {
+                            el.scrollTop += Math.max(280, Math.floor(el.clientHeight * 0.75));
+                            scrolled = true;
+                        }
+                    });
+                    if (!scrolled && (window.innerHeight + window.scrollY) < document.body.scrollHeight - 20) {
+                        window.scrollBy(0, 500);
+                        scrolled = true;
+                    }
+                    return scrolled;
+                }"""
+            )
+            page.wait_for_timeout(350)
+            _harvest()
+            if not moved:
+                break
+        except Exception:
+            break
+
+    return collected
 
 
 def scrape_usaswimming_rankings(
@@ -973,7 +1026,18 @@ def scrape_usaswimming_rankings(
             search_btn.click()
         page.wait_for_timeout(2800)
 
-        _add_rows(_extract_ranking_rows_from_html(page.content(), lsc))
+        # Ensure Time column is sorted ascending (fastest first) if clickable
+        time_hdr = page.locator("th:has-text('Time'), [role='columnheader']:has-text('Time')").first
+        if time_hdr.count() > 0:
+            aria_sort = (time_hdr.get_attribute("aria-sort") or "").lower()
+            if aria_sort != "ascending":
+                try:
+                    time_hdr.click()
+                    page.wait_for_timeout(1200)
+                except Exception:
+                    pass
+
+        _add_rows(_collect_virtualized_grid_rows(page, lsc))
 
         for _ in range(1, max_pages):
             faster_count = (
@@ -991,7 +1055,7 @@ def scrape_usaswimming_rankings(
                 break
             next_btn.click()
             page.wait_for_timeout(1800)
-            added = _add_rows(_extract_ranking_rows_from_html(page.content(), lsc))
+            added = _add_rows(_collect_virtualized_grid_rows(page, lsc))
             if added == 0:
                 break
     except Exception as exc:
@@ -1015,10 +1079,11 @@ def scrape_scoremeup_fallback(
     cut_tokens = {"aaaa", "aaa", "aa", "a", "bb", "b", "min", "jr", "fut", "sec", "ot"}
     pb_sec = time_to_seconds(target_pb_str)
 
-    for pg in range(1, 9):
+    for pg in range(1, 12):
         if pb_sec is not None:
             faster_count = sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
-            if faster_count >= (above + 2):
+            slower_count = sum(1 for r in rows if (time_to_seconds(r.get("time", "")) or 0.0) > pb_sec)
+            if faster_count >= (above + 2) and slower_count >= (above + 2):
                 break
         try:
             page.goto(f"{SCOREMEUP_BASE}/{slug}?page={pg}", wait_until="domcontentloaded", timeout=18000)
@@ -1054,6 +1119,23 @@ def scrape_scoremeup_fallback(
         except Exception:
             break
     return rows
+
+
+def merge_ranking_boards(
+    primary_rows: list[dict[str, str]],
+    supplemental_rows: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    """Combine Data Hub and ScoreMeUp rows without duplicating swimmers."""
+    merged: list[dict[str, str]] = []
+    seen_names: set[str] = set()
+    for row in list(primary_rows) + list(supplemental_rows):
+        n_key = clean_leaderboard_text(row.get("name", "")).lower()
+        if not n_key or n_key in seen_names:
+            continue
+        seen_names.add(n_key)
+        merged.append(row)
+    merged.sort(key=lambda r: time_to_seconds(r.get("time", "")) or 999.0)
+    return merged
 
 
 # ---------------------------------------------------------------------------
@@ -2313,16 +2395,23 @@ def main() -> None:
             hero_events = select_hero_events(current_pbs, gender)
             primary_scy_ev = hero_events[0]["scy_ev"] if hero_events else "100 Y Free"
             primary_pb_str = current_pbs.get(primary_scy_ev, {}).get("time", "")
+            pb_sec = time_to_seconds(primary_pb_str)
 
             usa_key = (f"{primary_scy_ev}|{gender}|{age_group}", "usa")
             if usa_key not in leaderboard_cache:
                 usas_rows = scrape_usaswimming_rankings(
                     page, primary_scy_ev, gender, age_group, lsc="", target_pb_str=primary_pb_str, above=5
                 )
-                if not usas_rows:
-                    usas_rows = scrape_scoremeup_fallback(
+                faster_in_usas = (
+                    sum(1 for r in usas_rows if (time_to_seconds(r.get("time", "")) or 999.0) <= pb_sec)
+                    if pb_sec is not None
+                    else len(usas_rows)
+                )
+                if not usas_rows or faster_in_usas < 5:
+                    smu_rows = scrape_scoremeup_fallback(
                         page, primary_scy_ev, gender, age_group, target_pb_str=primary_pb_str, above=5
                     )
+                    usas_rows = merge_ranking_boards(usas_rows, smu_rows)
                 leaderboard_cache[usa_key] = usas_rows
             full_board = leaderboard_cache[usa_key]
 
@@ -2331,13 +2420,13 @@ def main() -> None:
                 lsc_rows = scrape_usaswimming_rankings(
                     page, primary_scy_ev, gender, age_group, lsc=lsc, target_pb_str=primary_pb_str, above=5
                 )
-                if not lsc_rows:
-                    kws = LSC_CLUB_KEYWORDS.get(lsc, [])
-                    lsc_rows = [
-                        r for r in full_board
-                        if any(kw in r.get("team", "").lower() for kw in kws)
-                        or swimmer["name"].lower() in r["name"].lower()
-                    ]
+                kws = LSC_CLUB_KEYWORDS.get(lsc, [])
+                board_lsc_matches = [
+                    r for r in full_board
+                    if any(kw in r.get("team", "").lower() for kw in kws)
+                    or swimmer["name"].lower() in r["name"].lower()
+                ]
+                lsc_rows = merge_ranking_boards(lsc_rows, board_lsc_matches)
                 leaderboard_cache[lsc_key] = lsc_rows
             lsc_board = leaderboard_cache[lsc_key]
 
