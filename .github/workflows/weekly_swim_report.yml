@@ -13,17 +13,13 @@ on:
     #    7:00 AM PDT (Mar–Nov, UTC-7) = 14:00 UTC
     - cron: "0 15 * * 1"
 
-    # 2. Weekdays ~3x/day during PST (7:00 AM, 1:00 PM, 7:00 PM PST = 15:00, 21:00, 03:00 UTC next day)
-    #    Note: 03:00 UTC on Tue–Sat corresponds to 7:00 PM PST on Mon–Fri
+    # 2. Every day ~3x/day (7:00 AM, 1:00 PM, 7:00 PM PST = 15:00, 21:00, 03:00 UTC next day).
+    #    Meet results land on Pacific Swimming and ScoreMeUp a day or more after a meet,
+    #    so checking every 15 minutes on weekends found nothing new.
     #    (Monday 7 AM is already covered by the digest cron above, so it is left out here.)
-    - cron: "0 15 * * 2-5"
-    - cron: "0 21 * * 1-5"
-    - cron: "0 3 * * 2-6"
-
-    # 3. Weekends every 15 minutes during meet hours:
-    #    8:00 AM – 8:45 PM PST (UTC-8) = 16:00 – 04:45 UTC (spanning Saturday/Sunday into Sunday/Monday UTC)
-    - cron: "*/15 16-23 * * 6,0"
-    - cron: "*/15 0-4 * * 0,1"
+    - cron: "0 15 * * 0,2-6"
+    - cron: "0 21 * * *"
+    - cron: "0 3 * * *"
 
 concurrency:
   group: swim-digest-pipeline
@@ -57,6 +53,7 @@ jobs:
 
       - name: Run Swim Report & Alerts
         env:
+          PYTHONUNBUFFERED: "1"
           SWIMMER_SECRETS_JSON: ${{ secrets.SWIMMER_SECRETS_JSON }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
