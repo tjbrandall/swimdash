@@ -154,3 +154,20 @@ def test_pi_goal_hint_is_not_inverted():
     assert "Beat" not in hint
     goal, hint = sr.resolve_pi_goal({"pi_goal": 18.6}, 20.97)
     assert goal == 18.6 and "to go" in hint
+
+
+def test_progress_series_and_chart():
+    cache = {"seen": {
+        "a": {"swims": [
+            {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "A"},
+            {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "A"},
+        ]},
+        "b": {"swims": [{"event": "100 Y Breast", "time": "57.50", "date": "2026-10-01", "meet": "B & C"}]},
+        "c": {"swims": [{"event": "100 L Breast", "time": "1:05.00", "date": "2026-07-01", "meet": "C"}]},
+    }}
+    series = sr.progress_series(cache)
+    assert [s["time"] for s in series["100 Y Breast"]] == ["57.50", "56.80"]
+    html = sr.render_progress_section(series, "Test")
+    assert "100 Y Breast" in html and "100 L Breast" not in html  # one swim is not a chart
+    assert "B &amp; C" in html and "Best 56.80" in html
+    assert sr.render_progress_section({}, "Test") == ""
