@@ -1827,5 +1827,116 @@
     "time": "20.91"
    }
   ]
+ },
+ "commits": {
+  "avery hogue": {
+   "name": "Avery Hogue",
+   "articles": [
+    {
+     "title": "Missouri State Champ Avery Hogue Lends 2028 Verbal to Penn State",
+     "link": "https://www.swimmingworldmagazine.com/news/missouri-state-champ-avery-hogue-lends-2028-verbal-to-penn-state/",
+     "date": "2026-09-20",
+     "source": "swimmingworld"
+    }
+   ],
+   "article_times": {
+    "400 Y IM": "4:20.86",
+    "1000 Y Free": "10:09.64",
+    "500 Y Free": "4:57.09",
+    "200 Y Free": "1:51.37",
+    "100 Y Fly": "56.40",
+    "200 Y Fly": "2:02.19"
+   },
+   "announced": "2026-09-20",
+   "scoremeup_checked": "2026-12-07"
+  },
+  "adam giersch": {
+   "name": "Adam Giersch",
+   "articles": [
+    {
+     "title": "Penn State Earns 2028 Verbal Pledge From Distance Ace Adam Giersch",
+     "link": "https://www.swimmingworldmagazine.com/news/penn-state-earns-2028-verbal-pledge-from-distance-ace-adam-giersch/",
+     "date": "2026-09-07",
+     "source": "swimmingworld"
+    },
+    {
+     "title": "Futures Finalist Adam Giersch Commits To Penn State For 2028",
+     "link": "https://swimswam.com/futures-finalist-adam-giersch-commits-to-penn-state-for-2028/",
+     "date": "2026-09-08",
+     "source": "swimswam"
+    }
+   ],
+   "article_times": {
+    "500 Y Free": "4:09.48",
+    "1000 Y Free": "9:13.92",
+    "1650 Y Free": "15:35.75",
+    "100 Y Fly": "50.40",
+    "200 Y Free": "1:40.42"
+   },
+   "announced": "2026-09-07",
+   "scoremeup_checked": "2026-12-07",
+   "scoremeup_times": {
+    "50 Y Free": "21.87",
+    "100 Y Free": "47.54",
+    "200 Y Free": "1:40.42",
+    "500 Y Free": "4:27.73",
+    "1000 Y Free": "9:13.92",
+    "1650 Y Free": "15:35.75",
+    "50 Y Back": "24.92",
+    "100 Y Back": "53.81",
+    "200 Y Back": "1:58.78",
+    "50 Y Breast": "35.85",
+    "100 Y Breast": "1:07.28",
+    "200 Y Breast": "2:28.89",
+    "50 Y Fly": "24.87",
+    "100 Y Fly": "50.87",
+    "200 Y Fly": "1:53.45",
+    "200 Y IM": "1:57.57",
+    "400 Y IM": "4:36.87"
+   }
+  },
+  "levente varga": {
+   "name": "Levente Varga",
+   "articles": [
+    {
+     "title": "European Junior Championships Finalist Levente Varga Verbals To Penn State\u2019s Class Of 2032",
+     "link": "https://swimswam.com/european-junior-championships-finalist-levente-varga-verbals-to-penn-states-class-of-2032/",
+     "date": "2026-07-21",
+     "source": "swimswam"
+    },
+    {
+     "title": "Penn State Splashes Into 2028 Recruiting With Verbal From European Junior Finalist Levente Varga",
+     "link": "https://www.swimmingworldmagazine.com/news/penn-state-splashes-into-2028-recruiting-with-verbal-from-european-junior-finalist-levente-varga/",
+     "date": "2026-07-22",
+     "source": "swimmingworld"
+    }
+   ],
+   "article_times": {
+    "200 Y IM": "1:50.45",
+    "400 Y IM": "3:53.21",
+    "200 Y Free": "1:42.09",
+    "500 Y Free": "4:26.53",
+    "1650 Y Free": "15:23.43"
+   },
+   "announced": "2026-07-21",
+   "scoremeup_checked": "2026-12-07"
+  },
+  "cesare gagiola": {
+   "name": "Cesare Gagiola",
+   "articles": [
+    {
+     "title": "Penn State Adds Backstroke Specialist Cesare Gagiola to 2028 Men\u2019s Recruiting Class",
+     "link": "https://swimswam.com/penn-state-adds-backstroke-specialist-cesare-gagiola-to-2028-mens-recruiting-class/",
+     "date": "2026-11-01",
+     "source": "swimswam"
+    }
+   ],
+   "article_times": {
+    "100 Y Back": "56.65",
+    "200 Y Back": "1:55.33"
+   },
+   "announced": "2026-11-01",
+   "scoremeup_checked": "2026-12-07"
+  }
  }
 }
