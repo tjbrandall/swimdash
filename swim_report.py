@@ -2005,11 +2005,12 @@ def coaching_insights(
             )
         elif len(laps) >= 4:
             mid = laps[1:]
-            worst = max(range(1, len(laps)), key=lambda i: laps[i] - laps[i - 1])
+            # Lap 1 includes the dive, so look for the biggest slow-down from lap 2 on.
+            worst = max(range(2, len(laps)), key=lambda i: laps[i] - laps[i - 1])
             half = len(laps) // 2
             tips.append(
                 f"<strong>Race shape, {ev}:</strong> fastest swim with splits ({fastest['time']}, {fastest['meet']}): <strong>{lap_txt}</strong>. "
-                f"Back half {sum(laps[half:]) - sum(laps[:half]):+.2f}s against the front half; the biggest jump is into 50 #{worst + 1} "
+                f"Back half {sum(laps[half:]) - sum(laps[:half]):+.2f}s against the front half; after the dive lap the biggest change is into 50 #{worst + 1} "
                 f"({laps[worst] - laps[worst - 1]:+.2f}s). Slowest 50 is {max(mid):.2f}, fastest after the start is {min(mid):.2f}."
             )
 
