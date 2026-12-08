@@ -1962,7 +1962,8 @@ def fetch_college_depth(page: Any, commit: str, cache: dict[str, Any]) -> dict[s
 
 
 def college_depth_rows(
-    cache: dict[str, Any], stroke: str, swimmer: dict[str, Any], current_pbs: dict[str, dict[str, str]], today: date
+    cache: dict[str, Any], stroke: str, swimmer: dict[str, Any], current_pbs: dict[str, dict[str, str]], today: date,
+    projections: dict[str, tuple[float, float]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str], str, str]:
     """Projected depth chart for the swimmer's freshman year in one stroke.
 
@@ -2004,18 +2005,26 @@ def college_depth_rows(
         "t1": time_to_seconds(current_pbs.get(ev1, {}).get("time", "")),
         "t2": time_to_seconds(current_pbs.get(ev2, {}).get("time", "")),
     })
+    proj = projections or {}
+    if proj.get(ev1):
+        mid = lambda rng: round(sum(rng) / 2, 2) if rng else None  # noqa: E731
+        rows.append({
+            "name": swimmer["name"], "class": "Freshman", "self": False, "projected": True,
+            "t1": mid(proj.get(ev1)), "t2": mid(proj.get(ev2)), "range1": proj.get(ev1), "range2": proj.get(ev2),
+        })
     rows.sort(key=lambda r: (r["t1"] is None, r["t1"] or 0.0))
     return rows, gone, ev1, ev2
 
 
 def render_college_depth(
-    commit: str, cache: dict[str, Any], stroke: str, swimmer: dict[str, Any], current_pbs: dict[str, dict[str, str]], today: date
+    commit: str, cache: dict[str, Any], stroke: str, swimmer: dict[str, Any], current_pbs: dict[str, dict[str, str]], today: date,
+    projections: dict[str, tuple[float, float]] | None = None,
 ) -> str:
     import html as _html
 
     if not cache.get("roster"):
         return ""
-    rows, gone, ev1, ev2 = college_depth_rows(cache, stroke, swimmer, current_pbs, today)
+    rows, gone, ev1, ev2 = college_depth_rows(cache, stroke, swimmer, current_pbs, today, projections)
     if len(rows) < 2:
         return ""
     gy = int(swimmer.get("grad_year") or today.year)
@@ -2026,13 +2035,20 @@ def render_college_depth(
         t1 = _fmt_secs(r["t1"]) if r["t1"] else "—"
         t2 = _fmt_secs(r["t2"]) if r["t2"] else "—"
         gap = ""
-        if not r["self"] and r["t1"] and rows and any(x["self"] for x in rows):
+        if r.get("projected"):
+            gap = "<span class='badge' style='background:#ede9fe;color:#5b21b6;'>PROJECTED</span>"
+            t1 = f"~{t1}<div class='muted'>{_fmt_secs(r['range1'][0])}&ndash;{_fmt_secs(r['range1'][1])}</div>"
+            if r.get("range2"):
+                t2 = f"~{t2}<div class='muted'>{_fmt_secs(r['range2'][0])}&ndash;{_fmt_secs(r['range2'][1])}</div>"
+        elif not r["self"] and r["t1"] and rows and any(x["self"] for x in rows):
             me = next(x for x in rows if x["self"])
             if me["t1"]:
                 gap = gap_badge(r["t1"] - me["t1"])
-        name = _html.escape(r["name"]) + (" (incoming)" if r["self"] or r.get("incoming") else "")
+        name = _html.escape(r["name"]) + (
+            f" (projected, fall {swimmer.get('grad_year', '')})" if r.get("projected") else (" (incoming)" if r["self"] or r.get("incoming") else "")
+        )
         trs.append(
-            f"<tr class='{'highlight-row' if r['self'] else ''}'><td>#{i}</td><td>{name}</td><td>{r['class']}</td>"
+            f"<tr class='{'highlight-row' if r['self'] else ''}' style='{'background:#f5f3ff;' if r.get('projected') else ''}'><td>#{i}</td><td>{name}</td><td>{r['class']}</td>"
             f"<td class='mono'>{t1}</td><td class='mono'>{t2}</td><td class='mono'>{gap or (you_badge if r['self'] else '—')}</td></tr>"
         )
     gone_txt = f" Leaving before then: {', '.join(_html.escape(g) for g in gone)}." if gone else ""
@@ -2043,7 +2059,9 @@ def render_college_depth(
         f"<div class='table-wrap'><table><thead><tr><th>Rank</th><th>Swimmer</th><th>Class ({str(gy)[-2:]}&ndash;{str(gy + 1)[-2:]})</th>"
         f"<th>{ev1.replace(' Y ', ' ')}</th><th>{ev2.replace(' Y ', ' ')}</th><th>Gap vs. {first} (100)</th></tr></thead>"
         f"<tbody>{''.join(trs)}</tbody></table></div>"
-        f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Gap is their time minus {first}'s: orange means faster than {first}. Times will change before {gy}.</div>"
+        f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Gap is their time minus {first}'s: orange means faster than {first}. "
+        f"The projected row extends {first}'s last 12 months of improvement to August {gy}: the fast end keeps last year's rate, the slow end halves it. "
+        f"College swimmers improve too, so read it as a range, not a promise.</div>"
     )
 
 
@@ -2773,6 +2791,179 @@ def render_coach_cards(cards: list[dict[str, str]]) -> str:
     )
 
 
+# ---------------------------------------------------------------------------
+# Rival moves, meet recap, standards heat map, projection
+# ---------------------------------------------------------------------------
+def rival_moves(
+    me_sec: float | None, scope: str, current: dict[str, str], previous: dict[str, str], today: date
+) -> list[dict[str, Any]]:
+    """Swimmers near the top of a ranking board whose best time dropped since the last run."""
+    out = []
+    for name, new_t in current.items():
+        old_t = previous.get(name)
+        new_s, old_s = time_to_seconds(new_t), time_to_seconds(old_t or "")
+        if new_s is None or old_s is None or new_s >= old_s:
+            continue
+        if me_sec and new_s > me_sec + 1.5:  # only swimmers close to him
+            continue
+        out.append({
+            "date": today.isoformat(), "scope": scope, "name": name, "old": old_t, "new": new_t,
+            "passed": bool(me_sec and old_s > me_sec >= new_s),
+        })
+    return out
+
+
+def update_rival_log(history: dict[str, Any], moves: list[dict[str, Any]], today: date, keep_days: int = 60) -> list[dict[str, Any]]:
+    log = history.setdefault("rival_log", [])
+    seen = {(m["name"], m["scope"], m["new"]) for m in log}
+    log.extend(m for m in moves if (m["name"], m["scope"], m["new"]) not in seen)
+    cutoff = (today - timedelta(days=keep_days)).isoformat()
+    history["rival_log"] = [m for m in log if m["date"] >= cutoff]
+    return history["rival_log"]
+
+
+def render_rival_moves(log: list[dict[str, Any]], first_name: str, event: str) -> str:
+    import html as _html
+
+    if not log:
+        return ""
+    rows = []
+    for m in sorted(log, key=lambda m: m["date"], reverse=True)[:8]:
+        drop = (time_to_seconds(m["old"]) or 0) - (time_to_seconds(m["new"]) or 0)
+        flag = f" <span class='badge' style='background:#fef3c7;color:#92400e;'>PASSED {first_name.upper()}</span>" if m["passed"] else ""
+        rows.append(
+            f"<tr><td>{date.fromisoformat(m['date']).strftime('%b %d')}</td><td>{_html.escape(m['name'])}{flag}</td>"
+            f"<td>{m['scope']}</td><td class='mono'>{m['old']} &rarr; <strong>{m['new']}</strong></td><td class='mono'>-{drop:.2f}s</td></tr>"
+        )
+    return (
+        f"<div class='small' style='font-weight:700;margin:14px 0 6px;'>Rival moves, last 60 days ({_html.escape(event)})</div>"
+        f"<div class='table-wrap'><table><thead><tr><th>Seen</th><th>Swimmer</th><th>Board</th><th>Best time</th><th>Drop</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        f"<div class='muted' style='margin-bottom:12px;'>Swimmers within 1.5s of {first_name} who posted a new best, found by comparing the ranking boards between runs.</div>"
+    )
+
+
+def meet_recap(
+    cache: dict[str, Any], standards: dict[str, dict[str, str]], mot_cuts: dict[str, dict[str, str]]
+) -> dict[str, Any] | None:
+    """Plain-language summary of the latest official meet, measured against official swims before it."""
+    meets = [m for m in cache.get("seen", {}).values() if m.get("swims")]
+    if not meets:
+        return None
+    meet = max(meets, key=lambda m: m.get("end_date", ""))
+    start = min(s["date"] for s in meet["swims"] if s.get("date")) if any(s.get("date") for s in meet["swims"]) else meet.get("end_date", "")
+    prior: dict[str, float] = {}
+    for m in meets:
+        if m is meet:
+            continue
+        for s in m["swims"]:
+            sec = time_to_seconds(s.get("time", ""))
+            if sec and s.get("date", "9999") < start:
+                prior[s["event"]] = min(prior.get(s["event"], 9e9), sec)
+    best: dict[str, float] = {}
+    rounds: dict[str, dict[str, float]] = {}
+    for s in meet["swims"]:
+        sec = time_to_seconds(s.get("time", ""))
+        if sec:
+            best[s["event"]] = min(best.get(s["event"], 9e9), sec)
+            rounds.setdefault(s["event"], {})[s.get("round", "F")] = sec
+    pbs, cuts, near = [], [], []
+    for ev, sec in best.items():
+        before = prior.get(ev)
+        if before is None:
+            continue
+        if sec < before:
+            pbs.append(f"{_short(ev)} {_fmt_secs(sec)} (-{before - sec:.2f}s)")
+            all_cuts = {**{k: v for k, v in (mot_cuts.get(ev) or {}).items()}, **(standards.get(ev) or {})}
+            for name, t in all_cuts.items():
+                c = time_to_seconds(t)
+                if c and sec <= c < before:
+                    cuts.append(f"{name.replace(' (SCY)', '').replace(' (LCM)', '')} in the {_short(ev)}")
+        else:
+            near.append((sec - before, ev))
+    pf = [(r["F"] - r["P"]) for r in rounds.values() if "P" in r and "F" in r]
+    bullets = []
+    bullets.append(f"{len(pbs)} best time{'s' if len(pbs) != 1 else ''}: {', '.join(pbs)}." if pbs else "No best times at this meet.")
+    if cuts:
+        bullets.append("New cuts: " + ", ".join(cuts) + ".")
+    if near:
+        gap, ev = min(near)
+        bullets.append(f"Closest to a best: {_short(ev)}, {gap:.2f}s off.")
+    if pf:
+        faster = sum(1 for d in pf if d < 0)
+        bullets.append(f"Finals faster than prelims in {faster} of {len(pf)} events.")
+    return {"meet": meet.get("meet", ""), "end_date": meet.get("end_date", ""), "bullets": bullets, "pb_count": len(pbs)}
+
+
+STANDARD_COLUMNS = (
+    ("A", lambda n: n == "A"), ("AA", lambda n: n == "AA"), ("AAA", lambda n: n == "AAA"), ("AAAA", lambda n: n == "AAAA"),
+    ("Sect", lambda n: n.startswith("Sectionals")), ("Futures", lambda n: n.startswith("Futures")),
+    ("Win Jr", lambda n: n.startswith("Winter Juniors") and "Bonus" not in n), ("Sum Jr", lambda n: n.startswith("Summer Juniors")),
+    ("US Open", lambda n: n.startswith("U.S. Open")), ("Nationals", lambda n: "Nationals" in n), ("Trials", lambda n: "Olympic Trials" in n),
+)
+
+
+def render_standards_heatmap(
+    current_pbs: dict[str, dict[str, str]], mot_cuts: dict[str, dict[str, str]], standards: dict[str, dict[str, str]], first_name: str
+) -> str:
+    """Events by standards: made, close ( within 2% ) or further off. Empty rows and columns are dropped."""
+    order = {"Free": 0, "Back": 1, "Breast": 2, "Fly": 3, "IM": 4}
+    grid: dict[str, list[tuple[str, str] | None]] = {}
+    for ev, info in current_pbs.items():
+        pb = time_to_seconds(info.get("time", ""))
+        if not pb:
+            continue
+        cuts = {**(mot_cuts.get(ev) or {}), **(standards.get(ev) or {})}
+        cells: list[tuple[str, str] | None] = []
+        for _, match in STANDARD_COLUMNS:
+            t = next((v for k, v in cuts.items() if match(k)), None)
+            c = time_to_seconds(t or "")
+            if not c:
+                cells.append(None)
+            elif pb <= c:
+                cells.append(("hm-made", f"<td class='hm-made' title='{t}'>&#10003;</td>"))
+            elif pb / c - 1 <= 0.02:
+                cells.append(("hm-near", f"<td class='hm-near' title='{t}'>{pb - c:.1f}</td>"))
+            else:
+                cells.append(("hm-far", f"<td class='hm-far' title='{t}: {pb - c:.1f}s to go'></td>"))
+        if any(c and c[0] != "hm-far" for c in cells):  # skip events where every standard is far off
+            grid[ev] = cells
+    if not grid:
+        return ""
+    keep = [i for i in range(len(STANDARD_COLUMNS)) if any(cells[i] for cells in grid.values())]
+    events = sorted(grid, key=lambda e: (e.split()[1] != "Y", order.get(e.split()[2], 9), int(e.split()[0])))
+    head = "".join(f"<th>{STANDARD_COLUMNS[i][0]}</th>" for i in keep)
+    rows = []
+    for ev in events:
+        tds = "".join((grid[ev][i] or ("", "<td class='hm-none'></td>"))[1] for i in keep)
+        rows.append(f"<tr><td class='hm-ev'>{_short(ev)}<div class='muted'>{current_pbs[ev]['time']}</div></td>{tds}</tr>")
+    return (
+        "<style>.hm td,.hm th{text-align:center;padding:6px 3px;font-size:11.5px}.hm .hm-ev{text-align:left;white-space:nowrap;font-weight:700;"
+        "position:sticky;left:0;background:var(--card,#fff)}.hm th:first-child{position:sticky;left:0}"
+        ".hm-made{background:#dcfce7;color:#166534;font-weight:800}.hm-near{background:#fef3c7;color:#92400e;font-weight:700}"
+        ".hm-far{background:#e2e8f0}.hm-none{background:#fff}</style>"
+        "<div class='small' style='font-weight:700;margin:12px 0 6px;'>Standards at a glance</div>"
+        f"<div class='table-wrap'><table class='hm'><thead><tr><th style='text-align:left;'>Event</th>{head}</tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        f"<div class='muted' style='margin-bottom:12px;'>Green &#10003; is made. Amber is within 2%, showing the seconds still to drop. "
+        f"Gray is further off; blank means no standard. Events far from every standard are left out. A&ndash;AAAA are USA Swimming motivational times for {first_name}'s age group.</div>"
+    )
+
+
+def project_time(pb: float, yearly_gain: float, years: float) -> tuple[float, float] | None:
+    """Range for a future best time from last year's rate of improvement.
+
+    Fast end: last year's percentage rate continues. Slow end: the rate halves, since gains
+    usually shrink with age. Both are estimates, not predictions.
+    """
+    if yearly_gain <= 0.05 or years <= 0:
+        return None
+    rate = yearly_gain / (pb + yearly_gain)
+    fast = pb * (1 - rate) ** years
+    slow = pb * (1 - rate / 2) ** years
+    return round(fast, 2), round(slow, 2)
+
+
 CHAMPIONSHIP_WORDS = ("championship", "champs", "sectional", "junior", "futures", "far western", "jo ", "junior olympic", "zone", "nationals", "speedo", "ccs", "league finals")
 
 
@@ -2913,7 +3104,7 @@ def countdown_text(days_left: int) -> str:
     return f"In {days_left // 7} weeks"
 
 
-def latest_meet_html(cache: dict[str, Any], current_pbs: dict[str, dict[str, str]]) -> str:
+def latest_meet_html(cache: dict[str, Any], current_pbs: dict[str, dict[str, str]], recap: dict[str, Any] | None = None) -> str:
     """Card for the most recent official meet: each swim against the current best time."""
     import html as _html
 
@@ -2941,7 +3132,8 @@ def latest_meet_html(cache: dict[str, Any], current_pbs: dict[str, dict[str, str
     when = date.fromisoformat(meet["end_date"]).strftime("%b %d") if meet.get("end_date") else ""
     return (
         f"<div class='small' style='font-weight:700;margin:12px 0 6px;'>Latest official meet: {_html.escape(meet.get('meet', ''))} ({when})</div>"
-        f"<div class='table-wrap'><table><thead><tr><th>Event</th><th>Time</th><th>Compared with best</th></tr></thead>"
+        + (f"<div class='callout' style='line-height:1.55;'><strong>Recap:</strong> {' '.join(_html.escape(b) for b in recap['bullets'])}</div>" if recap else "")
+        + f"<div class='table-wrap'><table><thead><tr><th>Event</th><th>Time</th><th>Compared with best</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
     )
 
@@ -3081,6 +3273,7 @@ def build_web_dashboard(
     latest_meet: str = "",
     official_swims: list[dict[str, Any]] | None = None,
     college_cache: dict[str, Any] | None = None,
+    rival_log: list[dict[str, Any]] | None = None,
 ) -> str:
     official_swims = official_swims or []
     today = datetime.now(PACIFIC).date()
@@ -3183,13 +3376,23 @@ def build_web_dashboard(
 
     coach_box_html = render_coach_cards(coach_bullets)
 
-    outlook_html = render_outlook(event_outlook(current_pbs, official_swims, nat_standards, today))
+    outlook_rows = event_outlook(current_pbs, official_swims, nat_standards, today)
+    outlook_html = render_outlook(outlook_rows)
+    grad_year = int(swimmer.get("grad_year") or today.year)
+    years_to_college = max(0.0, (date(grad_year, 8, 15) - today).days / 365.0)
+    projections = {
+        r["event"]: rng for r in outlook_rows
+        if r["gain"] is not None and (rng := project_time(r["pb"], r["gain"], years_to_college))
+    }
+    mot_cuts = MOTIVATIONAL_CUTS.get((gender, age_group), {})
+    heatmap_html = render_standards_heatmap(current_pbs, mot_cuts, nat_standards, first_name)
+    rival_html = render_rival_moves(rival_log or [], first_name, primary_scy_ev)
 
     depth_tile_val = "QUALIFIED" if wj_qual_events else "In Pursuit"
     depth_tile_hint = wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts"
 
     college_html = render_college_depth(
-        college_commit or "", college_cache or {}, primary_scy_ev.split()[-1], swimmer, current_pbs, today
+        college_commit or "", college_cache or {}, primary_scy_ev.split()[-1], swimmer, current_pbs, today, projections
     ) if college_commit else ""
     if college_commit:
         classmates_html = render_incoming_class(college_commit, college_cache or {}, swimmer, current_pbs, primary_scy_ev.split()[-1])
@@ -3500,12 +3703,15 @@ def build_web_dashboard(
       </table>
     </div>
 
+    {rival_html}
+
     {radar_rows_html}
 
     <h2 id="news">Recent Headlines (Last {NEWS_MAX_AGE_DAYS} Days)</h2>
     <ul class="news-list">{news_html}</ul>
 
     <h2 id="all">All Best Times &amp; Cuts</h2>
+    {heatmap_html}
     <div class="callout">
       <strong>About the Recruiting Index ({current_pi:.2f}):</strong> {"This is the dashboard's own estimate, because Swimcloud could not be reached. It scores each event from 1 to 100 ( lower is faster ) against fixed reference times and weights the top 4 distinct events, then scales the result to match Swimcloud's 21.28 on Dec 7, 2026. It tracks his times automatically but can drift from Swimcloud's exact figure." if pi_is_estimate else "This is Swimcloud's Power Index ( lower is stronger )."}
       Active target is <strong>{active_pi_goal:.2f}</strong>.
@@ -3656,6 +3862,8 @@ def send_weekly_monday_digest(
     history_runs: list[dict[str, Any]],
     current_nat_rank: int | None,
     rank_line: str = "",
+    rival_log: list[dict[str, Any]] | None = None,
+    recap: dict[str, Any] | None = None,
 ) -> None:
     """Guaranteed Monday morning summary email regardless of overnight changes."""
     recipient = (swimmer.get("notify_email") or "").strip()
@@ -3720,6 +3928,28 @@ def send_weekly_monday_digest(
         else ("QUALIFIED" if ot_shot else "Tracking LCM cuts")
     )
 
+    import html as _html
+
+    week_moves = [m for m in (rival_log or []) if m["date"] >= week_ago_iso]
+    first = swimmer["name"].split()[0]
+    rival_lines = [
+        f"{m['name']} ({m['scope']}): {m['old']} -> {m['new']}" + (f", passed {first}" if m["passed"] else "") for m in week_moves
+    ]
+    recap_fresh = bool(recap and recap.get("end_date", "") >= (today - timedelta(days=8)).isoformat())
+    extra_html = ""
+    if recap_fresh:
+        extra_html += (
+            "<div style='margin-bottom:14px;'><div style='font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;'>"
+            f"Meet recap: {_html.escape(recap['meet'])}</div><ul style='margin:4px 0 0;padding-left:18px;'>"
+            + "".join(f"<li>{_html.escape(b)}</li>" for b in recap["bullets"]) + "</ul></div>"
+        )
+    if rival_lines:
+        extra_html += (
+            "<div style='margin-bottom:14px;'><div style='font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;'>"
+            "Rival moves this week</div><ul style='margin:4px 0 0;padding-left:18px;'>"
+            + "".join(f"<li>{_html.escape(x)}</li>" for x in rival_lines) + "</ul></div>"
+        )
+
     weekly_lines = (
         [f"  - {d}" for d in weekly_drops]
         if weekly_drops
@@ -3734,6 +3964,8 @@ def send_weekly_monday_digest(
         "",
         "Past 7 Days Highlights:",
         *weekly_lines,
+        *([""] + [f"Meet recap: {recap['meet']}"] + [f"  - {b}" for b in recap["bullets"]] if recap_fresh else []),
+        *([""] + ["Rival moves this week:"] + [f"  - {x}" for x in rival_lines] if rival_lines else []),
         "",
         f"Open full dashboard: {dashboard_url}",
     ]
@@ -3755,6 +3987,7 @@ def send_weekly_monday_digest(
           <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;">Past 7 Days Movement</div>
           {weekly_summary_html}
         </div>
+        {extra_html}
 
         <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
           <thead>
@@ -4064,6 +4297,22 @@ def main() -> None:
             current_lsc_peers_map = {
                 r["name"]: r["time"] for r in lsc_board if swimmer["name"].lower() not in r["name"].lower()
             }
+            current_nat_peers_map = {
+                r["name"]: r["time"] for r in full_board if swimmer["name"].lower() not in r.get("name", "").lower()
+            }
+            today_pt = datetime.now(PACIFIC).date()
+            me_sec = time_to_seconds(primary_pb_str)
+            moves = []
+            if last_run.get("nat_peers"):
+                moves += rival_moves(me_sec, "USA", current_nat_peers_map, last_run["nat_peers"], today_pt)
+            if prev_lsc_peers:
+                moves += rival_moves(me_sec, lsc, current_lsc_peers_map, prev_lsc_peers, today_pt)
+            rival_log = update_rival_log(history, moves, today_pt)
+            print(f"[INFO] Rival moves this run: {len(moves)}; last 60 days: {len(rival_log)}", flush=True)
+            recap = meet_recap(
+                pacswim_cache, DEFAULT_NATIONAL_STANDARDS.get(gender, DEFAULT_NATIONAL_STANDARDS["M"]),
+                MOTIVATIONAL_CUTS.get((gender, age_group), {}),
+            )
 
             # Rank to track and alert on: Swimcloud class rank when available, else
             # ScoreMeUp's USA age group rank in the primary event. Only compare like with like.
@@ -4146,7 +4395,8 @@ def main() -> None:
                 rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
                 pi_is_estimate=official_pi is None,
                 progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0], primary_scy_ev),
-                latest_meet=latest_meet_html(pacswim_cache, current_pbs),
+                latest_meet=latest_meet_html(pacswim_cache, current_pbs, recap),
+                rival_log=rival_log,
                 college_cache=college_cache,
                 official_swims=[sw for m in pacswim_cache.get("seen", {}).values() for sw in m.get("swims", [])],
             )
@@ -4177,6 +4427,7 @@ def main() -> None:
                 "rank_value": rank_value,
                 "achieved_cuts": sorted(current_cuts),
                 "lsc_peers": current_lsc_peers_map,
+                "nat_peers": current_nat_peers_map,
                 "pbs": current_pbs,
             }
             # "latest" always holds the last run so change detection compares
@@ -4200,6 +4451,8 @@ def main() -> None:
                         history_runs=history["runs"],
                         current_nat_rank=current_nat_rank,
                         rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
+                        rival_log=rival_log,
+                        recap=recap,
                     )
                 elif detected_changes:
                     send_multi_trigger_alert(swimmer, dash_url, current_pi, detected_changes)
