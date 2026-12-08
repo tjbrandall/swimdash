@@ -2005,14 +2005,14 @@ def college_depth_rows(
         "t1": time_to_seconds(current_pbs.get(ev1, {}).get("time", "")),
         "t2": time_to_seconds(current_pbs.get(ev2, {}).get("time", "")),
     })
-    proj = projections or {}
-    if proj.get(ev1):
-        mid = lambda rng: round(sum(rng) / 2, 2) if rng else None  # noqa: E731
-        rows.append({
-            "name": swimmer["name"], "class": "Freshman", "self": False, "projected": True,
-            "t1": mid(proj.get(ev1)), "t2": mid(proj.get(ev2)), "range1": proj.get(ev1), "range2": proj.get(ev2),
-        })
     rows.sort(key=lambda r: (r["t1"] is None, r["t1"] or 0.0))
+    # The fall projection rides on his own row, with the rank it would earn there.
+    proj = projections or {}
+    me = next(r for r in rows if r["self"])
+    if proj.get(ev1):
+        mid1 = round(sum(proj[ev1]) / 2, 2)
+        me["proj1"], me["proj2"] = proj.get(ev1), proj.get(ev2)
+        me["proj_rank"] = 1 + sum(1 for r in rows if not r["self"] and r["t1"] is not None and r["t1"] < mid1)
     return rows, gone, ev1, ev2
 
 
@@ -2035,21 +2035,25 @@ def render_college_depth(
         t1 = _fmt_secs(r["t1"]) if r["t1"] else "—"
         t2 = _fmt_secs(r["t2"]) if r["t2"] else "—"
         gap = ""
-        if r.get("projected"):
-            gap = "<span class='badge' style='background:#ede9fe;color:#5b21b6;'>PROJECTED</span>"
-            t1 = f"~{t1}<div class='muted'>{_fmt_secs(r['range1'][0])}&ndash;{_fmt_secs(r['range1'][1])}</div>"
-            if r.get("range2"):
-                t2 = f"~{t2}<div class='muted'>{_fmt_secs(r['range2'][0])}&ndash;{_fmt_secs(r['range2'][1])}</div>"
-        elif not r["self"] and r["t1"] and rows and any(x["self"] for x in rows):
+        if r.get("proj1"):
+            def proj_txt(rng: tuple[float, float]) -> str:
+                return (f"<div class='muted' style='font-weight:400;color:#5b21b6;'>fall {gy}: ~{_fmt_secs(sum(rng) / 2)}"
+                        f"<br>({_fmt_secs(rng[0])}&ndash;{_fmt_secs(rng[1])})</div>")
+            t1 += proj_txt(r["proj1"])
+            if r.get("proj2"):
+                t2 += proj_txt(r["proj2"])
+        if not r["self"] and r["t1"] and rows and any(x["self"] for x in rows):
             me = next(x for x in rows if x["self"])
             if me["t1"]:
                 gap = gap_badge(r["t1"] - me["t1"])
         name = _html.escape(r["name"]) + (
-            f" (projected, fall {swimmer.get('grad_year', '')})" if r.get("projected") else (" (incoming)" if r["self"] or r.get("incoming") else "")
+            " (incoming)" if r["self"] or r.get("incoming") else ""
         )
         trs.append(
-            f"<tr class='{'highlight-row' if r['self'] else ''}' style='{'background:#f5f3ff;' if r.get('projected') else ''}'><td>#{i}</td><td>{name}</td><td>{r['class']}</td>"
-            f"<td class='mono'>{t1}</td><td class='mono'>{t2}</td><td class='mono'>{gap or (you_badge if r['self'] else '—')}</td></tr>"
+            f"<tr class='{'highlight-row' if r['self'] else ''}'><td>#{i}</td><td>{name}</td><td>{r['class']}</td>"
+            f"<td class='mono'>{t1}</td><td class='mono'>{t2}</td><td class='mono'>{gap or (you_badge if r['self'] else '—')}"
+            + (f"<div class='muted' style='color:#5b21b6;'>projected #{r['proj_rank']}</div>" if r.get("proj_rank") else "")
+            + "</td></tr>"
         )
     gone_txt = f" Leaving before then: {', '.join(_html.escape(g) for g in gone)}." if gone else ""
     return (
@@ -2060,7 +2064,7 @@ def render_college_depth(
         f"<th>{ev1.replace(' Y ', ' ')}</th><th>{ev2.replace(' Y ', ' ')}</th><th>Gap vs. {first} (100)</th></tr></thead>"
         f"<tbody>{''.join(trs)}</tbody></table></div>"
         f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Gap is their time minus {first}'s: orange means faster than {first}. "
-        f"The projected row extends {first}'s last 12 months of improvement to August {gy}: the fast end keeps last year's rate, the slow end halves it. "
+        f"The purple fall {gy} figures extend {first}'s last 12 months of improvement to August {gy}: the fast end keeps last year's rate, the slow end halves it. "
         f"College swimmers improve too, so read it as a range, not a promise.</div>"
     )
 
