@@ -601,6 +601,713 @@
    "meet": "Senior 2 Post CCS Walk-On Meet (host: Z1S)",
    "end_date": "2026-05-10",
    "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2824/meet-results-pacific-swimming-scy-lcm-senior-post-ncs-meet-10may2026-wodob-rvs-2.zip": {
+   "meet": "Senior 2 Post NCS Walk-On Meet (host: TCA)",
+   "end_date": "2026-05-10",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2825/meet-results-reno-aquatic-club-post-niaa-walk-on-meet-10may2026-wodob.zip": {
+   "meet": "Senior 2 Post NIAA Walk-On Meet (host: RENO)",
+   "end_date": "2026-05-10",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2887/meet-results-northern-region-swimming-trials-and-finals-08may2026-wodob.zip": {
+   "meet": "Northern Nevada Regional High School Swimming Championships",
+   "end_date": "2026-05-09",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3057/meet-results-aaa-league-championship-meet-2026-08may2026-wodob.zip": {
+   "meet": "AAA SF All City Championships",
+   "end_date": "2026-05-09",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3082/meet-results-2026-ncs-swimming---diving-championship-meet-07may2026-wodob.zip": {
+   "meet": "NCS Swimming & Diving Championship Meet",
+   "end_date": "2026-05-09",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3056/meet-results-2026-ccs-swimming---diving-championships-05may2026-wodob.zip": {
+   "meet": "CCS Swimming & Diving Championship Meet",
+   "end_date": "2026-05-09",
+   "swims": [
+    {
+     "event": "200 Y IM",
+     "time": "1:58.40",
+     "date": "2026-05-08",
+     "meet": "2026 CCS Swimming & Diving Cha",
+     "round": "P"
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "56.07",
+     "date": "2026-05-08",
+     "meet": "2026 CCS Swimming & Diving Cha",
+     "round": "P",
+     "splits": [
+      25.87,
+      56.07
+     ]
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "55.92",
+     "date": "2026-05-08",
+     "meet": "2026 CCS Swimming & Diving Cha",
+     "round": "F",
+     "splits": [
+      25.94,
+      55.92
+     ]
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2962/meet-results-alto-spring-jam-cba-02may2026-wodob.zip": {
+   "meet": "ALTO Swim Club SCY C/B/A+ Meet",
+   "end_date": "2026-05-03",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3042/meet-results-cmc-championship-meet-2026-02may2026-wodob.zip": {
+   "meet": "CMC Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3052/meet-results-2026-bay-area-conference-championship-02may2026-wodob.zip": {
+   "meet": "BAC Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3048/meet-results-bval-championship-2026-01may2026-wodob.zip": {
+   "meet": "BVAL Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3050/meet-results-2026-vine-league-championships-30apr2026-wodob.zip": {
+   "meet": "VVAL Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3051/meet-results-wbal-championship-meet-2026-01may2026-wodob.zip": {
+   "meet": "WBAL Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3053/meet-results-mval-swimming-championship-2026-01may2026-wodob.zip": {
+   "meet": "MVAL Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3045/meetresults-mcal-championships-30apr2026.zip": {
+   "meet": "MCAL Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3046/meet-results-dal-championships-2026-30apr2026-001.zip": {
+   "meet": "DAL Varsity Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3049/meet-results-2026-wcal-championships-30apr2026-wodob.zip": {
+   "meet": "WCAL Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3054/meet-results-bval-championships-2026-29apr2026-wodob-bl.zip": {
+   "meet": "BVAL Championship Meet",
+   "end_date": "2026-05-02",
+   "swims": [
+    {
+     "event": "200 Y IM",
+     "time": "1:59.05",
+     "date": "2026-05-01",
+     "meet": "BVAL Championships 2026",
+     "round": "P"
+    },
+    {
+     "event": "200 Y IM",
+     "time": "2:01.90",
+     "date": "2026-05-01",
+     "meet": "BVAL Championships 2026",
+     "round": "F"
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "56.85",
+     "date": "2026-05-01",
+     "meet": "BVAL Championships 2026",
+     "round": "P",
+     "splits": [
+      26.36,
+      56.85
+     ]
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "56.74",
+     "date": "2026-05-01",
+     "meet": "BVAL Championships 2026",
+     "round": "F",
+     "splits": [
+      26.19,
+      56.74
+     ]
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3044/meet-results-pal-bay-division-championship-29apr2026-wodob.zip": {
+   "meet": "PAL - Bay Division Championship Meet",
+   "end_date": "2026-05-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3047/meet-results-pal-championships-trials-and-finals-29apr2026-wodob.zip": {
+   "meet": "PAL - Ocean Division Championship Meet",
+   "end_date": "2026-05-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3043/meet-results-2026-tcal-swimming---diving-championships---30apr2026-wodob.zip": {
+   "meet": "TCAL Championship Meet",
+   "end_date": "2026-04-30",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2822/meet-results-2026-pacific-swimming-zone-all-star-meet-26apr2026-003.zip": {
+   "meet": "Zone All-Star Meet",
+   "end_date": "2026-04-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2912/meet-results-brentwood-seawolves-long-course-c-b-bb-25apr2026-wodob.zip": {
+   "meet": "Brentwood Seawolves LCM C/B/BB+ Meet",
+   "end_date": "2026-04-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2913/meet-results-san-ramon-valley-aquatics-long-course-c-b-bb-25apr2026-wodob.zip": {
+   "meet": "San Ramon Valley Aquatics LCM C/B/BB+ Meet",
+   "end_date": "2026-04-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3028/meet-results-2026-nbl-championships-24apr2026-wodob.zip": {
+   "meet": "NBL Championship Meet",
+   "end_date": "2026-04-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3029/meet-results-2026-scval-de-anza-division-championship-meet-22apr2026-wodob.zip": {
+   "meet": "SCVAL De Anza Division Championship Meet",
+   "end_date": "2026-04-24",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3030/meet-results-scval-champs-el-camino-division-22apr2026-wodob.zip": {
+   "meet": "SCVAL El Camino Division Championship Meet",
+   "end_date": "2026-04-24",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2821/meet-results-pacific-swimming-lcm-senior-open-host-tera-18apr2026-wodob.zip": {
+   "meet": "Senior Open Meet (host: TERA)",
+   "end_date": "2026-04-19",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2852/meet-results-rp-swim-club-prna-spring-swim-fest-18apr2026-wodob.zip": {
+   "meet": "PRNA SCY C/B/A+ Meet",
+   "end_date": "2026-04-19",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2999/meet-results-2026-coast-conference-championsips-16apr2026-wodob.zip": {
+   "meet": "Coast Conference Swim & Dive Jr College Meet",
+   "end_date": "2026-04-18",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2820/meet-results-2026-far-western-sc-hosted-by-scsc-09apr2026-revised-wodob.zip": {
+   "meet": "SCY Far Western Championships (host: SCSC)",
+   "end_date": "2026-04-12",
+   "swims": [
+    {
+     "event": "200 Y IM",
+     "time": "1:59.37",
+     "date": "2026-04-09",
+     "meet": "2026 Far Western SC Hosted By",
+     "round": "P"
+    },
+    {
+     "event": "50 Y Breast",
+     "time": "26.65",
+     "date": "2026-04-10",
+     "meet": "2026 Far Western SC Hosted By",
+     "round": "P"
+    },
+    {
+     "event": "50 Y Breast",
+     "time": "26.33",
+     "date": "2026-04-10",
+     "meet": "2026 Far Western SC Hosted By",
+     "round": "F"
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "57.93",
+     "date": "2026-04-11",
+     "meet": "2026 Far Western SC Hosted By",
+     "round": "P",
+     "splits": [
+      27.03,
+      57.93
+     ]
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "57.69",
+     "date": "2026-04-11",
+     "meet": "2026 Far Western SC Hosted By",
+     "round": "F",
+     "splits": [
+      27.11,
+      57.69
+     ]
+    },
+    {
+     "event": "200 Y Breast",
+     "time": "2:13.75",
+     "date": "2026-04-12",
+     "meet": "2026 Far Western SC Hosted By",
+     "round": "P",
+     "splits": [
+      29.15,
+      62.41,
+      97.91,
+      133.75
+     ]
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2910/meet-results-albany-armada-aquatics-sc-c-b-bb-29-mar-26-wodob.zip": {
+   "meet": "Albany Armada Aquatics SCY C/B/BB+ Meet",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2911/meet-results-pc-cdst-sc-c-b-bb-meet-28mar2026-wodob.zip": {
+   "meet": "California Dolphins Swim Team SCY C/B/BB+ Meet",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2932/meet-results-swim-south-bay-28mar2026-wodob.zip": {
+   "meet": "Swim South Bay SCY CBA Meet",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2960/meet-results-psl-march-cba-28mar2026-wodob.zip": {
+   "meet": "Pacifica Sea Lions SCY C/B/A+ Meet",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2961/meet-results-lamv-c-b-a-meet-28mar2026-wodob.zip": {
+   "meet": "Los Altos Mountain View SCY C/B/A+ Meet",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2986/meet-results-piedmont-swim-team-c-b-bb-28mar2026-wodob.zip": {
+   "meet": "Piedmont Swim Team SCY C/B/BB+ Meet",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2989/meet-results-alto-rock-the-blocks-invitational-2026-28mar2026-wodob.zip": {
+   "meet": "ALTO Rock the Blocks SCY Invitational",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2850/meet-results-sss-shamrock-showdown-cba-28mar2026-wodob.zip": {
+   "meet": "SSS Shamrock Showdown SCY C/B/A+ Meet",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2851/meet-results-sss-small-fry-invitational-28mar2026-wodob.zip": {
+   "meet": "SSS Small Fry SCY Invitational Meet",
+   "end_date": "2026-03-29",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2819/meet-results-scy-spring-age-group-championships-20mar2026-wodob.zip": {
+   "meet": "Spring Age Group Championships (host: PLS)",
+   "end_date": "2026-03-22",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2886/meet-results-2026-nna-ago-14mar2026-wodob.zip": {
+   "meet": "Northern Nevada Aquatics Age Group Open",
+   "end_date": "2026-03-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2996/meet-results-dls-swim-invitational-2026-13mar2026-wodob.zip": {
+   "meet": "De La Salle Invitational",
+   "end_date": "2026-03-14",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2849/meet-results-napa-valley-swim-team-swimming-towards-spring-07mar2026-wodob.zip": {
+   "meet": "NVST SCY C/B/A+ Meet",
+   "end_date": "2026-03-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2909/meet-results-srva-last-chance-meet-b-bb-07mar2026-wodob.zip": {
+   "meet": "Zone 2 Last Chance to AG Champs (host: SRVA)",
+   "end_date": "2026-03-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2957/meet-results-bac-race-to-agcs-07mar2026-wodob.zip": {
+   "meet": "Burlingame Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-03-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2958/meet-results-2026-pasa-last-chance-for-jo-s-07mar2026-wodob2.zip": {
+   "meet": "Palo Alto Stanford Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-03-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2959/meet-results-daca-cba-meet-07mar2026-wodob.zip": {
+   "meet": "DeAnza Cupertino Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-03-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2991/meet-results-2026-high-school-invitational-07mar2026-wodob.zip": {
+   "meet": "2026 High School Invitational",
+   "end_date": "2026-03-07",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2848/meet-results-vjo-rep-the-bay-c-b-a-2026---copied-28feb2026-rvs-wodob.zip": {
+   "meet": "VJO Rep the Bay SCY C/B/A+ Meet",
+   "end_date": "2026-03-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2931/meet-results-swim-south-bay-28feb2026-wodob.zip": {
+   "meet": "Swim South Bay SCY CBA Meet",
+   "end_date": "2026-03-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2893/meet-results-2026-ca-nv-speedo-sect-cca-26feb2026-001-1-050733.zip": {
+   "meet": "2026 CA/NV Spring Sectionals (Host: CCA)",
+   "end_date": "2026-03-01",
+   "swims": [
+    {
+     "event": "100 Y Breast",
+     "time": "57.11",
+     "date": "2026-02-27",
+     "meet": "2026 CA NV Speedo Sect @  CCA",
+     "round": "P"
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "56.57",
+     "date": "2026-02-27",
+     "meet": "2026 CA NV Speedo Sect @  CCA",
+     "round": "F"
+    },
+    {
+     "event": "50 Y Breast",
+     "time": "25.91",
+     "date": "2026-02-28",
+     "meet": "2026 CA NV Speedo Sect @  CCA",
+     "round": "P"
+    },
+    {
+     "event": "50 Y Breast",
+     "time": "25.78",
+     "date": "2026-02-28",
+     "meet": "2026 CA NV Speedo Sect @  CCA",
+     "round": "F"
+    },
+    {
+     "event": "200 Y Breast",
+     "time": "2:08.30",
+     "date": "2026-02-28",
+     "meet": "2026 CA NV Speedo Sect @  CCA",
+     "round": "P",
+     "splits": [
+      28.67,
+      61.42,
+      94.99,
+      128.3
+     ]
+    },
+    {
+     "event": "200 Y Breast",
+     "time": "2:07.09",
+     "date": "2026-02-28",
+     "meet": "2026 CA NV Speedo Sect @  CCA",
+     "round": "F",
+     "splits": [
+      28.5,
+      60.82,
+      94.7,
+      127.09
+     ]
+    },
+    {
+     "event": "200 Y IM",
+     "time": "2:03.28",
+     "date": "2026-03-01",
+     "meet": "2026 CA NV Speedo Sect @  CCA",
+     "round": "P",
+     "splits": [
+      26.67,
+      59.96,
+      93.24,
+      123.28
+     ]
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2894/meet-results-2026-si-ca-nv-speedo-sectionals-oceanside-26feb2026-001-1-074206.zip": {
+   "meet": "2026 CA/NV Spring Sectionals (Host: NCA)",
+   "end_date": "2026-03-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2908/meet-results-pacific-swim-scy-c-b-bb-meet-hosted-by-tera-20feb2026-wodob.zip": {
+   "meet": "Terrapins Swim Team SCY C/B/BB+ Meet",
+   "end_date": "2026-02-22",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2817/meet-results-pacific-swimming-10-u-scy-championship-21feb2026-wodob.zip": {
+   "meet": "10 & Under Championships (host: SUNN)",
+   "end_date": "2026-02-21",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2816/meet-results-2026-santa-clara-senior-champs-14feb2026-wodob.zip": {
+   "meet": "Senior 2 P&F Championship Meet (host: SCSC)",
+   "end_date": "2026-02-16",
+   "swims": [
+    {
+     "event": "200 Y Breast",
+     "time": "2:11.65",
+     "date": "2026-02-14",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "P"
+    },
+    {
+     "event": "200 Y Breast",
+     "time": "2:12.33",
+     "date": "2026-02-14",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "F"
+    },
+    {
+     "event": "100 Y Fly",
+     "time": "55.29",
+     "date": "2026-02-14",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "P",
+     "splits": [
+      26.01,
+      55.29
+     ]
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "58.69",
+     "date": "2026-02-15",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "P",
+     "splits": [
+      28.04,
+      58.69
+     ]
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "58.79",
+     "date": "2026-02-15",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "F",
+     "splits": [
+      27.69,
+      58.79
+     ]
+    },
+    {
+     "event": "100 Y Free",
+     "time": "51.06",
+     "date": "2026-02-15",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "P",
+     "splits": [
+      25.25,
+      51.06
+     ]
+    },
+    {
+     "event": "50 Y Fly",
+     "time": "24.68",
+     "date": "2026-02-15",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "P"
+    },
+    {
+     "event": "200 Y IM",
+     "time": "2:09.37",
+     "date": "2026-02-16",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "P",
+     "splits": [
+      26.7,
+      61.18,
+      97.6,
+      129.37
+     ]
+    },
+    {
+     "event": "50 Y Free",
+     "time": "23.44",
+     "date": "2026-02-16",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "P"
+    },
+    {
+     "event": "50 Y Breast",
+     "time": "27.68",
+     "date": "2026-02-16",
+     "meet": "2026 Santa Clara Senior Champs",
+     "round": "P"
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2847/meet-results-2026-neptune-swimming-invitational-13feb2026-rvs-wodob.zip": {
+   "meet": "SRN 14&U SCY Invitational Meet",
+   "end_date": "2026-02-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2930/meet-results-valley-splash-short-course-c-b-a-meet-07feb2026-wodob.zip": {
+   "meet": "Valley Splash SCY C/B/A+ Meet",
+   "end_date": "2026-02-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2955/meet-results-alto-feb-7-8-cba-valentines-day-07feb2026-rvs-wodob.zip": {
+   "meet": "ALTO Swim Club SCY C/B/A+ Meet",
+   "end_date": "2026-02-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2956/meet-results-pasa-cba-scy-meet-feb-2026-07feb2026-wodob.zip": {
+   "meet": "Palo Alto Stanford Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-02-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2985/meet-results-2026-psl-super-finals-invitational-07feb2026-wodob.zip": {
+   "meet": "PSL Super Finals SCY Invitational T&F",
+   "end_date": "2026-02-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2885/meet-results-2026-valentines-day-age-group-open-06feb2026-wodob.zip": {
+   "meet": "Valentine's Day Age Group Open (host: DDST)",
+   "end_date": "2026-02-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2846/meet-results-2026-peggy-ramirez-memorial-z3-winter-champs-31jan2026-wodob-rv.zip": {
+   "meet": "Peggy Ramirez Memorial Zone 3 Winter Championships",
+   "end_date": "2026-02-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2907/meet-results-zone-2-winter-championship-meet-31jan2026-wodob.zip": {
+   "meet": "Zone 2 Winter SCY Championships",
+   "end_date": "2026-02-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2984/meet-results-pls-superleague-sc-championships-31jan2026-wodob.zip": {
+   "meet": "PLS Superleague SCY Championships",
+   "end_date": "2026-02-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2845/meet-results-2026-the-olympic-club-distance-challenge-25jan2026-wodob.zip": {
+   "meet": "The Olympic Club SCM Distance Meet",
+   "end_date": "2026-01-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2815/meet-results-orinda-aquatics-scy-senior-open-meet-24jan2026-wodob.zip": {
+   "meet": "Senior Open Meet (host: OAPB)",
+   "end_date": "2026-01-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2954/meet-results-2026-zone-1-north-championships-24jan2026-wodob.zip": {
+   "meet": "Zone 1N SCY Championships",
+   "end_date": "2026-01-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2844/meet-results-pc-prna-final-splash-to-the-championship-cba-17jan2026-wodob.zip": {
+   "meet": "PRNA SCY C/B/A+ Meet",
+   "end_date": "2026-01-18",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2982/meet-results-cal-invitational-swim-meet-17jan2026--wodob.zip": {
+   "meet": "2026 CAL SCY Invitational Meet",
+   "end_date": "2026-01-18",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2884/meet-results-2026-blizzard-blast-swim-meet-16jan2026-wodob.zip": {
+   "meet": "Blizzard Blast Age Group Open (host: CARS)",
+   "end_date": "2026-01-18",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2929/meet-results-2026-brian-malick-memorial-z1s-championships-16jan2026-wodob.zip": {
+   "meet": "Zone 1S Championships Brian Malick Memorial Meet",
+   "end_date": "2026-01-18",
+   "swims": [
+    {
+     "event": "100 Y Free",
+     "time": "50.22",
+     "date": "2026-01-18",
+     "meet": "2026 Brian Malick Memorial Z1S",
+     "round": "F"
+    },
+    {
+     "event": "200 Y IM",
+     "time": "2:04.31",
+     "date": "2026-01-18",
+     "meet": "2026 Brian Malick Memorial Z1S",
+     "round": "F"
+    },
+    {
+     "event": "50 Y Free",
+     "time": "23.36",
+     "date": "2026-01-18",
+     "meet": "2026 Brian Malick Memorial Z1S",
+     "round": "F"
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2905/meet-results-pleasanton-seahawks-scy-c-b-bb-meet-10jan2026-wodob.zip": {
+   "meet": "Pleasanton Seahawks SCY C/B/BB+ Meet",
+   "end_date": "2026-01-11",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2906/meet-results-pc-lac-c-b-bb-26-10jan2026-wodob.zip": {
+   "meet": "Livermore Aquacowboys SCY C/B/BB+ Meet",
+   "end_date": "2026-01-11",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2952/meet-results-bac-norman-cutler-memorial-10jan2026-wodob.zip": {
+   "meet": "Burlingame Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-01-11",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2953/meet-results-ssf-new-year-splash-c-b-a-10jan2026-wodob.zip": {
+   "meet": "SSF New Years Splash SCY C/B/A+ Meet",
+   "end_date": "2026-01-11",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2976/meet-results-2026-pacific-coast-all-star-meet-03jan2026-wodob.zip": {
+   "meet": "2026 Pac Coast All-Star Meet",
+   "end_date": "2026-01-04",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2790/meet-results-alto-swim-club-candy-cane-classic-21dec2024-002.zip": {
+   "meet": "ALTO Swim Club Candy Cane Classic Invitational",
+   "end_date": "2024-12-22",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2791/meet-results-2024-pasa-winter-frolic-meet--paly-hs-21dec2024-002.zip": {
+   "meet": "PASA Winter Frolic T&F Intrasquad Championships",
+   "end_date": "2024-12-21",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2691/meet-results-fessstive-frossst-cba-14dec2024-001.zip": {
+   "meet": "SSS Festive Frost C/B/A+ Meet",
+   "end_date": "2024-12-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2716/meet-results-richard-thorntorn-memorial-meet-scy-cbbb-14dec2024-001.zip": {
+   "meet": "Richard Thornton Memorial Swim Meet (host: SRVA)",
+   "end_date": "2024-12-15",
+   "swims": []
   }
  }
 }
