@@ -2553,6 +2553,16 @@ def _splits_50(splits: list[float]) -> list[float]:
     return [round(b - a, 2) for a, b in zip([0.0] + splits[:-1], splits)]
 
 
+def _short(ev: str) -> str:
+    return ev.replace(" Y ", " ").replace(" L ", " LCM ").replace(" S ", " SCM ")
+
+
+def _median(xs: list[float]) -> float:
+    xs = sorted(xs)
+    n = len(xs)
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+
 def coaching_insights(
     first_name: str,
     current_pbs: dict[str, dict[str, str]],
@@ -2561,107 +2571,195 @@ def coaching_insights(
     primary_event: str,
     gender: str,
     today: date,
-) -> list[str]:
-    """Observations computed from the data the dashboard has. Each names its numbers."""
-    tips: list[str] = []
+) -> list[dict[str, str]]:
+    """Short cards computed from the data on the page: a label, one headline number and one plain sentence.
+
+    tone is good ( green ), watch ( amber ) or info ( blue ).
+    """
+    cards: list[dict[str, str]] = []
     by_event: dict[str, list[dict[str, Any]]] = {}
     for sw in official_swims:
-        if time_to_seconds(sw.get("time", "")) is not None:
+        if time_to_seconds(sw.get("time", "")) is not None and sw.get("date"):
             by_event.setdefault(sw["event"], []).append(sw)
+    for swims in by_event.values():
+        swims.sort(key=lambda s: s["date"])
+    sec = lambda s: time_to_seconds(s["time"]) or 9e9  # noqa: E731
+    p_short = _short(primary_event)
+    ev200 = primary_event.replace("100 ", "200 ", 1)
 
-    # 1. Race shape from splits, primary event and its 200.
-    for ev in dict.fromkeys([primary_event, primary_event.replace("100 ", "200 ", 1)]):
-        with_splits = [s for s in by_event.get(ev, []) if len(s.get("splits") or []) >= 2]
-        if not with_splits:
-            continue
-        fastest = min(with_splits, key=lambda s: time_to_seconds(s["time"]) or 9e9)
-        laps = _splits_50(fastest["splits"])
-        lap_txt = " / ".join(f"{x:.2f}" for x in laps)
-        if len(laps) == 2:
-            fades = [(_splits_50(s["splits"])[1] - _splits_50(s["splits"])[0]) for s in with_splits if len(s["splits"]) == 2]
-            avg = sum(fades) / len(fades)
-            tips.append(
-                f"<strong>Race shape, {ev}:</strong> in his fastest official swim with splits ({fastest['time']}, {fastest['meet']}) "
-                f"he split <strong>{lap_txt}</strong>, a {laps[1] - laps[0]:.2f}s slower second 50. Across {len(fades)} swims with splits the second 50 "
-                f"averages {avg:.2f}s slower. If the second 50 is the gap, that's where the next drop is."
-            )
-        elif len(laps) >= 4:
-            mid = laps[1:]
-            # Lap 1 includes the dive, so look for the biggest slow-down from lap 2 on.
-            worst = max(range(2, len(laps)), key=lambda i: laps[i] - laps[i - 1])
-            half = len(laps) // 2
-            tips.append(
-                f"<strong>Race shape, {ev}:</strong> fastest swim with splits ({fastest['time']}, {fastest['meet']}): <strong>{lap_txt}</strong>. "
-                f"Back half {sum(laps[half:]) - sum(laps[:half]):+.2f}s against the front half; after the dive lap the biggest change is into 50 #{worst + 1} "
-                f"({laps[worst] - laps[worst - 1]:+.2f}s). Slowest 50 is {max(mid):.2f}, fastest after the start is {min(mid):.2f}."
-            )
-
-    # 2. Prelims vs finals.
-    pairs = []
+    # Momentum: best times in the last 12 months, and the last one.
+    year_ago = (today - timedelta(days=365)).isoformat()
+    pb_swims, raced = [], 0
     for ev, swims in by_event.items():
+        best = None
+        for s in swims:
+            if best is not None and s["date"] >= year_ago:
+                raced += 1
+                if sec(s) < best:
+                    pb_swims.append((s["date"], ev, s))
+            best = sec(s) if best is None else min(best, sec(s))
+    if raced >= 5:
+        pb_swims.sort(key=lambda x: x[0])
+        last = pb_swims[-1] if pb_swims else None
+        days = (today - date.fromisoformat(last[0])).days if last else None
+        cards.append({
+            "label": "Best-time rate, last 12 months",
+            "stat": f"{len(pb_swims)} of {raced} swims",
+            "text": (f"About 1 in {max(1, round(raced / len(pb_swims)))} official swims was a best time. "
+                     f"Most recent: {_short(last[1])} {last[2]['time']}, {days} days ago.") if last else "No best times in official results this year.",
+            "tone": "good" if pb_swims and days is not None and days <= 60 else "info",
+        })
+
+    # Fastest-improving event over 12 months ( percent, so events compare fairly ).
+    trends = []
+    for ev, swims in by_event.items():
+        old = [sec(s) for s in swims if s["date"] <= year_ago]
+        new = [sec(s) for s in swims if s["date"] > year_ago]
+        if old and new and len(swims) >= 4:
+            trends.append(((min(old) - min(new)) / min(old), ev, min(old) - min(new)))
+    if len(trends) >= 2:
+        trends.sort(reverse=True)
+        top, low = trends[0], trends[-1]
+        cards.append({
+            "label": "Fastest-improving event",
+            "stat": f"{_short(top[1])} {top[0] * 100:.1f}%",
+            "text": f"{top[2]:.2f}s faster than a year ago. "
+                    + (f"One event slipped: {_short(low[1])}, {abs(low[0]) * 100:.1f}% slower." if low[0] < 0
+                       else f"Slowest progress: {_short(low[1])}, {low[0] * 100:.1f}% faster."),
+            "tone": "good",
+        })
+
+    # Where the 100 is won: first 50 or the fade.
+    with2 = [s for s in by_event.get(primary_event, []) if len(s.get("splits") or []) == 2]
+    if len(with2) >= 5:
+        with2.sort(key=sec)
+        top3, rest = with2[:3], with2[3:]
+        f_top = sum(_splits_50(s["splits"])[0] for s in top3) / 3
+        f_rest = sum(_splits_50(s["splits"])[0] for s in rest) / len(rest)
+        d_top = sum(_splits_50(s["splits"])[1] - _splits_50(s["splits"])[0] for s in top3) / 3
+        d_rest = sum(_splits_50(s["splits"])[1] - _splits_50(s["splits"])[0] for s in rest) / len(rest)
+        front_gain, back_gain = f_rest - f_top, d_rest - d_top
+        driver = "a faster first 50" if front_gain >= back_gain else "holding on better on the second 50"
+        best_laps = _splits_50(with2[0]["splits"])
+        cards.append({
+            "label": f"Where his {p_short} is won",
+            "stat": f"{best_laps[0]:.2f} / {best_laps[1]:.2f}",
+            "text": (f"Splits of his best swim. Compared with his other {len(rest)} swims, his 3 fastest came mostly from {driver}: "
+                     f"the first 50 was {abs(front_gain):.2f}s {'quicker' if front_gain >= 0 else 'slower'}, and the second-50 fade was "
+                     + ("about the same." if abs(back_gain) < 0.15 else f"{abs(back_gain):.2f}s {'smaller' if back_gain > 0 else 'bigger'}.")),
+            "tone": "info",
+        })
+
+    # 200 pacing: the 50 that costs the most.
+    with4 = [s for s in by_event.get(ev200, []) if len(s.get("splits") or []) >= 4]
+    if with4 and ev200 != primary_event:
+        fastest = min(with4, key=sec)
+        laps = _splits_50(fastest["splits"])
+        worst = max(range(2, len(laps)), key=lambda i: laps[i] - laps[i - 1])
+        cost = laps[worst] - laps[worst - 1]
+        cards.append({
+            "label": f"{_short(ev200)} pacing",
+            "stat": " / ".join(f"{x:.2f}" for x in laps[:4]),
+            "text": (f"Splits of his best {_short(ev200)} ({fastest['time']}). The biggest drop-off is 50 #{worst + 1}, "
+                     f"{cost:.2f}s slower than the one before. Matching the previous 50 there is worth about {cost:.1f}s."),
+            "tone": "watch" if cost >= 1.0 else "info",
+        })
+
+    # 100 speed into the 200.
+    s100 = time_to_seconds(current_pbs.get(primary_event, {}).get("time", ""))
+    s200 = time_to_seconds(current_pbs.get(ev200, {}).get("time", ""))
+    if s100 and s200 and ev200 != primary_event:
+        cards.append({
+            "label": "200 vs 100",
+            "stat": f"{s200 / s100:.2f}x",
+            "text": f"His {_short(ev200)} ({_fmt_secs(s200)}) is {s200 / s100:.2f} times his {p_short} ({_fmt_secs(s100)}). Each 0.01 off that ratio is {s100 * 0.01:.2f}s in the 200.",
+            "tone": "info",
+        })
+
+    # Prelims vs finals.
+    pairs = []
+    for swims in by_event.values():
         rounds: dict[tuple[str, str], dict[str, float]] = {}
         for s in swims:
-            rounds.setdefault((s.get("meet", ""), s.get("date", "")), {})[s.get("round", "F")] = time_to_seconds(s["time"]) or 0.0
+            rounds.setdefault((s.get("meet", ""), s["date"]), {})[s.get("round", "F")] = sec(s)
         pairs += [r["F"] - r["P"] for r in rounds.values() if "P" in r and "F" in r]
-    if len(pairs) >= 2:
+    if len(pairs) >= 3:
         faster = sum(1 for d in pairs if d < 0)
-        tips.append(
-            f"<strong>Night swims:</strong> in {len(pairs)} prelim-and-final doubles, {first_name} went faster at night {faster} times, "
-            f"by {-sum(pairs) / len(pairs):+.2f}s on average ( positive means faster at night )."
-        )
+        med = _median(pairs)
+        cards.append({
+            "label": "Prelims to finals",
+            "stat": f"Faster {faster} of {len(pairs)}",
+            "text": (f"Typical change at night: {abs(med):.2f}s {'faster' if med < 0 else 'slower'} than the morning swim. "
+                     + ("He tends to step up in finals." if faster * 2 > len(pairs) and med < 0 else "Finals aren't reliably faster yet.")),
+            "tone": "good" if faster * 2 > len(pairs) and med < 0 else "watch",
+        })
 
-    # 3. In-season form: recent swims against best, by event.
+    # Current form: last 120 days against best.
     cutoff = (today - timedelta(days=120)).isoformat()
     form = []
     for ev, swims in by_event.items():
-        pb = time_to_seconds(current_pbs.get(ev, {}).get("time", ""))
-        recent = [time_to_seconds(s["time"]) or 0.0 for s in swims if s.get("date", "") >= cutoff]
-        if pb and recent:
-            form.append((min(recent) / pb - 1.0, ev, min(recent), pb))
+        pb = time_to_seconds(current_pbs.get(ev, {}).get("time", "")) or min(sec(s) for s in swims)
+        recent = [sec(s) for s in swims if s["date"] >= cutoff]
+        if recent:
+            form.append((min(recent) / pb - 1.0, ev))
     if len(form) >= 2:
         form.sort()
-        best_ev, worst_ev = form[0], form[-1]
-        tips.append(
-            f"<strong>Current form ( last 120 days ):</strong> closest to his best in the <strong>{best_ev[1]}</strong> "
-            f"({_fmt_secs(best_ev[2])}, {best_ev[0] * 100:.1f}% off his {_fmt_secs(best_ev[3])}); furthest in the {worst_ev[1]} "
-            f"({worst_ev[0] * 100:.1f}% off). Unrested in-season swims usually run a few percent slower than taper times."
-        )
+        cards.append({
+            "label": "Form, last 120 days",
+            "stat": f"{_short(form[0][1])} " + ("at best" if form[0][0] < 0.0005 else f"{form[0][0] * 100:.1f}% off"),
+            "text": (f"Closest to his best right now. Furthest: {_short(form[-1][1])} at {form[-1][0] * 100:.1f}% off. "
+                     "In-season swims usually run a few percent slower than taper."),
+            "tone": "info",
+        })
 
-    # 4. Ranking gaps in the primary event.
+    # Ranking math in the primary event.
     me = next((r for r in nat_window if r.get("is_self")), None)
     if me:
         ahead = [r for r in nat_window if not r.get("is_self") and 0 < me["time_sec"] - r["time_sec"] <= 0.5]
         if ahead:
             top = min(ahead, key=lambda r: r["time_sec"])
-            tips.append(
-                f"<strong>Ranking math, {primary_event}:</strong> {len(ahead)} swimmers ranked just ahead are within 0.50s. "
-                f"Dropping {me['time_sec'] - top['time_sec'] + 0.01:.2f}s would move {first_name} from {me.get('display_rank', '')} "
-                f"to about {top.get('display_rank', '')}."
-            )
+            cards.append({
+                "label": f"National rank, {p_short}",
+                "stat": f"-{me['time_sec'] - top['time_sec'] + 0.01:.2f}s",
+                "text": f"That drop would move {first_name} from {me.get('display_rank', '')} to about {top.get('display_rank', '')} in the national age-group rankings.",
+                "tone": "good",
+            })
 
-    # 5. Yards vs meters strength ( recruiting points, higher is better ).
-    for ev in [primary_event]:
-        lcm_ev = ev.replace(" Y ", " L ")
-        y, l = time_to_seconds(current_pbs.get(ev, {}).get("time", "")), time_to_seconds(current_pbs.get(lcm_ev, {}).get("time", ""))
-        yp, lp = calc_event_points(ev, y, gender), calc_event_points(lcm_ev, l, gender)
-        if yp and lp and abs(yp - lp) >= 1.0:
-            stronger, weaker = (lcm_ev, ev) if lp < yp else (ev, lcm_ev)
-            tips.append(
-                f"<strong>Yards vs meters:</strong> his {stronger} rates stronger than his {weaker} "
-                f"({min(yp, lp):.2f} vs {max(yp, lp):.2f} index points, lower is stronger). "
-                + ("Short course adds walls, so turns and underwaters are worth a look." if stronger == lcm_ev else "Long course rewards stroke rate and endurance more than walls.")
-            )
+    # Yards vs meters.
+    lcm_ev = primary_event.replace(" Y ", " L ")
+    y, l = time_to_seconds(current_pbs.get(primary_event, {}).get("time", "")), time_to_seconds(current_pbs.get(lcm_ev, {}).get("time", ""))
+    yp, lp = calc_event_points(primary_event, y, gender), calc_event_points(lcm_ev, l, gender)
+    if yp and lp and abs(yp - lp) >= 1.0:
+        lcm_better = lp < yp
+        cards.append({
+            "label": "Yards vs meters",
+            "stat": "Meters stronger" if lcm_better else "Yards stronger",
+            "text": (f"His {_short(lcm_ev)} rates {abs(yp - lp):.1f} index points better than his {p_short}. "
+                     + ("Yards adds walls, so turns and underwaters are the likely gap." if lcm_better else "Long course leans on stroke rate and endurance.")),
+            "tone": "watch" if lcm_better else "info",
+        })
+    return cards
 
-    # 6. 200 against 100.
-    s100 = time_to_seconds(current_pbs.get(primary_event, {}).get("time", ""))
-    ev200 = primary_event.replace("100 ", "200 ", 1)
-    s200 = time_to_seconds(current_pbs.get(ev200, {}).get("time", ""))
-    if s100 and s200 and ev200 != primary_event:
-        tips.append(
-            f"<strong>100 speed into the 200:</strong> his {ev200} best ({_fmt_secs(s200)}) is <strong>{s200 / s100:.2f}x</strong> "
-            f"his 100 best ({_fmt_secs(s100)}). Each 0.01 off that ratio is about {s100 * 0.01:.2f}s in the 200."
-        )
-    return tips
+
+def render_coach_cards(cards: list[dict[str, str]]) -> str:
+    if not cards:
+        return ""
+    colors = {"good": "#15803d", "watch": "#b45309", "info": "#4338ca"}
+    items = "".join(
+        f"<div class='coach-card' style='border-left:4px solid {colors.get(c['tone'], '#4338ca')};'>"
+        f"<div class='lbl'>{c['label']}</div><div class='val'>{c['stat']}</div><div class='txt'>{c['text']}</div></div>"
+        for c in cards
+    )
+    return (
+        "<style>.coach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:8px}"
+        ".coach-card{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:11px 13px}"
+        ".coach-card .lbl{font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.03em}"
+        ".coach-card .val{font-size:20px;font-weight:800;margin:3px 0 4px;font-variant-numeric:tabular-nums}"
+        ".coach-card .txt{font-size:13.5px;line-height:1.45;color:#374151}</style>"
+        f"<div class='coach-grid'>{items}</div>"
+        "<div class='muted' style='margin-bottom:14px;'>From official Pacific Swimming results, best times and rankings on this page. "
+        "Green is going well, amber is worth a look. Not coaching advice.</div>"
+    )
 
 
 CHAMPIONSHIP_WORDS = ("championship", "champs", "sectional", "junior", "futures", "far western", "jo ", "junior olympic", "zone", "nationals", "speedo", "ccs", "league finals")
@@ -2759,12 +2857,12 @@ def render_outlook(rows: list[dict[str, Any]]) -> str:
         if v is None:
             return blank(why)
         if round(v, 2) == 0:
-            return "<span class='muted'>no change</span>"
+            return "<span class='muted'>0.00s</span>"
         color = "#15803d" if v < 0 else "#b45309"
         return f"<span style='color:{color};font-weight:700;'>{v:+.2f}s</span>"
 
     def blank(why: str) -> str:
-        return f"<span class='muted' style='font-family:inherit;font-size:12px;'>{why}</span>" if why else "—"
+        return f"<span title='{why}'>—</span>" if why else "—"
 
     trs = []
     for r in rows:
@@ -3072,11 +3170,7 @@ def build_web_dashboard(
             f"<td class='accent'>{cd}</td></tr>"
         )
 
-    coach_box_html = (
-        f"<div class='callout' style='line-height:1.6;'><ul class='insights'>{''.join(f'<li>{b}</li>' for b in coach_bullets)}</ul>"
-        f"<div class='muted'>Worked out from official results, best times and rankings on this page. Not coaching advice.</div></div>"
-        if coach_bullets else ""
-    )
+    coach_box_html = render_coach_cards(coach_bullets)
 
     outlook_html = render_outlook(event_outlook(current_pbs, official_swims, nat_standards, today))
 
