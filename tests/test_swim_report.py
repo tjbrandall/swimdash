@@ -125,9 +125,9 @@ def test_parse_sdif_swims_uses_prelim_and_final_not_seed():
     text = (FIX / "pacswim_meet.cl2").read_text()
     swims = sr.parse_sdif_swims(text, "Swimmer", "Test")
     assert swims == [
-        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "Test Valley Winter Invite"},
-        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "Test Valley Winter Invite"},
-        {"event": "200 Y IM", "time": "2:03.40", "date": "2026-11-07", "meet": "Test Valley Winter Invite"},
+        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "Test Valley Winter Invite", "round": "P", "splits": [27.0, 57.1]},
+        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "Test Valley Winter Invite", "round": "F", "splits": [26.7, 56.8]},
+        {"event": "200 Y IM", "time": "2:03.40", "date": "2026-11-07", "meet": "Test Valley Winter Invite", "round": "F"},
     ]
 
 
@@ -171,3 +171,58 @@ def test_progress_series_and_chart():
     assert "100 Y Breast" in html and "100 L Breast" not in html  # one swim is not a chart
     assert "B &amp; C" in html and "Best 56.80" in html
     assert sr.render_progress_section({}, "Test") == ""
+
+
+def test_countdown_and_latest_meet():
+    assert [sr.countdown_text(d) for d in (-1, 0, 1, 5, 30)] == ["Under way", "Today", "Tomorrow", "In 5 days", "In 4 weeks"]
+    cache = {"seen": {
+        "a": {"meet": "Old", "end_date": "2026-10-01", "swims": [{"event": "100 Y Breast", "time": "58.00", "date": "2026-10-01", "meet": "Old"}]},
+        "b": {"meet": "New", "end_date": "2026-11-08", "swims": [
+            {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "New"},
+            {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "New"},
+        ]},
+    }}
+    html = sr.latest_meet_html(cache, {"100 Y Breast": {"time": "56.90"}})
+    assert "New (Nov 08)" in html and "56.80" in html and "BEST TIME" in html and "57.10" not in html
+    assert sr.latest_meet_html({"seen": {}}, {}) == ""
+
+
+def test_coaching_insights_use_the_data():
+    swims = [
+        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "M1", "round": "P", "splits": [27.0, 57.1]},
+        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "M1", "round": "F", "splits": [26.7, 56.8]},
+        {"event": "100 Y Free", "time": "50.00", "date": "2026-11-07", "meet": "M1", "round": "P"},
+        {"event": "100 Y Free", "time": "49.50", "date": "2026-11-07", "meet": "M1", "round": "F"},
+    ]
+    pbs = {"100 Y Breast": {"time": "55.92"}, "200 Y Breast": {"time": "2:05.48"}, "100 Y Free": {"time": "48.79"}}
+    window = [
+        {"is_self": False, "time_sec": 55.71, "display_rank": "#14"},
+        {"is_self": True, "time_sec": 55.92, "display_rank": "#20"},
+    ]
+    from datetime import date
+    tips = " ".join(sr.coaching_insights("Test", pbs, swims, window, "100 Y Breast", "M", date(2026, 12, 7)))
+    assert "26.70 / 30.10" in tips          # splits of the fastest swim
+    assert "faster at night 2 times" in tips
+    assert "from #20" in tips and "to about #14" in tips
+    assert "2.24x" in tips
+
+
+def test_event_outlook_taper_and_pace():
+    from datetime import date
+    swims = [
+        {"event": "100 Y Breast", "time": "59.00", "date": "2025-11-01", "meet": "Fall Open"},
+        {"event": "100 Y Breast", "time": "58.00", "date": "2025-12-01", "meet": "Winter Open"},
+        {"event": "100 Y Breast", "time": "57.00", "date": "2026-03-01", "meet": "Far Western Championships"},
+        {"event": "100 Y Breast", "time": "60.00", "date": "2026-02-01", "meet": "Dual Meet"},
+        {"event": "100 Y Breast", "time": "57.50", "date": "2026-11-15", "meet": "Senior Open"},
+    ]
+    std = {"100 Y Breast": {"Winter Juniors (SCY)": "55.49", "Futures (SCY)": "57.99"}}
+    rows = sr.event_outlook({"100 Y Breast": {"time": "56.00"}}, swims, std, date(2026, 12, 7))
+    r = rows[0]
+    assert round(r["taper_pct"], 4) == round(58.00 / 57.00 - 1, 4)  # vs fastest unrested in prior 90 days
+    assert r["unrested_change"] == 57.50 - 58.00                     # this Nov/Dec vs last Nov/Dec
+    assert r["gain"] == 58.00 - 56.00                                 # best a year ago vs best now
+    assert r["next_cut"] == (55.49, "Winter Juniors (SCY)")
+    assert r["cut_when"] == "Mar 2027"                                # 0.51s at 2.00s a year
+    html = sr.render_outlook(rows)
+    assert "Outlook by event" in html and "-2.00s" in html
