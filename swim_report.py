@@ -1987,8 +1987,7 @@ def render_college_depth(
         if not r["self"] and r["t1"] and rows and any(x["self"] for x in rows):
             me = next(x for x in rows if x["self"])
             if me["t1"]:
-                d = me["t1"] - r["t1"]
-                gap = f"<span class='{'warn' if d > 0 else ''}' style='{'' if d > 0 else 'color:#15803d;font-weight:700;'}'>{'+' if d > 0 else ''}{d:.2f}s</span>"
+                gap = gap_badge(r["t1"] - me["t1"])
         name = _html.escape(r["name"]) + (" (incoming)" if r["self"] or r.get("incoming") else "")
         trs.append(
             f"<tr class='{'highlight-row' if r['self'] else ''}'><td>#{i}</td><td>{name}</td><td>{r['class']}</td>"
@@ -2000,9 +1999,9 @@ def render_college_depth(
         f"<div class='muted' style='margin-bottom:8px;'>Projected {gy}&ndash;{str(gy + 1)[-2:]} {stroke.lower()}stroke group from the official roster, "
         f"plus announced incoming freshmen, with each swimmer's fastest {ev1.replace(' Y ', ' ')} and {ev2.replace(' Y ', ' ')} in results posted on the team site or their commitment article.{gone_txt}</div>"
         f"<div class='table-wrap'><table><thead><tr><th>Rank</th><th>Swimmer</th><th>Class ({str(gy)[-2:]}&ndash;{str(gy + 1)[-2:]})</th>"
-        f"<th>{ev1.replace(' Y ', ' ')}</th><th>{ev2.replace(' Y ', ' ')}</th><th>{first}'s gap (100)</th></tr></thead>"
+        f"<th>{ev1.replace(' Y ', ' ')}</th><th>{ev2.replace(' Y ', ' ')}</th><th>Gap vs. {first} (100)</th></tr></thead>"
         f"<tbody>{''.join(trs)}</tbody></table></div>"
-        f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Times will change before {gy}.</div>"
+        f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Gap is their time minus {first}'s: orange means faster than {first}. Times will change before {gy}.</div>"
     )
 
 
@@ -2811,6 +2810,16 @@ def render_progress_bar(label: str, cut_str: str, pb_sec: float, start_sec: floa
     """
 
 
+def gap_badge(delta: float) -> str:
+    """Their time minus the swimmer's, the same way in every table: orange and minus when
+    they are faster, green and plus when the swimmer is."""
+    if round(delta, 2) < 0:
+        return f"<span class='warn'>{delta:.2f}s</span>"
+    if round(delta, 2) > 0:
+        return f"<span style='color:#15803d;font-weight:700;'>+{delta:.2f}s</span>"
+    return "<span class='muted'>TIE (0.00s)</span>"
+
+
 def render_competition_table_rows(
     window_rows: list[dict[str, Any]],
     empty_msg: str,
@@ -2822,12 +2831,8 @@ def render_competition_table_rows(
     for r in window_rows:
         if r["is_self"]:
             delta_badge = "<span class='badge badge-blue'>YOU</span>"
-        elif r["delta_sec"] < 0:
-            delta_badge = f"<span class='warn'>{r['delta_sec']:.2f}s</span>"
-        elif r["delta_sec"] > 0:
-            delta_badge = f"<span style='color:#15803d;font-weight:700;'>+{r['delta_sec']:.2f}s</span>"
         else:
-            delta_badge = "<span class='muted'>TIE (0.00s)</span>"
+            delta_badge = gap_badge(r["delta_sec"])
 
         linked_name = render_swimmer_link(r["name"], id_cache, explicit_id=r.get("swimcloud_id"), bold=True)
         out.append(
