@@ -171,3 +171,17 @@ def test_progress_series_and_chart():
     assert "100 Y Breast" in html and "100 L Breast" not in html  # one swim is not a chart
     assert "B &amp; C" in html and "Best 56.80" in html
     assert sr.render_progress_section({}, "Test") == ""
+
+
+def test_countdown_and_latest_meet():
+    assert [sr.countdown_text(d) for d in (-1, 0, 1, 5, 30)] == ["Under way", "Today", "Tomorrow", "In 5 days", "In 4 weeks"]
+    cache = {"seen": {
+        "a": {"meet": "Old", "end_date": "2026-10-01", "swims": [{"event": "100 Y Breast", "time": "58.00", "date": "2026-10-01", "meet": "Old"}]},
+        "b": {"meet": "New", "end_date": "2026-11-08", "swims": [
+            {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "New"},
+            {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "New"},
+        ]},
+    }}
+    html = sr.latest_meet_html(cache, {"100 Y Breast": {"time": "56.90"}})
+    assert "New (Nov 08)" in html and "56.80" in html and "BEST TIME" in html and "57.10" not in html
+    assert sr.latest_meet_html({"seen": {}}, {}) == ""

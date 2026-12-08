@@ -1367,7 +1367,7 @@ def render_progress_section(series: dict[str, list[dict[str, str]]], first_name:
     if not charts:
         return ""
     return (
-        f"<h2>Progress by Event (Official Pacific Swimming Results)</h2>"
+        f"<h2 id='progress'>Progress by Event (Official Pacific Swimming Results)</h2>"
         f"<div class='muted small' style='margin-bottom:8px;'>Each dot is {first_name}'s fastest official swim that day. "
         f"Higher on the chart is faster. Hover a dot for the meet. Yards and meters are kept separate.</div>"
         f"<div class='grid-4' style='grid-template-columns:repeat(auto-fill,minmax(280px,1fr));'>{''.join(charts)}</div>"
@@ -1930,6 +1930,51 @@ def get_motivational_badge(event: str, pb_sec: float | None, gender: str, age_gr
     return f"<span class='muted'>{pb_sec - a_sec:.2f}s to A</span>" if a_sec else "—"
 
 
+def countdown_text(days_left: int) -> str:
+    if days_left < 0:
+        return "Under way"
+    if days_left == 0:
+        return "Today"
+    if days_left == 1:
+        return "Tomorrow"
+    if days_left < 14:
+        return f"In {days_left} days"
+    return f"In {days_left // 7} weeks"
+
+
+def latest_meet_html(cache: dict[str, Any], current_pbs: dict[str, dict[str, str]]) -> str:
+    """Card for the most recent official meet: each swim against the current best time."""
+    import html as _html
+
+    meets = [m for m in cache.get("seen", {}).values() if m.get("swims")]
+    if not meets:
+        return ""
+    meet = max(meets, key=lambda m: m.get("end_date", ""))
+    best_by_event: dict[str, dict[str, str]] = {}
+    for sw in meet["swims"]:
+        cur = best_by_event.get(sw["event"])
+        if cur is None or (time_to_seconds(sw["time"]) or 9e9) < (time_to_seconds(cur["time"]) or 9e9):
+            best_by_event[sw["event"]] = sw
+    rows = []
+    for ev, sw in best_by_event.items():
+        t = time_to_seconds(sw["time"]) or 0.0
+        pb = current_pbs.get(ev, {}).get("time", "")
+        pb_s = time_to_seconds(pb)
+        if pb_s is None:
+            vs = "<span class='muted'>no best on file</span>"
+        elif t <= pb_s:
+            vs = "<span class='badge badge-green'>BEST TIME</span>"
+        else:
+            vs = f"<span class='muted'>+{t - pb_s:.2f}s vs best ({pb})</span>"
+        rows.append(f"<tr><td>{_html.escape(ev)}</td><td class='mono'><strong>{_html.escape(sw['time'])}</strong></td><td>{vs}</td></tr>")
+    when = date.fromisoformat(meet["end_date"]).strftime("%b %d") if meet.get("end_date") else ""
+    return (
+        f"<div class='small' style='font-weight:700;margin:12px 0 6px;'>Latest official meet: {_html.escape(meet.get('meet', ''))} ({when})</div>"
+        f"<div class='table-wrap'><table><thead><tr><th>Event</th><th>Time</th><th>Compared with best</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+    )
+
+
 def render_progress_bar(label: str, cut_str: str, pb_sec: float, start_sec: float, target_sec: float, override_badge: str = "") -> str:
     is_qual = pb_sec <= target_sec
     if is_qual:
@@ -2056,9 +2101,10 @@ def build_web_dashboard(
     rank_line: str = "",
     pi_is_estimate: bool = False,
     progress_html: str = "",
+    latest_meet: str = "",
 ) -> str:
-    today = date.today()
-    report_date = datetime.now(timezone.utc).strftime("%A, %b %d, %Y")
+    today = datetime.now(PACIFIC).date()
+    report_date = datetime.now(PACIFIC).strftime("%A, %b %d, %Y")
     sid = str(swimmer["id"]).strip()
     first_name = swimmer["name"].split()[0]
     gender = swimmer.get("gender", "M").upper()
@@ -2091,14 +2137,18 @@ def build_web_dashboard(
         scy_ev, lcm_ev = h["scy_ev"], h["lcm_ev"]
         scy_cuts = nat_standards.get(scy_ev, {})
         lcm_cuts = nat_standards.get(lcm_ev, {})
-        bars = []
+        bars: list[str] = []
+        made_bars: list[str] = []
+
+        def add_bar(html_bar: str, made: bool) -> None:
+            (made_bars if made else bars).append(html_bar)
 
         if h["lcm_sec"] is not None:
             for cut_label in ("Winter Juniors (LCM)", "Summer Juniors (LCM)", "2028 U.S. Olympic Trials"):
                 if cut_label in lcm_cuts:
                     c_sec = time_to_seconds(lcm_cuts[cut_label])
                     if c_sec:
-                        bars.append(render_progress_bar(cut_label, lcm_cuts[cut_label], h["lcm_sec"], c_sec + 3.5, c_sec))
+                        add_bar(render_progress_bar(cut_label, lcm_cuts[cut_label], h["lcm_sec"], c_sec + 3.5, c_sec), h["lcm_sec"] <= c_sec)
 
         if h["scy_sec"] is not None:
             for cut_label in ("Sectionals (SCY)", "Futures (SCY)", "Winter Juniors (SCY)", "Summer Juniors (SCY)"):
@@ -2108,9 +2158,16 @@ def build_web_dashboard(
                         override = ""
                         if cut_label == "Winter Juniors (SCY)" and wj_qual_events and h["scy_sec"] > c_sec:
                             override = f"MEET QUALIFIED (via {wj_qual_events[0]})"
-                        bars.append(render_progress_bar(cut_label, scy_cuts[cut_label], h["scy_sec"], c_sec + 4.5, c_sec, override))
+                        add_bar(render_progress_bar(cut_label, scy_cuts[cut_label], h["scy_sec"], c_sec + 4.5, c_sec, override), h["scy_sec"] <= c_sec)
 
-        bars_block = "".join(bars) if bars else "<p class='muted'>Building national standard baseline for this event.</p>"
+        bars_block = "".join(bars)
+        if made_bars:
+            bars_block += (
+                f"<details class='made'><summary>{len(made_bars)} cut{'s' if len(made_bars) != 1 else ''} already made</summary>"
+                f"{''.join(made_bars)}</details>"
+            )
+        if not bars_block:
+            bars_block = "<p class='muted'>No national cuts on file for this event.</p>"
         tag_lbl = role_tags[idx] if idx < len(role_tags) else "Top Event"
         hero_cards_html.append(
             f"""
@@ -2158,7 +2215,7 @@ def build_web_dashboard(
         if m["end_date"] < today:
             continue
         days_left = (m["date"] - today).days
-        cd = "THIS WEEK" if days_left <= 0 else f"{days_left // 7} wks ({days_left}d)"
+        cd = countdown_text(days_left)
         meet_rows.append(
             f"<tr><td><strong>{m['name']}</strong></td><td>{m['date'].strftime('%b %d, %Y')} &bull; {m['location']}</td>"
             f"<td class='accent'>{cd}</td></tr>"
@@ -2174,7 +2231,7 @@ def build_web_dashboard(
 
     if college_commit:
         section_4_html = f"""
-        <h2>4. College Commitment: {college_commit} (Class of {swimmer.get('grad_year', '')})</h2>
+        <h2>College Commitment: {college_commit} (Class of {swimmer.get('grad_year', '')})</h2>
         <div class="callout">Committed to <strong>{college_commit}</strong>. Tracking top events and national championship progression leading into freshman year.</div>
         """
     else:
@@ -2220,7 +2277,7 @@ def build_web_dashboard(
                 f"<td class='mono'><strong>{p['time']}</strong></td><td class='mono small'>{p['splits']}</td><td>{vs_lbl}</td></tr>"
             )
         custom_watchlists_html += f"""
-        <div class="small" style="font-weight:700;margin:8px 0 6px;">A. {lsc} / Regional Peers You Chose ({primary_scy_ev}, times from your settings file)</div>
+        <div class="small" style="font-weight:700;margin:8px 0 6px;">{lsc} / Regional Peers You Chose ({primary_scy_ev}, times from your settings file)</div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Rank</th><th>Swimmer</th><th>Club</th><th>{primary_scy_ev}</th><th>Splits</th><th>vs. {first_name} ({primary_pb_str})</th></tr></thead>
@@ -2244,7 +2301,7 @@ def build_web_dashboard(
             for r in radar_older[:10]
         )
         radar_rows_html = f"""
-        <div class="small" style="font-weight:700;margin:14px 0 6px;">E. Automatic Breakout Radar (17–18 Sub-56.00 National Field)</div>
+        <div class="small" style="font-weight:700;margin:14px 0 6px;">Breakout Radar (17–18 Sub-56.00 National Field)</div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Swimmer</th><th>{primary_scy_ev}</th><th>Bracket</th><th>Club</th><th>Trigger</th></tr></thead>
@@ -2302,7 +2359,7 @@ def build_web_dashboard(
     next_meet_line = ""
     if next_big_meet:
         d_left = (next_big_meet["date"] - today).days
-        when_str = "THIS WEEK" if d_left <= 0 else f"{d_left // 7} weeks away"
+        when_str = countdown_text(d_left).lower()
         next_meet_line = f"<strong>Next Big Championship:</strong> {next_big_meet['name']} &mdash; {when_str} ({next_big_meet['date'].strftime('%b %d, %Y')})."
 
     ot_tile_val = ot_shot["pb"] if ot_shot else "—"
@@ -2367,6 +2424,22 @@ def build_web_dashboard(
     .news-list {{ padding-left:18px; font-size:13px; }}
     .news-list li {{ margin-bottom:8px; }}
     .news-list a {{ color:#0369a1; font-weight:600; text-decoration:none; }}
+    .hero .kicker {{ text-transform:none; letter-spacing:0; font-size:12px; }}
+    .jump {{ position:sticky; top:0; z-index:5; display:flex; gap:6px; overflow-x:auto; padding:8px 0; margin:-6px 0 12px; background:var(--bg); }}
+    .jump a {{ flex:0 0 auto; padding:5px 12px; border-radius:99px; background:var(--card); border:1px solid var(--line); color:var(--ink); font-size:13px; font-weight:600; text-decoration:none; }}
+    .jump a:hover {{ border-color:var(--accent); color:var(--accent); }}
+    details.made summary {{ cursor:pointer; font-size:12.5px; color:#166534; font-weight:700; margin:4px 0 8px; }}
+    h2 {{ scroll-margin-top:52px; }}
+    @media (max-width:600px) {{
+      .wrap {{ padding:10px; }}
+      .hero {{ padding:16px; }}
+      .hero h1 {{ font-size:21px; }}
+      .briefing {{ padding:10px; }}
+      .briefing .grid-4 {{ grid-template-columns:1fr 1fr; gap:8px; }}
+      .stat {{ padding:10px; }}
+      .stat .val {{ font-size:19px; }}
+      .race-times {{ font-size:12px; }}
+    }}
     footer {{ margin-top:26px; font-size:11.5px; color:var(--muted); text-align:center; }}
   </style>
 </head>
@@ -2382,6 +2455,9 @@ def build_web_dashboard(
       {f'<div class="sub">Rank: {rank_line}</div>' if rank_line else ""}
       {"" if swimcloud_ok else '<div class="sub" style="color:#fca5a5;font-weight:700;">No live data source could be reached on this run, so times and ranks may be out of date.</div>'}
     </div>
+    <nav class="jump">
+      <a href="#races">Races</a>{'<a href="#progress">Progress</a>' if progress_html else ''}<a href="#meets">Meets</a><a href="#field">Rivals</a><a href="#news">News</a><a href="#all">All times</a>
+    </nav>
 
     <div class="briefing">
       <div class="grid-4">
@@ -2414,12 +2490,14 @@ def build_web_dashboard(
       </div>
     </div>
 
-    <h2>2. {first_name}'s 3 Core Races &amp; Goal Progress</h2>
+    {latest_meet}
+
+    <h2 id="races">{first_name}'s Top 3 Races &amp; Next Cuts</h2>
     {''.join(hero_cards_html)}
 
     {progress_html}
 
-    <h2>3. Coach's Corner: Where the Next Time Drops Will Come From</h2>
+    <h2 id="meets">Coach's Corner &amp; Upcoming Meets</h2>
     {coach_box_html}
     <div class="table-wrap">
       <table>
@@ -2431,10 +2509,10 @@ def build_web_dashboard(
 
     {section_4_html}
 
-    <h2>5. Who to Watch: Local {lsc} &amp; National Field</h2>
+    <h2 id="field">Who to Watch: Local {lsc} &amp; National Field</h2>
     {custom_watchlists_html}
 
-    <div class="small" style="font-weight:700;margin:14px 0 6px;">C. Live USA {age_group} National Field Around {first_name} ({primary_scy_ev})</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">USA {age_group} National Field Around {first_name} ({primary_scy_ev})</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {first_name}</th></tr></thead>
@@ -2442,7 +2520,7 @@ def build_web_dashboard(
       </table>
     </div>
 
-    <div class="small" style="font-weight:700;margin:14px 0 6px;">D. Live {lsc} LSC Peers Around {first_name} ({primary_scy_ev})</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">{lsc} Peers Around {first_name} ({primary_scy_ev})</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>{lsc} Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. {first_name}</th></tr></thead>
@@ -2452,10 +2530,10 @@ def build_web_dashboard(
 
     {radar_rows_html}
 
-    <h2>6. Recent Headlines (Last {NEWS_MAX_AGE_DAYS} Days)</h2>
+    <h2 id="news">Recent Headlines (Last {NEWS_MAX_AGE_DAYS} Days)</h2>
     <ul class="news-list">{news_html}</ul>
 
-    <h2>Appendix: Reference Math &amp; Full Event Sheet</h2>
+    <h2 id="all">All Best Times &amp; Cuts</h2>
     <div class="callout">
       <strong>About the Recruiting Index ({current_pi:.2f}):</strong> {"This is the dashboard's own estimate, because Swimcloud could not be reached. It scores each event from 1 to 100 ( lower is faster ) against fixed reference times and weights the top 4 distinct events, so it will not match Swimcloud's Power Index exactly." if pi_is_estimate else "This is Swimcloud's Power Index ( lower is stronger )."}
       Active target is <strong>{active_pi_goal:.2f}</strong>.
@@ -3109,6 +3187,7 @@ def main() -> None:
                 rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
                 pi_is_estimate=official_pi is None,
                 progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0]),
+                latest_meet=latest_meet_html(pacswim_cache, current_pbs),
             )
 
             out_filename = f"{sid}-{token}.html"
