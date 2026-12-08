@@ -406,3 +406,21 @@ def test_projection_heatmap_rivals_recap():
     recap = sr.meet_recap(cache, {"100 Y Breast": {"Winter Juniors (SCY)": "55.49"}}, {})
     text = " ".join(recap["bullets"])
     assert "1 best time: 100 Breast 55.40 (-0.70s)" in text and "Winter Juniors in the 100 Breast" in text and "1 of 1" in text
+
+
+def test_weekly_digest_content():
+    from datetime import date
+    swimmer = {"name": "Test Swimmer", "gender": "M", "age_group": "15-16", "college_commit": "Example State", "grad_year": 2028}
+    pbs = {"100 Y Breast": {"time": "55.92"}, "50 Y Fly": {"time": "24.24"}}
+    swims = [{"event": "50 Y Fly", "time": "24.24", "date": "2026-11-08", "meet": "M"}]
+    runs = [{"timestamp": "2026-11-01T00:00:00", "power_index": 21.50}]
+    cache = {"commits": {"a": {"name": "Alex Sample", "announced": "2026-11-05"}}}
+    subj, plain, html = sr.build_weekly_digest(
+        swimmer, "https://example.com", 21.28, pbs, runs, date(2026, 11, 10),
+        official_swims=swims, college_cache=cache, news_items=[{"title": "Example State Wins", "date": "Nov 08"}],
+        rival_log=[{"date": "2026-11-07", "scope": "USA", "name": "Rival One", "old": "56.00", "new": "55.80", "passed": True}],
+    )
+    assert subj.startswith("Test's week: 1 best time, 0.43s from Winter Juniors")
+    assert "50 Fly 24.24 ( best time )" in plain and "-0.22, lower is better" in plain
+    assert "passing Test" in plain and "New Class of 2032 commitment: Alex Sample" in plain and "Example State Wins" in plain
+    assert "Winter Juniors, 100 Breast: 0.43s to go" in plain and "<ul" in html
