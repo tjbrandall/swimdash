@@ -1176,7 +1176,7 @@ def _sdif_time(raw: str) -> str | None:
     return txt if re.fullmatch(r"(\d{1,2}:)?\d{1,2}\.\d{2}", txt) else None
 
 
-def parse_sdif_swims(text: str, last_name: str, first_name: str) -> list[dict[str, str]]:
+def parse_sdif_swims(text: str, last_name: str, first_name: str) -> list[dict[str, Any]]:
     """Individual swims for one swimmer from an SDIF ( .cl2 / .sd3 ) results file.
 
     Uses D0 records: name at 12, event distance at 68, stroke at 72, swim date at
@@ -1184,10 +1184,27 @@ def parse_sdif_swims(text: str, last_name: str, first_name: str) -> list[dict[st
     """
     meet_name = ""
     target = f"{last_name}, {first_name}".lower()
-    swims: list[dict[str, str]] = []
+    swims: list[dict[str, Any]] = []
+    current: dict[str, dict[str, Any]] = {}  # round code -> swim, for the swimmer's last D0
     for line in text.splitlines():
         if line.startswith("B1") and not meet_name:
             meet_name = _sdif_field(line, 12, 30).strip()
+        if line.startswith("G0"):
+            # G0: split count 57/2, split distance 59/4, code 63 ( C cumulative, I interval ),
+            # up to 10 times of 8 at 64, prelim/final code at 144.
+            swim = current.get(_sdif_field(line, 144, 1).strip() or "F")
+            if swim is None:
+                continue
+            code = _sdif_field(line, 63, 1)
+            for k in range(10):
+                t = _sdif_time(_sdif_field(line, 64 + 8 * k, 8))
+                if t:
+                    swim.setdefault("_raw_splits", []).append(time_to_seconds(t) or 0.0)
+            swim["_split_code"] = code
+            swim["split_distance"] = int(_sdif_field(line, 59, 4).strip() or 0)
+            continue
+        if line.startswith(("D0", "D3", "E0", "F0", "C1")):
+            current = {}
         if not line.startswith("D0"):
             continue
         name = _sdif_field(line, 12, 28).strip().lower()
@@ -1198,13 +1215,27 @@ def parse_sdif_swims(text: str, last_name: str, first_name: str) -> list[dict[st
         swim_date = _sdif_field(line, 81, 8)
         if not dist.isdigit() or not stroke:
             continue
-        for t_start, c_start in ((98, 106), (116, 124)):
+        for t_start, c_start, rnd in ((98, 106, "P"), (116, 124, "F")):
             t = _sdif_time(_sdif_field(line, t_start, 8))
             course = SDIF_COURSES.get(_sdif_field(line, c_start, 1).strip())
             if not t or not course:
                 continue
             iso = f"{swim_date[4:8]}-{swim_date[0:2]}-{swim_date[2:4]}" if swim_date.isdigit() else ""
-            swims.append({"event": f"{dist} {course} {stroke}", "time": t, "date": iso, "meet": meet_name})
+            swim = {"event": f"{dist} {course} {stroke}", "time": t, "date": iso, "meet": meet_name, "round": rnd}
+            swims.append(swim)
+            current[rnd] = swim
+    for swim in swims:
+        raw = swim.pop("_raw_splits", None)
+        code = swim.pop("_split_code", "C")
+        if not raw:
+            continue
+        cumulative = raw if code != "I" else [round(sum(raw[: i + 1]), 2) for i in range(len(raw))]
+        total = time_to_seconds(swim["time"]) or 0.0
+        if cumulative and abs(cumulative[-1] - total) > 0.05 and len(cumulative) * swim.get("split_distance", 0) < int(swim["event"].split()[0]):
+            cumulative.append(total)
+        if cumulative and abs(cumulative[-1] - total) <= 0.05:
+            swim["splits"] = [round(c, 2) for c in cumulative]
+        swim.pop("split_distance", None)
     return swims
 
 
@@ -1219,10 +1250,16 @@ def read_results_zip(blob: bytes) -> str:
     return ""
 
 
+PACSWIM_CACHE_VERSION = 2  # 2: swims carry round and splits
+
+
 def load_pacswim_cache() -> dict[str, Any]:
     if PACSWIM_CACHE_FILE.exists():
-        return json.loads(PACSWIM_CACHE_FILE.read_text(encoding="utf-8"))
-    return {"seen": {}}
+        cache = json.loads(PACSWIM_CACHE_FILE.read_text(encoding="utf-8"))
+        if cache.get("version") == PACSWIM_CACHE_VERSION:
+            return cache
+    # Older cache: read the meet files again so swims gain splits.
+    return {"version": PACSWIM_CACHE_VERSION, "seen": {}}
 
 
 def fetch_pacswim_swims(
@@ -1930,6 +1967,120 @@ def get_motivational_badge(event: str, pb_sec: float | None, gender: str, age_gr
     return f"<span class='muted'>{pb_sec - a_sec:.2f}s to A</span>" if a_sec else "—"
 
 
+def _splits_50(splits: list[float]) -> list[float]:
+    return [round(b - a, 2) for a, b in zip([0.0] + splits[:-1], splits)]
+
+
+def coaching_insights(
+    first_name: str,
+    current_pbs: dict[str, dict[str, str]],
+    official_swims: list[dict[str, Any]],
+    nat_window: list[dict[str, Any]],
+    primary_event: str,
+    gender: str,
+    today: date,
+) -> list[str]:
+    """Observations computed from the data the dashboard has. Each names its numbers."""
+    tips: list[str] = []
+    by_event: dict[str, list[dict[str, Any]]] = {}
+    for sw in official_swims:
+        if time_to_seconds(sw.get("time", "")) is not None:
+            by_event.setdefault(sw["event"], []).append(sw)
+
+    # 1. Race shape from splits, primary event and its 200.
+    for ev in dict.fromkeys([primary_event, primary_event.replace("100 ", "200 ", 1)]):
+        with_splits = [s for s in by_event.get(ev, []) if len(s.get("splits") or []) >= 2]
+        if not with_splits:
+            continue
+        fastest = min(with_splits, key=lambda s: time_to_seconds(s["time"]) or 9e9)
+        laps = _splits_50(fastest["splits"])
+        lap_txt = " / ".join(f"{x:.2f}" for x in laps)
+        if len(laps) == 2:
+            fades = [(_splits_50(s["splits"])[1] - _splits_50(s["splits"])[0]) for s in with_splits if len(s["splits"]) == 2]
+            avg = sum(fades) / len(fades)
+            tips.append(
+                f"<strong>Race shape, {ev}:</strong> in his fastest official swim with splits ({fastest['time']}, {fastest['meet']}) "
+                f"he split <strong>{lap_txt}</strong>, a {laps[1] - laps[0]:.2f}s slower second 50. Across {len(fades)} swims with splits the second 50 "
+                f"averages {avg:.2f}s slower. If the second 50 is the gap, that's where the next drop is."
+            )
+        elif len(laps) >= 4:
+            mid = laps[1:]
+            worst = max(range(1, len(laps)), key=lambda i: laps[i] - laps[i - 1])
+            half = len(laps) // 2
+            tips.append(
+                f"<strong>Race shape, {ev}:</strong> fastest swim with splits ({fastest['time']}, {fastest['meet']}): <strong>{lap_txt}</strong>. "
+                f"Back half {sum(laps[half:]) - sum(laps[:half]):+.2f}s against the front half; the biggest jump is into 50 #{worst + 1} "
+                f"({laps[worst] - laps[worst - 1]:+.2f}s). Slowest 50 is {max(mid):.2f}, fastest after the start is {min(mid):.2f}."
+            )
+
+    # 2. Prelims vs finals.
+    pairs = []
+    for ev, swims in by_event.items():
+        rounds: dict[tuple[str, str], dict[str, float]] = {}
+        for s in swims:
+            rounds.setdefault((s.get("meet", ""), s.get("date", "")), {})[s.get("round", "F")] = time_to_seconds(s["time"]) or 0.0
+        pairs += [r["F"] - r["P"] for r in rounds.values() if "P" in r and "F" in r]
+    if len(pairs) >= 2:
+        faster = sum(1 for d in pairs if d < 0)
+        tips.append(
+            f"<strong>Night swims:</strong> in {len(pairs)} prelim-and-final doubles, {first_name} went faster at night {faster} times, "
+            f"by {-sum(pairs) / len(pairs):+.2f}s on average ( positive means faster at night )."
+        )
+
+    # 3. In-season form: recent swims against best, by event.
+    cutoff = (today - timedelta(days=120)).isoformat()
+    form = []
+    for ev, swims in by_event.items():
+        pb = time_to_seconds(current_pbs.get(ev, {}).get("time", ""))
+        recent = [time_to_seconds(s["time"]) or 0.0 for s in swims if s.get("date", "") >= cutoff]
+        if pb and recent:
+            form.append((min(recent) / pb - 1.0, ev, min(recent), pb))
+    if len(form) >= 2:
+        form.sort()
+        best_ev, worst_ev = form[0], form[-1]
+        tips.append(
+            f"<strong>Current form ( last 120 days ):</strong> closest to his best in the <strong>{best_ev[1]}</strong> "
+            f"({_fmt_secs(best_ev[2])}, {best_ev[0] * 100:.1f}% off his {_fmt_secs(best_ev[3])}); furthest in the {worst_ev[1]} "
+            f"({worst_ev[0] * 100:.1f}% off). Unrested in-season swims usually run a few percent slower than taper times."
+        )
+
+    # 4. Ranking gaps in the primary event.
+    me = next((r for r in nat_window if r.get("is_self")), None)
+    if me:
+        ahead = [r for r in nat_window if not r.get("is_self") and 0 < me["time_sec"] - r["time_sec"] <= 0.5]
+        if ahead:
+            top = min(ahead, key=lambda r: r["time_sec"])
+            tips.append(
+                f"<strong>Ranking math, {primary_event}:</strong> {len(ahead)} swimmers ranked just ahead are within 0.50s. "
+                f"Dropping {me['time_sec'] - top['time_sec'] + 0.01:.2f}s would move {first_name} from {me.get('display_rank', '')} "
+                f"to about {top.get('display_rank', '')}."
+            )
+
+    # 5. Yards vs meters strength ( recruiting points, higher is better ).
+    for ev in [primary_event]:
+        lcm_ev = ev.replace(" Y ", " L ")
+        y, l = time_to_seconds(current_pbs.get(ev, {}).get("time", "")), time_to_seconds(current_pbs.get(lcm_ev, {}).get("time", ""))
+        yp, lp = calc_event_points(ev, y, gender), calc_event_points(lcm_ev, l, gender)
+        if yp and lp and abs(yp - lp) >= 1.0:
+            stronger, weaker = (lcm_ev, ev) if lp < yp else (ev, lcm_ev)
+            tips.append(
+                f"<strong>Yards vs meters:</strong> his {stronger} rates stronger than his {weaker} "
+                f"({min(yp, lp):.2f} vs {max(yp, lp):.2f} index points, lower is stronger). "
+                + ("Short course adds walls, so turns and underwaters are worth a look." if stronger == lcm_ev else "Long course rewards stroke rate and endurance more than walls.")
+            )
+
+    # 6. 200 against 100.
+    s100 = time_to_seconds(current_pbs.get(primary_event, {}).get("time", ""))
+    ev200 = primary_event.replace("100 ", "200 ", 1)
+    s200 = time_to_seconds(current_pbs.get(ev200, {}).get("time", ""))
+    if s100 and s200 and ev200 != primary_event:
+        tips.append(
+            f"<strong>100 speed into the 200:</strong> his {ev200} best ({_fmt_secs(s200)}) is <strong>{s200 / s100:.2f}x</strong> "
+            f"his 100 best ({_fmt_secs(s100)}). Each 0.01 off that ratio is about {s100 * 0.01:.2f}s in the 200."
+        )
+    return tips
+
+
 def countdown_text(days_left: int) -> str:
     if days_left < 0:
         return "Under way"
@@ -2102,7 +2253,9 @@ def build_web_dashboard(
     pi_is_estimate: bool = False,
     progress_html: str = "",
     latest_meet: str = "",
+    official_swims: list[dict[str, Any]] | None = None,
 ) -> str:
+    official_swims = official_swims or []
     today = datetime.now(PACIFIC).date()
     report_date = datetime.now(PACIFIC).strftime("%A, %b %d, %Y")
     sid = str(swimmer["id"]).strip()
@@ -2186,29 +2339,9 @@ def build_web_dashboard(
             """
         )
 
-    coach_bullets: list[str] = []
-    if primary_hero and primary_hero["scy_sec"] and primary_hero["lcm_sec"]:
-        scy_pts = calc_event_points(primary_hero["scy_ev"], primary_hero["scy_sec"], gender)
-        lcm_pts = calc_event_points(primary_hero["lcm_ev"], primary_hero["lcm_sec"], gender)
-        if scy_pts and lcm_pts and lcm_pts < scy_pts:
-            coach_bullets.append(
-                f"<strong>1. Turns &amp; Pullouts Are &ldquo;Free&rdquo; Time:</strong> {first_name}'s Long Course {primary_hero['canonical']} "
-                f"(<strong>{primary_hero['lcm_time']}</strong>, {lcm_pts:.2f} recruiting pts) actually rates stronger than Short Course {primary_hero['canonical']} "
-                f"(<strong>{primary_hero['scy_time']}</strong>, {scy_pts:.2f} pts). Because Short Course has twice as many walls, tightening underwater pullouts and turns is the fastest way to drop."
-            )
-    s100_br = time_to_seconds(current_pbs.get("100 Y Breast", {}).get("time", ""))
-    s200_br = time_to_seconds(current_pbs.get("200 Y Breast", {}).get("time", ""))
-    if s100_br and s200_br:
-        ratio = s200_br / s100_br
-        coach_bullets.append(
-            f"<strong>2. Carrying 100 Speed Into the 200:</strong> Right now {first_name}'s 200 Breast (<strong>{current_pbs['200 Y Breast']['time']}</strong>) "
-            f"is <strong>{ratio:.2f}x</strong> the 100 Breast time (<strong>{current_pbs['100 Y Breast']['time']}</strong>). A lower ratio means a stronger back half."
-        )
-    if "200 Y IM" in current_pbs:
-        coach_bullets.append(
-            f"<strong>3. Building a 3-Event College Lineup:</strong> Pairing the 100/200 Breast with a drop in the 200 IM (currently <strong>{current_pbs['200 Y IM']['time']}</strong>) "
-            f"creates a three-event conference scorer alongside Medley Relay breaststroke legs."
-        )
+    coach_bullets = coaching_insights(
+        first_name, current_pbs, official_swims, nat_window, primary_scy_ev, gender, today
+    )
 
     meet_rows = []
     for m in CHAMPIONSHIP_MEET_DEFINITIONS:
@@ -2222,7 +2355,8 @@ def build_web_dashboard(
         )
 
     coach_box_html = (
-        f"<div class='callout' style='line-height:1.6;'>{'<br><br>'.join(coach_bullets)}</div>"
+        f"<div class='callout' style='line-height:1.6;'><ul class='insights'>{''.join(f'<li>{b}</li>' for b in coach_bullets)}</ul>"
+        f"<div class='muted'>Worked out from official results, best times and rankings on this page. Not coaching advice.</div></div>"
         if coach_bullets else ""
     )
 
@@ -2440,6 +2574,8 @@ def build_web_dashboard(
       .stat .val {{ font-size:19px; }}
       .race-times {{ font-size:12px; }}
     }}
+    .insights {{ margin:0 0 8px; padding-left:18px; }}
+    .insights li {{ margin-bottom:8px; }}
     footer {{ margin-top:26px; font-size:11.5px; color:var(--muted); text-align:center; }}
   </style>
 </head>
@@ -2497,7 +2633,7 @@ def build_web_dashboard(
 
     {progress_html}
 
-    <h2 id="meets">Coach's Corner &amp; Upcoming Meets</h2>
+    <h2 id="meets">Coach's Corner: What the Numbers Say</h2>
     {coach_box_html}
     <div class="table-wrap">
       <table>
@@ -3188,6 +3324,7 @@ def main() -> None:
                 pi_is_estimate=official_pi is None,
                 progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0]),
                 latest_meet=latest_meet_html(pacswim_cache, current_pbs),
+                official_swims=[sw for m in pacswim_cache.get("seen", {}).values() for sw in m.get("swims", [])],
             )
 
             out_filename = f"{sid}-{token}.html"

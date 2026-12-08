@@ -125,9 +125,9 @@ def test_parse_sdif_swims_uses_prelim_and_final_not_seed():
     text = (FIX / "pacswim_meet.cl2").read_text()
     swims = sr.parse_sdif_swims(text, "Swimmer", "Test")
     assert swims == [
-        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "Test Valley Winter Invite"},
-        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "Test Valley Winter Invite"},
-        {"event": "200 Y IM", "time": "2:03.40", "date": "2026-11-07", "meet": "Test Valley Winter Invite"},
+        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "Test Valley Winter Invite", "round": "P", "splits": [27.0, 57.1]},
+        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "Test Valley Winter Invite", "round": "F", "splits": [26.7, 56.8]},
+        {"event": "200 Y IM", "time": "2:03.40", "date": "2026-11-07", "meet": "Test Valley Winter Invite", "round": "F"},
     ]
 
 
@@ -185,3 +185,23 @@ def test_countdown_and_latest_meet():
     html = sr.latest_meet_html(cache, {"100 Y Breast": {"time": "56.90"}})
     assert "New (Nov 08)" in html and "56.80" in html and "BEST TIME" in html and "57.10" not in html
     assert sr.latest_meet_html({"seen": {}}, {}) == ""
+
+
+def test_coaching_insights_use_the_data():
+    swims = [
+        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "M1", "round": "P", "splits": [27.0, 57.1]},
+        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "M1", "round": "F", "splits": [26.7, 56.8]},
+        {"event": "100 Y Free", "time": "50.00", "date": "2026-11-07", "meet": "M1", "round": "P"},
+        {"event": "100 Y Free", "time": "49.50", "date": "2026-11-07", "meet": "M1", "round": "F"},
+    ]
+    pbs = {"100 Y Breast": {"time": "55.92"}, "200 Y Breast": {"time": "2:05.48"}, "100 Y Free": {"time": "48.79"}}
+    window = [
+        {"is_self": False, "time_sec": 55.71, "display_rank": "#14"},
+        {"is_self": True, "time_sec": 55.92, "display_rank": "#20"},
+    ]
+    from datetime import date
+    tips = " ".join(sr.coaching_insights("Test", pbs, swims, window, "100 Y Breast", "M", date(2026, 12, 7)))
+    assert "26.70 / 30.10" in tips          # splits of the fastest swim
+    assert "faster at night 2 times" in tips
+    assert "from #20" in tips and "to about #14" in tips
+    assert "2.24x" in tips
