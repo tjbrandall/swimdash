@@ -1281,7 +1281,7 @@ def fetch_pacswim_swims(
     result: dict[str, Any] = {"ok": False, "new_meets": 0, "error": ""}
     try:
         index: list[dict[str, str]] = []
-        for year in sorted({today.year, (today - timedelta(days=backfill_days)).year}):
+        for year in range((today - timedelta(days=backfill_days)).year, today.year + 1):
             resp = page.goto(f"{PACSWIM_ROOT}/swim-meet-results?year={year}", wait_until="domcontentloaded", timeout=30000)
             html_text = page.content()
             if (resp and resp.status >= 400) or is_cloudflare_blocked(html_text):
