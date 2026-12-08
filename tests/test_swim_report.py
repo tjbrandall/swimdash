@@ -352,3 +352,23 @@ def test_news_relevance_filters_random_stories():
     assert rel("Made Up Aquatics Wins Winter Champs") == "Club"
     assert rel("LA 2028 Venue Announced") == ""
     assert rel("Texas Beats Florida In Dual Meet") == ""
+
+
+def test_scoremeup_retries_a_timeout(monkeypatch):
+    calls = []
+
+    def fake_once(page, slug):
+        calls.append(slug)
+        if len(calls) == 1:
+            return {"ok": False, "times": {}, "error": "TimeoutError: Page.goto: Timeout 30000ms exceeded."}
+        return {"ok": True, "times": {"100 Y Breast": {"time": "55.92"}}, "error": ""}
+
+    class Page:
+        def wait_for_timeout(self, ms):
+            pass
+
+    monkeypatch.setattr(sr, "_fetch_scoremeup_once", fake_once)
+    assert sr.fetch_scoremeup_swimmer(Page(), "x")["ok"] and len(calls) == 2
+    calls.clear()
+    monkeypatch.setattr(sr, "_fetch_scoremeup_once", lambda p, s: calls.append(s) or {"ok": False, "times": {}, "error": "blocked"})
+    assert not sr.fetch_scoremeup_swimmer(Page(), "x")["ok"] and len(calls) == 1   # only timeouts are retried

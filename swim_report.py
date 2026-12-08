@@ -1117,7 +1117,22 @@ def scoremeup_slug_for(swimmer: dict[str, Any]) -> str:
     return re.sub(r"[^a-z0-9]+", "-", swimmer.get("name", "").lower()).strip("-")
 
 
-def fetch_scoremeup_swimmer(page: Any, slug: str) -> dict[str, Any]:
+def fetch_scoremeup_swimmer(page: Any, slug: str, attempts: int = 2) -> dict[str, Any]:
+    """ScoreMeUp is sometimes slow to answer, so a timeout is retried once."""
+    for attempt in range(1, attempts + 1):
+        result = _fetch_scoremeup_once(page, slug)
+        if result["ok"] or "Timeout" not in result["error"] or attempt == attempts:
+            break
+        print(f"[INFO] ScoreMeUp {slug} timed out; retrying ( attempt {attempt + 1} of {attempts} )", flush=True)
+        page.wait_for_timeout(5000)
+    if result["ok"]:
+        print(f"[OK] ScoreMeUp {slug}: {len(result['times'])} best times", flush=True)
+    else:
+        print(f"[WARN] ScoreMeUp fetch failed for {slug}: {result['error']}", flush=True)
+    return result
+
+
+def _fetch_scoremeup_once(page: Any, slug: str) -> dict[str, Any]:
     result: dict[str, Any] = {"ok": False, "times": {}, "error": ""}
     try:
         resp = page.goto(f"{SCOREMEUP_ROOT}/swimmers/{slug}", wait_until="domcontentloaded", timeout=30000)
@@ -1131,10 +1146,6 @@ def fetch_scoremeup_swimmer(page: Any, slug: str) -> dict[str, Any]:
                 result["error"] = "no personal best table"
     except Exception as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
-    if result["ok"]:
-        print(f"[OK] ScoreMeUp {slug}: {len(result['times'])} best times", flush=True)
-    else:
-        print(f"[WARN] ScoreMeUp fetch failed for {slug}: {result['error']}", flush=True)
     return result
 
 
