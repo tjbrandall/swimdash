@@ -31,6 +31,10 @@ SWIMCLOUD_BASE = "https://www.swimcloud.com"
 SWIMSTANDARDS_BASE = "https://swimstandards.com"
 USAS_EVENT_RANK_URL = "https://data.usaswimming.org/datahub/usas/timeseventrank"
 SCOREMEUP_ROOT = "https://www.scoremeup.com"
+# The dashboard's own Recruiting Index is an estimate when Swimcloud can't be read.
+# Calibrated once on 2026-12-07: Swimcloud showed 21.28 when the estimate from the
+# same best times was 20.97. The ratio keeps the estimate in line as times change.
+PI_CALIBRATION = round(21.28 / 20.97, 4)
 PACSWIM_ROOT = "https://www.pacswim.org"
 PACSWIM_CACHE_FILE = Path("data") / "pacswim_cache.json"
 SCOREMEUP_BASE = f"{SCOREMEUP_ROOT}/countries/USA/rankings"
@@ -1281,7 +1285,7 @@ def fetch_pacswim_swims(
     result: dict[str, Any] = {"ok": False, "new_meets": 0, "error": ""}
     try:
         index: list[dict[str, str]] = []
-        for year in sorted({today.year, (today - timedelta(days=backfill_days)).year}):
+        for year in range((today - timedelta(days=backfill_days)).year, today.year + 1):
             resp = page.goto(f"{PACSWIM_ROOT}/swim-meet-results?year={year}", wait_until="domcontentloaded", timeout=30000)
             html_text = page.content()
             if (resp and resp.status >= 400) or is_cloudflare_blocked(html_text):
@@ -2972,7 +2976,7 @@ def build_web_dashboard(
 
     <h2 id="all">All Best Times &amp; Cuts</h2>
     <div class="callout">
-      <strong>About the Recruiting Index ({current_pi:.2f}):</strong> {"This is the dashboard's own estimate, because Swimcloud could not be reached. It scores each event from 1 to 100 ( lower is faster ) against fixed reference times and weights the top 4 distinct events, so it will not match Swimcloud's Power Index exactly." if pi_is_estimate else "This is Swimcloud's Power Index ( lower is stronger )."}
+      <strong>About the Recruiting Index ({current_pi:.2f}):</strong> {"This is the dashboard's own estimate, because Swimcloud could not be reached. It scores each event from 1 to 100 ( lower is faster ) against fixed reference times and weights the top 4 distinct events, then scales the result to match Swimcloud's 21.28 on Dec 7, 2026. It tracks his times automatically but can drift from Swimcloud's exact figure." if pi_is_estimate else "This is Swimcloud's Power Index ( lower is stronger )."}
       Active target is <strong>{active_pi_goal:.2f}</strong>.
     </div>
     <div class="grid-4">{slot_cards}</div>
@@ -3371,7 +3375,7 @@ def main() -> None:
 
             pi_info = calculate_power_index(current_pbs, gender)
             official_pi = sc["power_index"] if sc["power_index"] is not None else prev_official_pi
-            current_pi = official_pi if official_pi is not None else pi_info["composite"]
+            current_pi = official_pi if official_pi is not None else round(pi_info["composite"] * PI_CALIBRATION, 2)
             class_rank = sc["class_rank"] if sc_ok and sc["class_rank"] else last_run.get("class_rank")
             state_rank = sc["state_rank"] if sc_ok and sc["state_rank"] else last_run.get("state_rank")
             class_year = sc["class_year"] or last_run.get("class_year") or swimmer.get("grad_year")
