@@ -1194,7 +1194,7 @@ def _sdif_time(raw: str) -> str | None:
 def parse_sdif_swims(text: str, last_name: str, first_name: str) -> list[dict[str, Any]]:
     """Individual swims for one swimmer from an SDIF ( .cl2 / .sd3 ) results file.
 
-    Uses D0 records: name at 12, event distance at 68, stroke at 72, swim date at
+    Uses D0 records: name at 12, age at 64, event distance at 68, stroke at 72, swim date at
     81, prelim time at 98 and finals time at 116 ( the seed time at 89 is ignored ).
     """
     meet_name = ""
@@ -1237,6 +1237,9 @@ def parse_sdif_swims(text: str, last_name: str, first_name: str) -> list[dict[st
                 continue
             iso = f"{swim_date[4:8]}-{swim_date[0:2]}-{swim_date[2:4]}" if swim_date.isdigit() else ""
             swim = {"event": f"{dist} {course} {stroke}", "time": t, "date": iso, "meet": meet_name, "round": rnd}
+            age = _sdif_field(line, 64, 2).strip()
+            if age.isdigit() and 5 <= int(age) <= 25:
+                swim["age"] = int(age)
             swims.append(swim)
             current[rnd] = swim
     for swim in swims:
@@ -3226,6 +3229,174 @@ def render_season_history(rows: list[dict[str, Any]]) -> str:
     )
 
 
+def birthday_window(swims: list[dict[str, Any]], dob: str = "") -> tuple[date, date] | None:
+    """Earliest and latest possible birth date, from a configured dob or the ages in results files.
+
+    A swim at age a on day d means the birthday is after d minus a+1 years and on or before d minus a years.
+    """
+    if dob:
+        try:
+            d = date.fromisoformat(dob)
+            return d, d
+        except ValueError:
+            pass
+    lo, hi = None, None
+    for s in swims:
+        if not s.get("age") or not s.get("date"):
+            continue
+        d = date.fromisoformat(s["date"])
+        a = int(s["age"])
+        try:
+            early = d.replace(year=d.year - a - 1) + timedelta(days=1)
+            late = d.replace(year=d.year - a)
+        except ValueError:  # Feb 29
+            early = d.replace(day=28, year=d.year - a - 1) + timedelta(days=1)
+            late = d.replace(day=28, year=d.year - a)
+        lo = early if lo is None else max(lo, early)
+        hi = late if hi is None else min(hi, late)
+    if lo is None or hi is None or lo > hi:
+        return None
+    return lo, hi
+
+
+def age_on(day: date, window: tuple[date, date]) -> int:
+    """Age on a day, using the middle of the birthday window when it is not exact."""
+    mid = window[0] + (window[1] - window[0]) / 2
+    return day.year - mid.year - ((day.month, day.day) < (mid.month, mid.day))
+
+
+def bests_by_age(official_swims: list[dict[str, Any]], window: tuple[date, date] | None, events: list[str]) -> dict[str, dict[int, float]]:
+    """Fastest official swim per event at each age."""
+    out: dict[str, dict[int, float]] = {}
+    if window is None:
+        return out
+    for s in official_swims:
+        sec = time_to_seconds(s.get("time", ""))
+        if sec is None or not s.get("date") or s.get("event") not in events:
+            continue
+        a = int(s["age"]) if s.get("age") else age_on(date.fromisoformat(s["date"]), window)
+        row = out.setdefault(s["event"], {})
+        row[a] = min(row.get(a, 9e9), sec)
+    return out
+
+
+def render_age_table(by_age: dict[str, dict[int, float]], first_name: str, today_age: int | None, primary_event: str = "") -> str:
+    ages = sorted({a for row in by_age.values() for a in row})
+    rows = {ev: r for ev, r in by_age.items() if len(r) >= 2}
+    if len(ages) < 2 or not rows:
+        return ""
+    ages = ages[-4:]
+    order = sorted(rows, key=lambda ev: (ev != primary_event, "Breast" not in ev, -len(rows[ev]), ev))[:8]
+    head = "".join(f"<th>Age {a}{' <span class=muted>so far</span>' if a == today_age else ''}</th>" for a in ages)
+    trs = []
+    for ev in order:
+        r = rows[ev]
+        cells = []
+        for a in ages:
+            if a not in r:
+                cells.append("<td class='mono'>—</td>")
+                continue
+            prev = max((p for p in r if p < a), default=None)
+            delta = ""
+            if prev is not None:
+                d = r[a] - r[prev]
+                if round(d, 2) != 0:
+                    color = "#15803d" if d < 0 else "#b45309"
+                    delta = f"<div style='color:{color};font-size:12px;font-weight:700;'>{d:+.2f}s</div>"
+            cells.append(f"<td class='mono'>{_fmt_secs(r[a])}{delta}</td>")
+        trs.append(f"<tr><td><strong>{_short(ev)}</strong></td>{''.join(cells)}</tr>")
+    return (
+        f"<div class='small' style='font-weight:700;margin:14px 0 6px;'>{first_name}'s best at each age</div>"
+        f"<div class='table-wrap'><table><thead><tr><th>Event</th>{head}</tr></thead><tbody>{''.join(trs)}</tbody></table></div>"
+        "<div class='muted' style='margin-bottom:12px;'>Fastest official swim at each age; green is faster than his best at the age before. "
+        "Ages come from the results files. For swimmers his own age, see the Penn State incoming class, who graduate high school the same year.</div>"
+    )
+
+
+MEET_STANDARD_PREFIX = {"winter_jr": ("Winter Juniors", "Y"), "futures": ("Futures", "L"), "summer_jr": ("Summer Juniors", "L")}
+
+
+def race_day_plan(
+    meet: dict[str, Any],
+    current_pbs: dict[str, dict[str, str]],
+    official_swims: list[dict[str, Any]],
+    standards: dict[str, dict[str, str]],
+    outlook_rows: list[dict[str, Any]],
+    today: date,
+) -> list[dict[str, Any]]:
+    """Events he can swim at a meet, from his best times and the meet's cuts, with seed, recent form and target."""
+    prefix = next((v for k, v in MEET_STANDARD_PREFIX.items() if meet["id"].startswith(k)), None)
+    if not prefix:
+        return []
+    name, course = prefix
+    course_label = {"Y": "SCY", "L": "LCM"}
+    families: dict[str, dict[str, Any]] = {}
+    for ev, std in standards.items():
+        dist, crs, stroke = ev.split(" ", 2)
+        fam = families.setdefault(f"{dist} {stroke}", {"full": None, "bonus": None})
+        pb = time_to_seconds(current_pbs.get(ev, {}).get("time", ""))
+        if pb is None:
+            continue
+        for kind, key in (("full", f"{name} ({course_label[crs]})"), ("bonus", f"{name} Bonus ({course_label[crs]})")):
+            cut = time_to_seconds(std.get(key, ""))
+            if cut and pb <= cut and not fam[kind]:
+                fam[kind] = f"{'bonus' if kind == 'bonus' else ''} {course_label[crs]} cut {std[key]}".strip()
+    has_full = any(f["full"] for f in families.values())
+    outlook = {r["event"]: r for r in outlook_rows}
+    plan = []
+    for fam, f in families.items():
+        how = f["full"] or (f["bonus"] if has_full else None)
+        if not how:
+            continue
+        dist, stroke = fam.split(" ", 1)
+        ev = f"{dist} {course} {stroke}"
+        seed = time_to_seconds(current_pbs.get(ev, {}).get("time", ""))
+        recent = [
+            time_to_seconds(s["time"]) for s in official_swims
+            if s.get("event") == ev and s.get("date") and not is_championship_meet(s.get("meet", ""))
+            and 0 <= (today - date.fromisoformat(s["date"])).days <= 90 and time_to_seconds(s["time"])
+        ]
+        target = (outlook.get(ev) or {}).get("taper_target")
+        faster = sorted(
+            ((time_to_seconds(t), k) for k, t in standards.get(ev, {}).items() if seed and (time_to_seconds(t) or 0) < seed),
+            reverse=True,
+        )
+        plan.append({
+            "event": ev, "how": how, "bonus": not f["full"], "seed": seed,
+            "recent": min(recent) if recent else None, "target": target,
+            "next": faster[0] if faster else None,
+        })
+    plan.sort(key=lambda r: (r["bonus"], "Breast" not in r["event"], r["event"]))
+    return plan
+
+
+def render_race_day_plan(meet: dict[str, Any], plan: list[dict[str, Any]], first_name: str, today: date) -> str:
+    if not plan:
+        return ""
+    days = (meet["date"] - today).days
+    when = "under way" if days <= 0 else ("tomorrow" if days == 1 else f"in {days} days")
+    trs = []
+    for r in plan:
+        seed = _fmt_secs(r["seed"]) if r["seed"] else "—"
+        recent = _fmt_secs(r["recent"]) if r["recent"] else "—"
+        target = _fmt_secs(r["target"]) if r["target"] else "—"
+        nxt = (f"{r['next'][1].replace(' (SCY)', '').replace(' (LCM)', '')} {_fmt_secs(r['next'][0])}"
+               f"<div class='muted'>{r['seed'] - r['next'][0]:.2f}s to drop</div>") if r["next"] and r["seed"] else "—"
+        trs.append(
+            f"<tr><td><strong>{_short(r['event'])}</strong><div class='muted'>{r['how']}</div></td>"
+            f"<td class='mono'>{seed}</td><td class='mono'>{recent}</td><td class='mono'>{target}</td><td>{nxt}</td></tr>"
+        )
+    return (
+        f"<h2 id='raceday'>Race-Day Plan: {meet['name']}</h2>"
+        f"<div class='muted' style='margin-bottom:6px;'>Starts {meet['date'].strftime('%b %d')} ( {when} ) &bull; {meet['location']}</div>"
+        "<div class='table-wrap'><table><thead><tr><th>Event &amp; how he got in</th><th>Best</th><th>Last 90 days</th><th>Taper target</th><th>Next line</th></tr></thead>"
+        f"<tbody>{''.join(trs)}</tbody></table></div>"
+        f"<div class='muted' style='margin-bottom:12px;'>Events {first_name} can swim, worked out from his best times and the meet's cuts, not from the entry list. "
+        "Last 90 days is his fastest in-season swim; the taper target applies his usual championship drop to it. "
+        "Next line is the next faster standard in that event.</div>"
+    )
+
+
 def countdown_text(days_left: int) -> str:
     if days_left < 0:
         return "Under way"
@@ -3511,6 +3682,15 @@ def build_web_dashboard(
     coach_box_html = render_coach_cards(coach_bullets)
 
     outlook_rows = event_outlook(current_pbs, official_swims, nat_standards, today)
+    next_meet = next((m for m in CHAMPIONSHIP_MEET_DEFINITIONS if m["end_date"] >= today and (m["date"] - today).days <= 21), None)
+    race_day_html = render_race_day_plan(
+        next_meet, race_day_plan(next_meet, current_pbs, official_swims, nat_standards, outlook_rows, today), first_name, today
+    ) if next_meet else ""
+    window = birthday_window(official_swims, str(swimmer.get("dob") or ""))
+    age_events = sorted({s["event"] for s in official_swims if s.get("event") in nat_standards})
+    age_html = render_age_table(
+        bests_by_age(official_swims, window, age_events), first_name, age_on(today, window) if window else None, primary_scy_ev
+    )
     outlook_html = render_outlook(outlook_rows) + render_season_history(season_summary(official_swims, gender, today))
     grad_year = int(swimmer.get("grad_year") or today.year)
     years_to_college = max(0.0, (date(grad_year, 8, 15) - today).days / 365.0)
@@ -3764,7 +3944,7 @@ def build_web_dashboard(
       {"" if swimcloud_ok else '<div class="sub" style="color:#fca5a5;font-weight:700;">No live data source could be reached on this run, so times and ranks may be out of date.</div>'}
     </div>
     <nav class="jump">
-      <a href="#races">Races</a>{'<a href="#college">College</a>' if college_commit else ''}{'<a href="#progress">Progress</a>' if progress_html else ''}<a href="#meets">Meets</a><a href="#field">Rivals</a><a href="#news">News</a><a href="#all">All times</a>
+      {'<a href="#raceday">Race day</a>' if race_day_html else ''}<a href="#races">Races</a>{'<a href="#college">College</a>' if college_commit else ''}{'<a href="#progress">Progress</a>' if progress_html else ''}<a href="#meets">Meets</a><a href="#field">Rivals</a><a href="#news">News</a><a href="#all">All times</a>
     </nav>
 
     <div class="briefing">
@@ -3800,10 +3980,13 @@ def build_web_dashboard(
 
     {latest_meet}
 
+    {race_day_html}
+
     <h2 id="races">{first_name}'s Top 3 Races &amp; Next Cuts</h2>
     {''.join(hero_cards_html)}
 
     {progress_html}
+    {age_html}
 
     <h2 id="meets">Coach's Corner: What the Numbers Say</h2>
     {coach_box_html}

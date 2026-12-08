@@ -125,9 +125,9 @@ def test_parse_sdif_swims_uses_prelim_and_final_not_seed():
     text = (FIX / "pacswim_meet.cl2").read_text()
     swims = sr.parse_sdif_swims(text, "Swimmer", "Test")
     assert swims == [
-        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "Test Valley Winter Invite", "round": "P", "splits": [27.0, 57.1]},
-        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "Test Valley Winter Invite", "round": "F", "splits": [26.7, 56.8]},
-        {"event": "200 Y IM", "time": "2:03.40", "date": "2026-11-07", "meet": "Test Valley Winter Invite", "round": "F"},
+        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "Test Valley Winter Invite", "round": "P", "age": 16, "splits": [27.0, 57.1]},
+        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "Test Valley Winter Invite", "round": "F", "age": 16, "splits": [26.7, 56.8]},
+        {"event": "200 Y IM", "time": "2:03.40", "date": "2026-11-07", "meet": "Test Valley Winter Invite", "round": "F", "age": 16},
     ]
 
 
@@ -482,3 +482,36 @@ def test_season_summary_counts_best_times_per_season():
     assert rows[0]["change"] < 0  # faster season, lower score
     assert sr.season_label("2026-08-31") == "2025-26"
     assert "Season by season" in sr.render_season_history(rows)
+
+
+def test_birthday_window_and_bests_by_age():
+    from datetime import date
+    swims = [
+        {"event": "100 Y Breast", "time": "1:05.00", "date": "2023-03-01", "age": 13},
+        {"event": "100 Y Breast", "time": "1:01.00", "date": "2024-03-01", "age": 14},
+        {"event": "100 Y Breast", "time": "1:02.00", "date": "2024-07-01", "age": 15},
+        {"event": "100 Y Breast", "time": "58.00", "date": "2025-02-01"},
+    ]
+    w = sr.birthday_window(swims)
+    assert w[0] <= date(2009, 6, 1) <= w[1]  # 14 on 2024-03-01, 15 by 2024-07-01
+    by_age = sr.bests_by_age(swims, w, ["100 Y Breast"])
+    assert by_age["100 Y Breast"] == {13: 65.0, 14: 61.0, 15: 58.0}
+    html = sr.render_age_table(by_age, "James", 15, "100 Y Breast")
+    assert "Age 15" in html and "-3.00s" in html
+
+
+def test_race_day_plan_uses_full_and_bonus_cuts():
+    from datetime import date
+    meet = {"id": "winter_jr_2026", "name": "WJ", "date": date(2026, 12, 9), "end_date": date(2026, 12, 12), "location": "Austin"}
+    std = {
+        "100 Y Breast": {"Winter Juniors (SCY)": "55.49", "Winter Juniors Bonus (SCY)": "57.99"},
+        "100 L Breast": {"Winter Juniors (LCM)": "1:05.89"},
+        "200 Y Breast": {"Winter Juniors (SCY)": "2:01.59", "Winter Juniors Bonus (SCY)": "2:07.99"},
+        "200 Y Fly": {"Winter Juniors (SCY)": "1:48.00"},
+    }
+    pbs = {"100 Y Breast": {"time": "55.92"}, "100 L Breast": {"time": "1:04.48"},
+           "200 Y Breast": {"time": "2:05.48"}, "200 Y Fly": {"time": "2:13.48"}}
+    plan = sr.race_day_plan(meet, pbs, [], std, [], date(2026, 12, 8))
+    assert [(r["event"], r["bonus"]) for r in plan] == [("100 Y Breast", False), ("200 Y Breast", True)]
+    assert plan[0]["how"] == "LCM cut 1:05.89" and plan[0]["next"] == (55.49, "Winter Juniors (SCY)")
+    assert "tomorrow" in sr.render_race_day_plan(meet, plan, "James", date(2026, 12, 8))
