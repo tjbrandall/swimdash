@@ -926,7 +926,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-08T00:47:11.821329+00:00",
+    "timestamp": "2026-12-08T01:17:02.340784+00:00",
     "power_index": 20.97,
     "official_pi": null,
     "nat_rank": 20,
@@ -936,7 +936,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-08T00:47:11.821329+00:00",
+    "scoremeup_fetched_at": "2026-12-08T01:17:02.340784+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 20,
     "achieved_cuts": [
@@ -1296,7 +1296,10 @@
       "100 Y Breast": {
         "time": "55.92",
         "course": "SCY",
-        "stroke": "Breaststroke"
+        "stroke": "Breaststroke",
+        "date": "2026-05-08",
+        "meet": "2026 CCS Swimming & Diving Cha",
+        "source": "pacswim"
       },
       "200 Y Breast": {
         "time": "2:05.48",
@@ -1321,7 +1324,10 @@
       "200 Y IM": {
         "time": "1:58.40",
         "course": "SCY",
-        "stroke": "IM"
+        "stroke": "IM",
+        "date": "2026-05-08",
+        "meet": "2026 CCS Swimming & Diving Cha",
+        "source": "pacswim"
       },
       "50 Y Free": {
         "time": "22.47",
