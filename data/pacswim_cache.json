@@ -1,0 +1,548 @@
+{
+ "seen": {
+  "https://www.pacswim.org/userfiles/meets/documents/3008/meet-results-thankswimming-classic-2026-21nov2026-wodob.zip": {
+   "meet": "MCSD SCY C/B/A+ Meet",
+   "end_date": "2026-11-22",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3064/meet-results-scy-senior-open-host-terrapins-21nov2026-wodob.zip": {
+   "meet": "Senior Open Meet (host: TERA)",
+   "end_date": "2026-11-22",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3007/meet-results-tca-pc-november-sc-c-b-a-splash-down-14nov2026-wodob.zip": {
+   "meet": "TCA SCY C/B/A+ Meet",
+   "end_date": "2026-11-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3093/meet-results-cdst-pc-sc-b-bb-last-chance-meet-26-125-14nov2026-wodob.zip": {
+   "meet": "California Dolphins Swim Team SCY Last Chance B+ Meet",
+   "end_date": "2026-11-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3132/meet-results-correct---alto-fall-frolic-cba-14nov2026-wodob.zip": {
+   "meet": "Alto Swim Club SCY C/B/A+ Meet",
+   "end_date": "2026-11-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3133/meet-results-2026-de-anza-cupertino-aquatics-cba-sc-meet-14nov2026-wodob.zip": {
+   "meet": "DeAnza Cupertino Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-11-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3134/meet-results-lamv-scy-c-b-a-14nov2026-wodob.zip": {
+   "meet": "Los Altos Mountain View SCY C/B/A+ Meet",
+   "end_date": "2026-11-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3160/meet-results-2026-santa-clara-race-to-agc-13nov2026-001-wodob-revised.zip": {
+   "meet": "SCSC Race to SCY Age Group Champs",
+   "end_date": "2026-11-15",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3006/meet-results-nvst-swimming-into-fall-2026-07nov2026-wodob.zip": {
+   "meet": "NVST SCY Swimming Into Fall C/B/A+ Meet",
+   "end_date": "2026-11-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3184/meet-results-2026-joyce-lanphere-invitational-07nov2026-wodob.zip": {
+   "meet": "PASA Joyce Lanphere T&F Invitational Meet",
+   "end_date": "2026-11-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3063/meet-results-pleasanton-seahawks-sc-senior-2-06nov2026-001-wodob-revised.zip": {
+   "meet": "Senior 2 SCY P&F Meet (host: PLS)",
+   "end_date": "2026-11-08",
+   "swims": [
+    {
+     "event": "50 Y Free",
+     "time": "22.61",
+     "date": "2026-11-07",
+     "meet": "Pleasanton Seahawks SC Senior"
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "59.98",
+     "date": "2026-11-07",
+     "meet": "Pleasanton Seahawks SC Senior"
+    },
+    {
+     "event": "50 Y Breast",
+     "time": "26.89",
+     "date": "2026-11-08",
+     "meet": "Pleasanton Seahawks SC Senior"
+    },
+    {
+     "event": "200 Y Breast",
+     "time": "2:16.74",
+     "date": "2026-11-08",
+     "meet": "Pleasanton Seahawks SC Senior"
+    },
+    {
+     "event": "50 Y Fly",
+     "time": "24.24",
+     "date": "2026-11-08",
+     "meet": "Pleasanton Seahawks SC Senior"
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3182/meet-results-kati-mcdermott-memorial-fall-jamboree-invite-01nov2026-wodob.zip": {
+   "meet": "Kati McDermott Memorial Fall Jamboree",
+   "end_date": "2026-11-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3091/meet-results-brentwood-seawolves-c-b-bb-31oct2026-wodob.zip": {
+   "meet": "Brentwood Seawolves SCY C/B/BB+ Meet",
+   "end_date": "2026-11-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3092/meet-results-albany-armada-aquatics-sc-c-b-bb-31oct2026-wodob.zip": {
+   "meet": "Albany Armada Aquatics SCY C/B/BB+ Meet",
+   "end_date": "2026-11-01",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3004/meet-results-10---under-halloween-treats---heats-24oct2026-wodob.zip": {
+   "meet": "SSS 10&U SCY Halloween Heats and Treats Meet",
+   "end_date": "2026-10-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3062/meet-results-orinda-aquatics-sc-senior-open-meet-24oct2026-rvs-wodob.zip": {
+   "meet": "Senior Open Meet (host: OAPB)",
+   "end_date": "2026-10-25",
+   "swims": [
+    {
+     "event": "50 Y Breast",
+     "time": "27.01",
+     "date": "2026-10-24",
+     "meet": "Orinda Aquatics SC Senior Open"
+    },
+    {
+     "event": "100 Y Free",
+     "time": "50.14",
+     "date": "2026-10-24",
+     "meet": "Orinda Aquatics SC Senior Open"
+    },
+    {
+     "event": "50 Y Free",
+     "time": "22.73",
+     "date": "2026-10-25",
+     "meet": "Orinda Aquatics SC Senior Open"
+    },
+    {
+     "event": "100 Y Breast",
+     "time": "59.91",
+     "date": "2026-10-25",
+     "meet": "Orinda Aquatics SC Senior Open"
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3129/meet-results-psl-pumpkin-spice-splash-24oct2026-wodob.zip": {
+   "meet": "PSL Pumpkin Spice Splash SCY C/B/A+ Meet",
+   "end_date": "2026-10-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3130/meetresultsbacspookyfallclassic25oct2026revwp.zip": {
+   "meet": "BAC Spooky Fall Classic SCY C/B/A+ Meet",
+   "end_date": "2026-10-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3131/meet-results-sunn-fall-classic-2026-24oct2026-wodob.zip": {
+   "meet": "SUNN Swimming Fall Classic SCY C/B/A+ Meet",
+   "end_date": "2026-10-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3159/meet-results-gilroy-gators-spooktacular-meet-24oct2026-wodob.zip": {
+   "meet": "GGST SCY Spooktacular Meet",
+   "end_date": "2026-10-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3003/meet-results-sss-2026-pumpkin-plunge-23oct2026-wodob.zip": {
+   "meet": "SSS Pumpkin Plunge SCY C/B/A+ Meet",
+   "end_date": "2026-10-25",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3032/meet-results-2026-king-of-the-hill-challenge-16oct2026-wodob.zip": {
+   "meet": "Fall Classic & King-of-the-Hill Challenge (host: RENO)",
+   "end_date": "2026-10-18",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3089/meet-results-orinda-aquatics-pc-sc-c-b-bb-10oct2026-wodob.zip": {
+   "meet": "Orinda Aquatics SCY C/B/BB+ Meet",
+   "end_date": "2026-10-11",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3090/meet-results-srva-sc-c-b-bb-meet-10oct2026-wodob.zip": {
+   "meet": "San Ramon Valley Aquatics SCY C/B/BB+ Meet",
+   "end_date": "2026-10-11",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3002/meet-results-vjo-s-sprint-for-the-golden-ticket-2026---c-09oct2026-001-wodob-revised.zip": {
+   "meet": "VJO Sprint for the Golden Ticket SCY C/B/A+ Meet",
+   "end_date": "2026-10-11",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3118/meet-results-neptune-swimming-fall-classic-03oct2026-wodob.zip": {
+   "meet": "Neptune Swimming SCY Fall Classic Meet",
+   "end_date": "2026-10-04",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3125/meet-results-quicksilver-santa-cruz-competencia-2026-03oct2026-wodob.zip": {
+   "meet": "QSS Santa Cruz SCY C/B/A+ Competenicia",
+   "end_date": "2026-10-04",
+   "swims": [
+    {
+     "event": "100 Y Free",
+     "time": "48.79",
+     "date": "2026-10-03",
+     "meet": "Quicksilver Santa Cruz Compete"
+    },
+    {
+     "event": "200 Y Free",
+     "time": "1:51.50",
+     "date": "2026-10-03",
+     "meet": "Quicksilver Santa Cruz Compete"
+    },
+    {
+     "event": "100 Y Fly",
+     "time": "54.04",
+     "date": "2026-10-04",
+     "meet": "Quicksilver Santa Cruz Compete"
+    },
+    {
+     "event": "200 Y Breast",
+     "time": "2:16.62",
+     "date": "2026-10-04",
+     "meet": "Quicksilver Santa Cruz Compete"
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3126/meet-results-2026-de-anza-cupertino-aquatics-sc-cba-meet-03oct2026-wodob.zip": {
+   "meet": "DeAnza Cupertino Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-10-04",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3127/meet-results-pasa-cba-scy-meet-oct-2026-03oct2026-wodob.zip": {
+   "meet": "Palo Alto Stanford Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-10-04",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3176/meet-results-2026-pasa-sc-super-league-meet-27sep2026-wodob.zip": {
+   "meet": "PASA SCY Superleague Quad Meet",
+   "end_date": "2026-09-27",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3000/meet-results-wanv-cba-endless-summer-meet-2026-26sep2026-wodob.zip": {
+   "meet": "WANV Endless Summer Classic SCY C/B/A+ Meet",
+   "end_date": "2026-09-27",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3061/meet-results-pc-tca-short-course-senior-open-26sep2026-wodob.zip": {
+   "meet": "Senior Open Meet (host: TCA)",
+   "end_date": "2026-09-27",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3177/meet-results-gerald-macedo-relay-classic-invitational-26sep2026-wodob.zip": {
+   "meet": "Gerald Macedo Classic SCY Relay Invitiational",
+   "end_date": "2026-09-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3087/meet-results-east-bay-silver-dolphins-short-course-c-b-bb-19sep2026-wodob.zip": {
+   "meet": "East Bay Silver Dolphins SCY Age Group Open Meet",
+   "end_date": "2026-09-20",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3156/meet-results-pc-lac-c-b-bb-26---copied-19sep2026-wodob.zip": {
+   "meet": "Livermore Aquacowboys SCY Age Group Open Meet",
+   "end_date": "2026-09-20",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3158/meet-results-2026-milpitas-aquatic-club-season-kick-off-19sep2026-wodob.zip": {
+   "meet": "Milpitas Aquatic Club SCY C/B/A+ Meet",
+   "end_date": "2026-09-20",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3128/meet-results-psl-pacifica-season-launch-cba-meet-18sep2026-wodob.zip": {
+   "meet": "Pacifica Sea Lions SCY C/B/A+ Meet",
+   "end_date": "2026-09-20",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3031/meet-results-molly-lahlum-memorial-autumn-freeze-11sep2026-wodob.zip": {
+   "meet": "Molly Lahlum Memorial Autumn Freeze SCY Meet (host: DDST)",
+   "end_date": "2026-09-13",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2990/meet-results-2026-western-zone-age-group-championships-05aug2026-001.zip": {
+   "meet": "Western Zone Age Group Championships",
+   "end_date": "2026-08-08",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2892/meet-results-2026-high-country-short-course-championship-31jul2026-wodob.zip": {
+   "meet": "DDST High Country SCY Championships",
+   "end_date": "2026-08-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2830/meet-results-long-course-far-westerns-30jul2026-wodob.zip": {
+   "meet": "LCM Far Western Championships (host: TERA)",
+   "end_date": "2026-08-02",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3119/meet-results-oa-summer-finale-2026-27jul2026-wodob.zip": {
+   "meet": "OAPB SCY Intrasquad Time Trials Meet",
+   "end_date": "2026-07-28",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3117/meet-results-2026-pasa-summer-palooza-26jul2026-wodob.zip": {
+   "meet": "PASA SCY Summer Palooza Championship Intrasquad Meet",
+   "end_date": "2026-07-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2919/meet-results-zone-2-summer-championships-25jul2026-wodob.zip": {
+   "meet": "Zone 2 Summer FW Minus SCY Championships P&F (host: SRVA)",
+   "end_date": "2026-07-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2968/meet-results-2026-daca-sc-cba-meet-25jul2026-wodob.zip": {
+   "meet": "DeAnza Cupertino Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-07-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3084/meet-results-2026-real-championships-25jul2026-wodob.zip": {
+   "meet": "Redwood Empire Aquatics League Championship",
+   "end_date": "2026-07-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3114/meet-results-alto-last-splash-25jul2026-wodob.zip": {
+   "meet": "ALTO LCM Invitational Meet",
+   "end_date": "2026-07-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3115/meet-results-cval-2026-24jul2026-wodob.zip": {
+   "meet": "Coastal Valley Aquatic League SCY Championships",
+   "end_date": "2026-07-26",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2896/meet-results-2026-pc-novato-ca-nv-speedo-sectionals-23jul2026-wodob.zip": {
+   "meet": "2026 CA/NV Summer Sectionals (Host: TCA)",
+   "end_date": "2026-07-26",
+   "swims": [
+    {
+     "event": "50 L Free",
+     "time": "25.74",
+     "date": "2026-07-26",
+     "meet": "2026 PC Novato CA/NV Speedo Se"
+    },
+    {
+     "event": "50 L Fly",
+     "time": "26.92",
+     "date": "2026-07-26",
+     "meet": "2026 PC Novato CA/NV Speedo Se"
+    },
+    {
+     "event": "100 L Breast",
+     "time": "1:08.61",
+     "date": "2026-07-25",
+     "meet": "2026 PC Novato CA/NV Speedo Se"
+    },
+    {
+     "event": "100 L Breast",
+     "time": "1:07.93",
+     "date": "2026-07-25",
+     "meet": "2026 PC Novato CA/NV Speedo Se"
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2829/meet-results-2026-adam-szmidt-memorial-pc-summer-ag-champs-17jul2026-wodob.zip": {
+   "meet": "Adam Szmidt Memorial Summer AG Champs (host: Z1S)",
+   "end_date": "2026-07-19",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2895/meetresults2026canvsummerspeedosectionalsbrea16jul2026.zip": {
+   "meet": "2026 CA/NV Summer Sectionals (Host: BREA)",
+   "end_date": "2026-07-19",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2856/meet-results-willits-otters-hot-summer-swim-11jul2026-wodob.zip": {
+   "meet": "Willets SCY C/B/A+ Meet",
+   "end_date": "2026-07-12",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2828/meet-results-pacific-swimming-long-course-senior-open-10jul2026-wodob.zip": {
+   "meet": "Senior Open P&F Meet (host: SRN)",
+   "end_date": "2026-07-12",
+   "swims": [
+    {
+     "event": "100 L Fly",
+     "time": "1:01.86",
+     "date": "2026-07-11",
+     "meet": "Pacific Swimming Long Course S"
+    },
+    {
+     "event": "50 L Breast",
+     "time": "30.66",
+     "date": "2026-07-11",
+     "meet": "Pacific Swimming Long Course S"
+    },
+    {
+     "event": "50 L Breast",
+     "time": "30.70",
+     "date": "2026-07-11",
+     "meet": "Pacific Swimming Long Course S"
+    },
+    {
+     "event": "100 L Breast",
+     "time": "1:08.47",
+     "date": "2026-07-12",
+     "meet": "Pacific Swimming Long Course S"
+    },
+    {
+     "event": "100 L Breast",
+     "time": "1:07.71",
+     "date": "2026-07-12",
+     "meet": "Pacific Swimming Long Course S"
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2891/meet-results-2026-nna-silver-state-championships-10jul2026-wodob.zip": {
+   "meet": "NNA Silver State Championship Meet P&F",
+   "end_date": "2026-07-12",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3055/meet-results-2026-super-league-lcm-championships-10jul2026-wodob.zip": {
+   "meet": "2026 Superleague LCM Championships (host: TCA)",
+   "end_date": "2026-07-12",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3085/meet-results-redwood-empire-swim-league-championship-10jul2026-wodob.zip": {
+   "meet": "Redwood Empire Swim League Championship",
+   "end_date": "2026-07-12",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2827/meet-results-pacific-swimming-long-course-senior-open-27jun2026-wodob.zip": {
+   "meet": "Senior Open Meet (host: OAPB)",
+   "end_date": "2026-06-28",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2855/meet-results-nvst-summer-plunge-2026---27jun2026-wodob.zip": {
+   "meet": "NVST LCM C/B/A+ Meet",
+   "end_date": "2026-06-28",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2934/meet-results-2026-santa-clara-lc-race-to-age-group-champs-27jun2026-wodob.zip": {
+   "meet": "SCSC LCM Race to Age Group Champs",
+   "end_date": "2026-06-28",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2966/meet-results-sunn-silicon-valley-cba-lcm-26jun2026-wodob.zip": {
+   "meet": "SUNN Silicon Valley LCM C/B/A+ Meet",
+   "end_date": "2026-06-28",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3086/meet-results-alto-summer-swelter-20jun2026-wodob.zip": {
+   "meet": "ALTO LCM Invitational Meet",
+   "end_date": "2026-06-21",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2890/meet-results-reno-aquatic-club-gamble-19jun2026-wodob.zip": {
+   "meet": "RENO Gamble Age Group Open",
+   "end_date": "2026-06-21",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3083/meet-results-zone-1-south-swim-under-the-stars-20jun2026-wodob.zip": {
+   "meet": "Zone 1S Evening Swim Under the Starts",
+   "end_date": "2026-06-20",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2889/meet-results-bishop-invitational-2026-wodob.zip": {
+   "meet": "Bishop Swim Team Age Group Open Invitational",
+   "end_date": "2026-06-14",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2916/revised-meet-results-orinda-pc-lc-ag-c-b-bb-13jun2026-wodob.zip": {
+   "meet": "Orinda Aquatics LCM C/B/BB+ Meet",
+   "end_date": "2026-06-14",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2917/meet-results-pc-cdst-lc-c-b-bb-26-074-13jun2026-wodob.zip": {
+   "meet": "California Dolphins Swim Team LCM C/B/BB+ Meet",
+   "end_date": "2026-06-14",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2853/meet-results-neptune-swimming-june-lc-meet-12jun2026-wodob.zip": {
+   "meet": "SRN LCM C/B/A+ Meet",
+   "end_date": "2026-06-14",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2964/meet-results-bac-long-course-12jun2026-wodob.zip": {
+   "meet": "Burlingame Aquatics LCM C/B/A+ Meet",
+   "end_date": "2026-06-14",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2965/meet-results-2026-daca-lc-cba-meet-12jun2026-wodob.zip": {
+   "meet": "DeAnza Cupertino Aquatics LCM C/B/A+ Meet",
+   "end_date": "2026-06-14",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2826/meet-results-qss-lcm-meet-senior-6-7-07jun2026-wodob.zip": {
+   "meet": "Senior Open Timed Final Meet (host: QSS)",
+   "end_date": "2026-06-07",
+   "swims": [
+    {
+     "event": "100 L Fly",
+     "time": "1:02.03",
+     "date": "2026-06-07",
+     "meet": "QSS LCM Meet Senior 6-7"
+    }
+   ]
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2859/meet-results-vjo-s-tuffy-williams-summer-kickoff-classic-29may2026-wodob.zip": {
+   "meet": "VJO Wayne \"Tuffy\" Williams Summer Kickoff Classic",
+   "end_date": "2026-05-31",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2987/meet-results-2026-george-haines-international-swim-meet-29may2026-wodob.zip": {
+   "meet": "George Haines International Meet (host: SCSC)",
+   "end_date": "2026-05-31",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2997/meet-results-piedmont-swim-team-club-championships-29may2026-wodob.zip": {
+   "meet": "PST SCY Intrasquad Championships",
+   "end_date": "2026-05-31",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2915/meet-results-2026-tiger-aquatics-c-b-bb-memorial-day-meet-23may2026-wodob.zip": {
+   "meet": "Tiger Aquatics LCM Memorial Day C/B/BB+ Meet",
+   "end_date": "2026-05-24",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2888/meet-results-2026-intermountain-classic-long-course-meet-22may2026-wodob.zip": {
+   "meet": "Intermountain Classic Age Group Open (host: CARS)",
+   "end_date": "2026-05-24",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2933/meet-results-2026-zone-1-south-firecracker-400-22may2026-002.zip": {
+   "meet": "Zone 1S Firecracker 400 LCM C/B/A+ Meet",
+   "end_date": "2026-05-24",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2914/meet-results-montclair-14-under-short-course-pentathlon-17may2026-wodob.zip": {
+   "meet": "Montclair Swim Team SCY Pentathlon",
+   "end_date": "2026-05-17",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2963/meet-results-2026-daca-lc-cba-16may2026-wodob.zip": {
+   "meet": "DeAnza Cupertino Aquatics SCY C/B/A+ Meet",
+   "end_date": "2026-05-17",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2988/results-2026-05-16-sfsl---spring-city-pentathlon-002.zip": {
+   "meet": "San Francisco Seals Pentathalon",
+   "end_date": "2026-05-16",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/2823/meet-results-2026-post-ccs-sr-walk-on-meet-10may2026-wodob-rvs.zip": {
+   "meet": "Senior 2 Post CCS Walk-On Meet (host: Z1S)",
+   "end_date": "2026-05-10",
+   "swims": []
+  }
+ }
+}

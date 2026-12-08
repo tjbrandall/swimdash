@@ -926,7 +926,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-07T21:30:20.412040+00:00",
+    "timestamp": "2026-12-08T00:47:11.821329+00:00",
     "power_index": 20.97,
     "official_pi": null,
     "nat_rank": 20,
@@ -936,7 +936,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-07T21:30:20.412040+00:00",
+    "scoremeup_fetched_at": "2026-12-08T00:47:11.821329+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 20,
     "achieved_cuts": [
@@ -1335,17 +1335,17 @@
         "time": "48.79",
         "course": "SCY",
         "stroke": "Freestyle",
-        "date": "10/03/2026",
-        "standard": "AAA",
-        "source": "scoremeup"
+        "date": "2026-10-03",
+        "meet": "Quicksilver Santa Cruz Compete",
+        "source": "pacswim"
       },
       "200 Y Free": {
         "time": "1:51.50",
         "course": "SCY",
         "stroke": "Freestyle",
-        "date": "10/03/2026",
-        "standard": "AA",
-        "source": "scoremeup"
+        "date": "2026-10-03",
+        "meet": "Quicksilver Santa Cruz Compete",
+        "source": "pacswim"
       },
       "500 Y Free": {
         "time": "5:29.64",
@@ -1391,17 +1391,17 @@
         "time": "24.24",
         "course": "SCY",
         "stroke": "Butterfly",
-        "date": "11/06/2026",
-        "standard": "AAA",
-        "source": "scoremeup"
+        "date": "2026-11-08",
+        "meet": "Pleasanton Seahawks SC Senior",
+        "source": "pacswim"
       },
       "100 Y Fly": {
         "time": "54.04",
         "course": "SCY",
         "stroke": "Butterfly",
-        "date": "10/03/2026",
-        "standard": "AA",
-        "source": "scoremeup"
+        "date": "2026-10-04",
+        "meet": "Quicksilver Santa Cruz Compete",
+        "source": "pacswim"
       },
       "200 Y Fly": {
         "time": "2:14.64",
@@ -1423,9 +1423,9 @@
         "time": "25.74",
         "course": "LCM",
         "stroke": "Freestyle",
-        "date": "07/23/2026",
-        "standard": "AAA",
-        "source": "scoremeup"
+        "date": "2026-07-26",
+        "meet": "2026 PC Novato CA/NV Speedo Se",
+        "source": "pacswim"
       },
       "100 L Free": {
         "time": "58.78",
@@ -1455,17 +1455,17 @@
         "time": "26.92",
         "course": "LCM",
         "stroke": "Butterfly",
-        "date": "07/23/2026",
-        "standard": "AAA",
-        "source": "scoremeup"
+        "date": "2026-07-26",
+        "meet": "2026 PC Novato CA/NV Speedo Se",
+        "source": "pacswim"
       },
       "100 L Fly": {
         "time": "1:01.86",
         "course": "LCM",
         "stroke": "Butterfly",
-        "date": "07/10/2026",
-        "standard": "AA",
-        "source": "scoremeup"
+        "date": "2026-07-11",
+        "meet": "Pacific Swimming Long Course S",
+        "source": "pacswim"
       },
       "200 L IM": {
         "time": "2:24.16",
