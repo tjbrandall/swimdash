@@ -53,21 +53,42 @@
     .news-list { padding-left:18px; font-size:13px; }
     .news-list li { margin-bottom:8px; }
     .news-list a { color:#0369a1; font-weight:600; text-decoration:none; }
+    .hero .kicker { text-transform:none; letter-spacing:0; font-size:12px; }
+    .jump { position:sticky; top:0; z-index:5; display:flex; gap:6px; overflow-x:auto; padding:8px 0; margin:-6px 0 12px; background:var(--bg); }
+    .jump a { flex:0 0 auto; padding:5px 12px; border-radius:99px; background:var(--card); border:1px solid var(--line); color:var(--ink); font-size:13px; font-weight:600; text-decoration:none; }
+    .jump a:hover { border-color:var(--accent); color:var(--accent); }
+    details.made summary { cursor:pointer; font-size:12.5px; color:#166534; font-weight:700; margin:4px 0 8px; }
+    h2 { scroll-margin-top:52px; }
+    @media (max-width:600px) {
+      .wrap { padding:10px; }
+      .hero { padding:16px; }
+      .hero h1 { font-size:21px; }
+      .briefing { padding:10px; }
+      .briefing .grid-4 { grid-template-columns:1fr 1fr; gap:8px; }
+      .stat { padding:10px; }
+      .stat .val { font-size:19px; }
+      .race-times { font-size:12px; }
+    }
+    .insights { margin:0 0 8px; padding-left:18px; }
+    .insights li { margin-bottom:8px; }
     footer { margin-top:26px; font-size:11.5px; color:var(--muted); text-align:center; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="hero">
-      <div class="kicker">Swim &amp; Recruiting Dashboard &bull; Data: ScoreMeUp, updated Mon Dec 7, 5:17 PM PT</div>
+      <div class="kicker">Swim &amp; Recruiting Dashboard &bull; Data: ScoreMeUp, updated Mon Dec 7, 6:49 PM PT</div>
       <h1><a href="https://www.swimcloud.com/swimmer/2847057/" target="_blank" rel="noopener noreferrer">James Brandall</a></h1>
       <div class="sub">
         QuickSilver Swimming &bull; Leland '28
-         &bull; Penn State Commit &bull; Tuesday, Dec 08, 2026
+         &bull; Penn State Commit &bull; Monday, Dec 07, 2026
       </div>
       <div class="sub">Rank: #20 in the USA, 15-16 100 Y Breast</div>
       
     </div>
+    <nav class="jump">
+      <a href="#races">Races</a><a href="#progress">Progress</a><a href="#meets">Meets</a><a href="#field">Rivals</a><a href="#news">News</a><a href="#all">All times</a>
+    </nav>
 
     <div class="briefing">
       <div class="grid-4">
@@ -94,13 +115,15 @@
       </div>
       <div style="font-size:13px;line-height:1.6;">
         <div><strong>Latest Changes:</strong> Quiet on the clock—no new personal bests, cuts, or ranking shifts since last check.</div>
-        <div><strong>Next Big Championship:</strong> 2026 Speedo Winter Junior Championships – West &mdash; 0 weeks away (Dec 09, 2026).</div>
+        <div><strong>Next Big Championship:</strong> 2026 Speedo Winter Junior Championships – West &mdash; in 2 days (Dec 09, 2026).</div>
         <div><strong>2028 Olympic Trials:</strong> Closest shot is 50 L Breast (28.09 cut &mdash; 1.11s away).</div>
         <div class='muted' style='margin-top:4px;'>Recent Meets: Senior 2 SCY P&F Meet (host: PLS) (2026-11-08), Senior Open Meet (host: OAPB) (2026-10-25), QSS Santa Cruz SCY C/B/A+ Competenicia (2026-10-04)</div>
       </div>
     </div>
 
-    <h2>2. James's 3 Core Races &amp; Goal Progress</h2>
+    <div class='small' style='font-weight:700;margin:12px 0 6px;'>Latest official meet: Senior 2 SCY P&amp;F Meet (host: PLS) (Nov 08)</div><div class='table-wrap'><table><thead><tr><th>Event</th><th>Time</th><th>Compared with best</th></tr></thead><tbody><tr><td>50 Y Free</td><td class='mono'><strong>22.61</strong></td><td><span class='muted'>+0.14s vs best (22.47)</span></td></tr><tr><td>100 Y Breast</td><td class='mono'><strong>59.98</strong></td><td><span class='muted'>+4.06s vs best (55.92)</span></td></tr><tr><td>50 Y Breast</td><td class='mono'><strong>26.89</strong></td><td><span class='muted'>+1.16s vs best (25.73)</span></td></tr><tr><td>200 Y Breast</td><td class='mono'><strong>2:16.74</strong></td><td><span class='muted'>+11.26s vs best (2:05.48)</span></td></tr><tr><td>50 Y Fly</td><td class='mono'><strong>24.24</strong></td><td><span class='badge badge-green'>BEST TIME</span></td></tr></tbody></table></div>
+
+    <h2 id="races">James's Top 3 Races &amp; Next Cuts</h2>
     
             <div class="card">
               <div class="card-header">
@@ -115,51 +138,11 @@
               
     <div class="prog-item">
       <div class="prog-header">
-        <span><strong>Winter Juniors (LCM)</strong> <span class="muted">(1:05.89)</span></span>
-        <span><span class='badge badge-green'>QUALIFIED (1.41s under)</span></span>
-      </div>
-      <div class="prog-track">
-        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
-      </div>
-    </div>
-    
-    <div class="prog-item">
-      <div class="prog-header">
-        <span><strong>Summer Juniors (LCM)</strong> <span class="muted">(1:04.79)</span></span>
-        <span><span class='badge badge-green'>QUALIFIED (0.31s under)</span></span>
-      </div>
-      <div class="prog-track">
-        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
-      </div>
-    </div>
-    
-    <div class="prog-item">
-      <div class="prog-header">
         <span><strong>2028 U.S. Olympic Trials</strong> <span class="muted">(1:01.89)</span></span>
         <span><span class='warn'>2.59s away</span></span>
       </div>
       <div class="prog-track">
         <div class="prog-fill" style="width:26%;background:#0284c7;"></div>
-      </div>
-    </div>
-    
-    <div class="prog-item">
-      <div class="prog-header">
-        <span><strong>Sectionals (SCY)</strong> <span class="muted">(59.89)</span></span>
-        <span><span class='badge badge-green'>QUALIFIED (3.97s under)</span></span>
-      </div>
-      <div class="prog-track">
-        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
-      </div>
-    </div>
-    
-    <div class="prog-item">
-      <div class="prog-header">
-        <span><strong>Futures (SCY)</strong> <span class="muted">(57.99)</span></span>
-        <span><span class='badge badge-green'>QUALIFIED (2.07s under)</span></span>
-      </div>
-      <div class="prog-track">
-        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
       </div>
     </div>
     
@@ -182,7 +165,47 @@
         <div class="prog-fill" style="width:75%;background:#0284c7;"></div>
       </div>
     </div>
+    <details class='made'><summary>4 cuts already made</summary>
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Winter Juniors (LCM)</strong> <span class="muted">(1:05.89)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (1.41s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
     
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Summer Juniors (LCM)</strong> <span class="muted">(1:04.79)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (0.31s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Sectionals (SCY)</strong> <span class="muted">(59.89)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (3.97s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Futures (SCY)</strong> <span class="muted">(57.99)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (2.07s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    </details>
             </div>
             
             <div class="card">
@@ -228,26 +251,6 @@
     
     <div class="prog-item">
       <div class="prog-header">
-        <span><strong>Sectionals (SCY)</strong> <span class="muted">(2:11.69)</span></span>
-        <span><span class='badge badge-green'>QUALIFIED (6.21s under)</span></span>
-      </div>
-      <div class="prog-track">
-        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
-      </div>
-    </div>
-    
-    <div class="prog-item">
-      <div class="prog-header">
-        <span><strong>Futures (SCY)</strong> <span class="muted">(2:07.99)</span></span>
-        <span><span class='badge badge-green'>QUALIFIED (2.51s under)</span></span>
-      </div>
-      <div class="prog-track">
-        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
-      </div>
-    </div>
-    
-    <div class="prog-item">
-      <div class="prog-header">
         <span><strong>Winter Juniors (SCY)</strong> <span class="muted">(2:01.59)</span></span>
         <span><span class='badge badge-green'>MEET QUALIFIED (via 100 L Breast (1:04.48))</span> <span class='muted'>(3.89s to SCY)</span></span>
       </div>
@@ -265,7 +268,27 @@
         <div class="prog-fill" style="width:12%;background:#0284c7;"></div>
       </div>
     </div>
+    <details class='made'><summary>2 cuts already made</summary>
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Sectionals (SCY)</strong> <span class="muted">(2:11.69)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (6.21s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
     
+    <div class="prog-item">
+      <div class="prog-header">
+        <span><strong>Futures (SCY)</strong> <span class="muted">(2:07.99)</span></span>
+        <span><span class='badge badge-green'>QUALIFIED (2.51s under)</span></span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" style="width:100%;background:#16a34a;"></div>
+      </div>
+    </div>
+    </details>
             </div>
             
             <div class="card">
@@ -322,27 +345,28 @@
             </div>
             
 
-    <h2>Progress by Event (Official Pacific Swimming Results)</h2><div class='muted small' style='margin-bottom:8px;'>Each dot is James's fastest official swim that day. Higher on the chart is faster. Hover a dot for the meet. Yards and meters are kept separate.</div><div class='grid-4' style='grid-template-columns:repeat(auto-fill,minmax(280px,1fr));'><div class='stat'><div class='lbl'>100 Y Breast</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 Y Breast times over time, higher is faster'><line x1='46' x2='308' y1='26.7' y2='26.7' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='30.7' font-size='10' fill='#6b7280' text-anchor='end'>55.92</text><line x1='46' x2='308' y1='111.3' y2='111.3' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='115.3' font-size='10' fill='#6b7280' text-anchor='end'>59.98</text><path d='M46.0,84.4 L57.9,40.2 L100.4,63.6 L120.2,43.8 L127.1,26.7 L295.1,109.8 L308.0,111.3' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='84.4' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>58.69 on Feb 15, 2026 at 2026 Santa Clara Senior Champs</title></circle><circle cx='57.9' cy='40.2' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>56.57 on Feb 27, 2026 at 2026 CA NV Speedo Sect @  CCA</title></circle><circle cx='100.4' cy='63.6' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>57.69 on Apr 11, 2026 at 2026 Far Western SC Hosted By</title></circle><circle cx='120.2' cy='43.8' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>56.74 on May 01, 2026 at BVAL Championships 2026</title></circle><circle cx='127.1' cy='26.7' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>55.92 on May 08, 2026 at 2026 CCS Swimming &amp; Diving Cha</title></circle><circle cx='295.1' cy='109.8' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>59.91 on Oct 25, 2026 at Orinda Aquatics SC Senior Open</title></circle><circle cx='308.0' cy='111.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>59.98 on Nov 07, 2026 at Pleasanton Seahawks SC Senior</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Feb 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Nov 2026</text></svg><div class='hint'>Best 55.92 &bull; last 59.98 (Nov 07) &bull; 7 swims</div></div><div class='stat'><div class='lbl'>200 Y IM</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='200 Y IM times over time, higher is faster'><line x1='46' x2='308' y1='26.7' y2='26.7' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='30.7' font-size='10' fill='#6b7280' text-anchor='end'>1:58.40</text><line x1='46' x2='308' y1='111.3' y2='111.3' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='115.3' font-size='10' fill='#6b7280' text-anchor='end'>2:09.37</text><path d='M46.0,72.3 L115.1,111.3 L146.0,64.3 L238.9,34.2 L291.3,31.7 L308.0,26.7' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='72.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:04.31 on Jan 18, 2026 at 2026 Brian Malick Memorial Z1S</title></circle><circle cx='115.1' cy='111.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:09.37 on Feb 16, 2026 at 2026 Santa Clara Senior Champs</title></circle><circle cx='146.0' cy='64.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:03.28 on Mar 01, 2026 at 2026 CA NV Speedo Sect @  CCA</title></circle><circle cx='238.9' cy='34.2' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:59.37 on Apr 09, 2026 at 2026 Far Western SC Hosted By</title></circle><circle cx='291.3' cy='31.7' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:59.05 on May 01, 2026 at BVAL Championships 2026</title></circle><circle cx='308.0' cy='26.7' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:58.40 on May 08, 2026 at 2026 CCS Swimming &amp; Diving Cha</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Jan 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>May 2026</text></svg><div class='hint'>Best 1:58.40 &bull; last 1:58.40 (May 08) &bull; 6 swims</div></div><div class='stat'><div class='lbl'>200 Y Breast</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='200 Y Breast times over time, higher is faster'><line x1='46' x2='308' y1='26.7' y2='26.7' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='30.7' font-size='10' fill='#6b7280' text-anchor='end'>2:07.09</text><line x1='46' x2='308' y1='111.3' y2='111.3' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='115.3' font-size='10' fill='#6b7280' text-anchor='end'>2:16.74</text><path d='M46.0,66.7 L59.7,26.7 L101.9,85.1 L273.7,110.3 L308.0,111.3' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='66.7' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:11.65 on Feb 14, 2026 at 2026 Santa Clara Senior Champs</title></circle><circle cx='59.7' cy='26.7' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:07.09 on Feb 28, 2026 at 2026 CA NV Speedo Sect @  CCA</title></circle><circle cx='101.9' cy='85.1' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:13.75 on Apr 12, 2026 at 2026 Far Western SC Hosted By</title></circle><circle cx='273.7' cy='110.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:16.62 on Oct 04, 2026 at Quicksilver Santa Cruz Compete</title></circle><circle cx='308.0' cy='111.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:16.74 on Nov 08, 2026 at Pleasanton Seahawks SC Senior</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Feb 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Nov 2026</text></svg><div class='hint'>Best 2:07.09 &bull; last 2:16.74 (Nov 08) &bull; 5 swims</div></div><div class='stat'><div class='lbl'>50 Y Breast</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='50 Y Breast times over time, higher is faster'><line x1='46' x2='308' y1='27.2' y2='27.2' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='31.2' font-size='10' fill='#6b7280' text-anchor='end'>25.78</text><line x1='46' x2='308' y1='110.8' y2='110.8' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='114.8' font-size='10' fill='#6b7280' text-anchor='end'>27.68</text><path d='M46.0,110.8 L57.9,27.2 L98.4,51.4 L293.2,81.3 L308.0,76.0' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='110.8' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>27.68 on Feb 16, 2026 at 2026 Santa Clara Senior Champs</title></circle><circle cx='57.9' cy='27.2' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>25.78 on Feb 28, 2026 at 2026 CA NV Speedo Sect @  CCA</title></circle><circle cx='98.4' cy='51.4' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>26.33 on Apr 10, 2026 at 2026 Far Western SC Hosted By</title></circle><circle cx='293.2' cy='81.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>27.01 on Oct 24, 2026 at Orinda Aquatics SC Senior Open</title></circle><circle cx='308.0' cy='76.0' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>26.89 on Nov 08, 2026 at Pleasanton Seahawks SC Senior</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Feb 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Nov 2026</text></svg><div class='hint'>Best 25.78 &bull; last 26.89 (Nov 08) &bull; 5 swims</div></div><div class='stat'><div class='lbl'>100 Y Free</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 Y Free times over time, higher is faster'><line x1='46' x2='308' y1='26.7' y2='26.7' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='30.7' font-size='10' fill='#6b7280' text-anchor='end'>48.79</text><line x1='46' x2='308' y1='111.3' y2='111.3' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='115.3' font-size='10' fill='#6b7280' text-anchor='end'>51.06</text><path d='M46.0,80.0 L72.3,111.3 L288.3,26.7 L308.0,77.0' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='80.0' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>50.22 on Jan 18, 2026 at 2026 Brian Malick Memorial Z1S</title></circle><circle cx='72.3' cy='111.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>51.06 on Feb 15, 2026 at 2026 Santa Clara Senior Champs</title></circle><circle cx='288.3' cy='26.7' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>48.79 on Oct 03, 2026 at Quicksilver Santa Cruz Compete</title></circle><circle cx='308.0' cy='77.0' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>50.14 on Oct 24, 2026 at Orinda Aquatics SC Senior Open</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Jan 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Oct 2026</text></svg><div class='hint'>Best 48.79 &bull; last 50.14 (Oct 24) &bull; 4 swims</div></div><div class='stat'><div class='lbl'>50 Y Free</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='50 Y Free times over time, higher is faster'><line x1='46' x2='308' y1='37.1' y2='37.1' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='41.1' font-size='10' fill='#6b7280' text-anchor='end'>22.61</text><line x1='46' x2='308' y1='100.9' y2='100.9' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='104.9' font-size='10' fill='#6b7280' text-anchor='end'>23.44</text><path d='M46.0,94.8 L71.9,100.9 L296.4,46.3 L308.0,37.1' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='94.8' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>23.36 on Jan 18, 2026 at 2026 Brian Malick Memorial Z1S</title></circle><circle cx='71.9' cy='100.9' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>23.44 on Feb 16, 2026 at 2026 Santa Clara Senior Champs</title></circle><circle cx='296.4' cy='46.3' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>22.73 on Oct 25, 2026 at Orinda Aquatics SC Senior Open</title></circle><circle cx='308.0' cy='37.1' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>22.61 on Nov 07, 2026 at Pleasanton Seahawks SC Senior</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Jan 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Nov 2026</text></svg><div class='hint'>Best 22.61 &bull; last 22.61 (Nov 07) &bull; 4 swims</div></div><div class='stat'><div class='lbl'>100 L Breast</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 L Breast times over time, higher is faster'><line x1='46' x2='308' y1='54.2' y2='54.2' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='58.2' font-size='10' fill='#6b7280' text-anchor='end'>1:07.71</text><line x1='46' x2='308' y1='83.8' y2='83.8' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='87.8' font-size='10' fill='#6b7280' text-anchor='end'>1:07.93</text><path d='M46.0,54.2 L308.0,83.8' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='54.2' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:07.71 on Jul 12, 2026 at Pacific Swimming Long Course S</title></circle><circle cx='308.0' cy='83.8' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:07.93 on Jul 25, 2026 at 2026 PC Novato CA/NV Speedo Se</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Jul 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Jul 2026</text></svg><div class='hint'>Best 1:07.71 &bull; last 1:07.93 (Jul 25) &bull; 2 swims</div></div><div class='stat'><div class='lbl'>100 L Fly</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 L Fly times over time, higher is faster'><line x1='46' x2='308' y1='56.9' y2='56.9' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='60.9' font-size='10' fill='#6b7280' text-anchor='end'>1:01.86</text><line x1='46' x2='308' y1='81.1' y2='81.1' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='85.1' font-size='10' fill='#6b7280' text-anchor='end'>1:02.03</text><path d='M46.0,81.1 L308.0,56.9' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='81.1' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:02.03 on Jun 07, 2026 at QSS LCM Meet Senior 6-7</title></circle><circle cx='308.0' cy='56.9' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:01.86 on Jul 11, 2026 at Pacific Swimming Long Course S</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Jun 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Jul 2026</text></svg><div class='hint'>Best 1:01.86 &bull; last 1:01.86 (Jul 11) &bull; 2 swims</div></div><div class='stat'><div class='lbl'>100 Y Fly</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 Y Fly times over time, higher is faster'><line x1='46' x2='308' y1='31.8' y2='31.8' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='35.8' font-size='10' fill='#6b7280' text-anchor='end'>54.04</text><line x1='46' x2='308' y1='106.2' y2='106.2' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='110.2' font-size='10' fill='#6b7280' text-anchor='end'>55.29</text><path d='M46.0,106.2 L308.0,31.8' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='106.2' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>55.29 on Feb 14, 2026 at 2026 Santa Clara Senior Champs</title></circle><circle cx='308.0' cy='31.8' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>54.04 on Oct 04, 2026 at Quicksilver Santa Cruz Compete</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Feb 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Oct 2026</text></svg><div class='hint'>Best 54.04 &bull; last 54.04 (Oct 04) &bull; 2 swims</div></div></div>
+    <h2 id='progress'>Progress by Event (Official Pacific Swimming Results)</h2><div class='muted small' style='margin-bottom:8px;'>Each dot is James's fastest official swim that day. Higher on the chart is faster. Hover a dot for the meet. Yards and meters are kept separate.</div><div class='grid-4' style='grid-template-columns:repeat(auto-fill,minmax(280px,1fr));'><div class='stat'><div class='lbl'>100 L Breast</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 L Breast times over time, higher is faster'><line x1='46' x2='308' y1='54.2' y2='54.2' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='58.2' font-size='10' fill='#6b7280' text-anchor='end'>1:07.71</text><line x1='46' x2='308' y1='83.8' y2='83.8' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='87.8' font-size='10' fill='#6b7280' text-anchor='end'>1:07.93</text><path d='M46.0,54.2 L308.0,83.8' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='54.2' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:07.71 on Jul 12, 2026 at Pacific Swimming Long Course S</title></circle><circle cx='308.0' cy='83.8' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:07.93 on Jul 25, 2026 at 2026 PC Novato CA/NV Speedo Se</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Jul 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Jul 2026</text></svg><div class='hint'>Best 1:07.71 &bull; last 1:07.93 (Jul 25) &bull; 2 swims</div></div><div class='stat'><div class='lbl'>100 L Fly</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 L Fly times over time, higher is faster'><line x1='46' x2='308' y1='56.9' y2='56.9' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='60.9' font-size='10' fill='#6b7280' text-anchor='end'>1:01.86</text><line x1='46' x2='308' y1='81.1' y2='81.1' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='85.1' font-size='10' fill='#6b7280' text-anchor='end'>1:02.03</text><path d='M46.0,81.1 L308.0,56.9' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='81.1' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:02.03 on Jun 07, 2026 at QSS LCM Meet Senior 6-7</title></circle><circle cx='308.0' cy='56.9' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>1:01.86 on Jul 11, 2026 at Pacific Swimming Long Course S</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Jun 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Jul 2026</text></svg><div class='hint'>Best 1:01.86 &bull; last 1:01.86 (Jul 11) &bull; 2 swims</div></div><div class='stat'><div class='lbl'>100 Y Breast</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 Y Breast times over time, higher is faster'><line x1='46' x2='308' y1='63.3' y2='63.3' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='67.3' font-size='10' fill='#6b7280' text-anchor='end'>59.91</text><line x1='46' x2='308' y1='74.7' y2='74.7' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='78.7' font-size='10' fill='#6b7280' text-anchor='end'>59.98</text><path d='M46.0,63.3 L308.0,74.7' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='63.3' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>59.91 on Oct 25, 2026 at Orinda Aquatics SC Senior Open</title></circle><circle cx='308.0' cy='74.7' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>59.98 on Nov 07, 2026 at Pleasanton Seahawks SC Senior</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Oct 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Nov 2026</text></svg><div class='hint'>Best 59.91 &bull; last 59.98 (Nov 07) &bull; 2 swims</div></div><div class='stat'><div class='lbl'>100 Y Free</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='100 Y Free times over time, higher is faster'><line x1='46' x2='308' y1='30.9' y2='30.9' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='34.9' font-size='10' fill='#6b7280' text-anchor='end'>48.79</text><line x1='46' x2='308' y1='107.1' y2='107.1' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='111.1' font-size='10' fill='#6b7280' text-anchor='end'>50.14</text><path d='M46.0,30.9 L308.0,107.1' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='30.9' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>48.79 on Oct 03, 2026 at Quicksilver Santa Cruz Compete</title></circle><circle cx='308.0' cy='107.1' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>50.14 on Oct 24, 2026 at Orinda Aquatics SC Senior Open</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Oct 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Oct 2026</text></svg><div class='hint'>Best 48.79 &bull; last 50.14 (Oct 24) &bull; 2 swims</div></div><div class='stat'><div class='lbl'>200 Y Breast</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='200 Y Breast times over time, higher is faster'><line x1='46' x2='308' y1='59.8' y2='59.8' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='63.8' font-size='10' fill='#6b7280' text-anchor='end'>2:16.62</text><line x1='46' x2='308' y1='78.2' y2='78.2' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='82.2' font-size='10' fill='#6b7280' text-anchor='end'>2:16.74</text><path d='M46.0,59.8 L308.0,78.2' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='59.8' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:16.62 on Oct 04, 2026 at Quicksilver Santa Cruz Compete</title></circle><circle cx='308.0' cy='78.2' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>2:16.74 on Nov 08, 2026 at Pleasanton Seahawks SC Senior</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Oct 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Nov 2026</text></svg><div class='hint'>Best 2:16.62 &bull; last 2:16.74 (Nov 08) &bull; 2 swims</div></div><div class='stat'><div class='lbl'>50 Y Breast</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='50 Y Breast times over time, higher is faster'><line x1='46' x2='308' y1='59.8' y2='59.8' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='63.8' font-size='10' fill='#6b7280' text-anchor='end'>26.89</text><line x1='46' x2='308' y1='78.2' y2='78.2' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='82.2' font-size='10' fill='#6b7280' text-anchor='end'>27.01</text><path d='M46.0,78.2 L308.0,59.8' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='78.2' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>27.01 on Oct 24, 2026 at Orinda Aquatics SC Senior Open</title></circle><circle cx='308.0' cy='59.8' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>26.89 on Nov 08, 2026 at Pleasanton Seahawks SC Senior</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Oct 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Nov 2026</text></svg><div class='hint'>Best 26.89 &bull; last 26.89 (Nov 08) &bull; 2 swims</div></div><div class='stat'><div class='lbl'>50 Y Free</div><svg viewBox='0 0 320 150' width='100%' role='img' aria-label='50 Y Free times over time, higher is faster'><line x1='46' x2='308' y1='59.8' y2='59.8' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='63.8' font-size='10' fill='#6b7280' text-anchor='end'>22.61</text><line x1='46' x2='308' y1='78.2' y2='78.2' stroke='#e5e7eb' stroke-width='1'/><text x='40' y='82.2' font-size='10' fill='#6b7280' text-anchor='end'>22.73</text><path d='M46.0,78.2 L308.0,59.8' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/><circle cx='46.0' cy='78.2' r='4' fill='#4338ca' stroke='#fff' stroke-width='2'><title>22.73 on Oct 25, 2026 at Orinda Aquatics SC Senior Open</title></circle><circle cx='308.0' cy='59.8' r='5' fill='#4338ca' stroke='#fff' stroke-width='2'><title>22.61 on Nov 07, 2026 at Pleasanton Seahawks SC Senior</title></circle><text x='46' y='144' font-size='10' fill='#6b7280'>Oct 2026</text><text x='308' y='144' font-size='10' fill='#6b7280' text-anchor='end'>Nov 2026</text></svg><div class='hint'>Best 22.61 &bull; last 22.61 (Nov 07) &bull; 2 swims</div></div></div>
 
-    <h2>3. Coach's Corner: Where the Next Time Drops Will Come From</h2>
-    <div class='callout' style='line-height:1.6;'><strong>1. Turns &amp; Pullouts Are &ldquo;Free&rdquo; Time:</strong> James's Long Course 100 Breast (<strong>1:04.48</strong>, 19.75 recruiting pts) actually rates stronger than Short Course 100 Breast (<strong>55.92</strong>, 22.61 pts). Because Short Course has twice as many walls, tightening underwater pullouts and turns is the fastest way to drop.<br><br><strong>2. Carrying 100 Speed Into the 200:</strong> Right now James's 200 Breast (<strong>2:05.48</strong>) is <strong>2.24x</strong> the 100 Breast time (<strong>55.92</strong>). A lower ratio means a stronger back half.<br><br><strong>3. Building a 3-Event College Lineup:</strong> Pairing the 100/200 Breast with a drop in the 200 IM (currently <strong>1:58.40</strong>) creates a three-event conference scorer alongside Medley Relay breaststroke legs.</div>
+    <h2 id="meets">Coach's Corner: What the Numbers Say</h2>
+    <div class='callout' style='line-height:1.6;'><ul class='insights'><li><strong>Race shape, 100 Y Breast:</strong> in his fastest official swim with splits (59.91, Orinda Aquatics SC Senior Open) he split <strong>28.03 / 31.88</strong>, a 3.85s slower second 50. Across 2 swims with splits the second 50 averages 3.67s slower. If the second 50 is the gap, that's where the next drop is.</li><li><strong>Race shape, 200 Y Breast:</strong> fastest swim with splits (2:16.74, Pleasanton Seahawks SC Senior): <strong>31.00 / 34.66 / 36.01 / 35.07</strong>. Back half +5.42s against the front half; the biggest jump is into 50 #2 (+3.66s). Slowest 50 is 36.01, fastest after the start is 34.66.</li><li><strong>Night swims:</strong> in 3 prelim-and-final doubles, James went faster at night 2 times, by +0.47s on average ( positive means faster at night ).</li><li><strong>Current form ( last 120 days ):</strong> closest to his best in the <strong>100 Y Fly</strong> (54.04, 0.0% off his 54.04); furthest in the 200 Y Breast (8.9% off). Unrested in-season swims usually run a few percent slower than taper times.</li><li><strong>Ranking math, 100 Y Breast:</strong> 5 swimmers ranked just ahead are within 0.50s. Dropping 0.22s would move James from #20 to about #14.</li><li><strong>Yards vs meters:</strong> his 100 L Breast rates stronger than his 100 Y Breast (19.75 vs 22.61 index points, lower is stronger). Short course adds walls, so turns and underwaters are worth a look.</li><li><strong>100 speed into the 200:</strong> his 200 Y Breast best (2:05.48) is <strong>2.24x</strong> his 100 best (55.92). Each 0.01 off that ratio is about 0.56s in the 200.</li></ul><div class='muted'>Worked out from official results, best times and rankings on this page. Not coaching advice.</div></div>
+    <div class='small' style='font-weight:700;margin:12px 0 6px;'>Outlook by event</div><div class='table-wrap'><table><thead><tr><th>Event</th><th>Best</th><th>Best vs a year ago</th><th>In-season vs a year ago</th><th>Taper drop</th><th>Taper target</th><th>Next cut &amp; when at this pace</th></tr></thead><tbody><tr><td><strong>100 L Breast</strong></td><td class='mono'>1:04.48</td><td class='mono'>—</td><td class='mono'>—</td><td class='mono'>—</td><td class='mono'>—</td><td>U.S. Open (LCM) (1:03.29)<div class='muted'>needs a year of results</div></td></tr></tbody></table></div><div class='muted' style='margin-bottom:12px;'>Green is faster. &ldquo;In-season&rdquo; compares his fastest unrested swim of the last 90 days with the same 90 days a year earlier. Taper drop is how much faster his championship swims were than his fastest unrested swim in the 90 days before; the taper target applies that to his current in-season best. The cut date assumes he keeps dropping best times at last year's rate. Official Pacific Swimming results only; estimates, not predictions.</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Target Meet / Deadline</th><th>Date &amp; Location</th><th>Countdown</th></tr></thead>
-        <tbody><tr><td><strong>2026 Speedo Winter Junior Championships – West</strong></td><td>Dec 09, 2026 &bull; Austin, TX</td><td class='accent'>0 wks (1d)</td></tr><tr><td><strong>2027 TYR Futures Championships (Long Course)</strong></td><td>Jul 28, 2027 &bull; Multi-Site (West)</td><td class='accent'>33 wks (232d)</td></tr><tr><td><strong>2027 Speedo Summer Junior Nationals (Long Course)</strong></td><td>Aug 02, 2027 &bull; Huntsville, AL</td><td class='accent'>33 wks (237d)</td></tr><tr><td><strong>2027 Speedo Winter Junior Championships (Short Course)</strong></td><td>Dec 08, 2027 &bull; West Site (TBD)</td><td class='accent'>52 wks (365d)</td></tr><tr><td><strong>2028 U.S. Olympic Trials Qualifying Window Closes</strong></td><td>May 30, 2028 &bull; Window Open (Dec 2, 2026 – May 30, 2028)</td><td class='accent'>77 wks (539d)</td></tr><tr><td><strong>2028 U.S. Olympic Team Trials (Long Course)</strong></td><td>Jun 09, 2028 &bull; Indianapolis, IN (Lucas Oil Stadium)</td><td class='accent'>78 wks (549d)</td></tr></tbody>
+        <tbody><tr><td><strong>2026 Speedo Winter Junior Championships – West</strong></td><td>Dec 09, 2026 &bull; Austin, TX</td><td class='accent'>In 2 days</td></tr><tr><td><strong>2027 TYR Futures Championships (Long Course)</strong></td><td>Jul 28, 2027 &bull; Multi-Site (West)</td><td class='accent'>In 33 weeks</td></tr><tr><td><strong>2027 Speedo Summer Junior Nationals (Long Course)</strong></td><td>Aug 02, 2027 &bull; Huntsville, AL</td><td class='accent'>In 34 weeks</td></tr><tr><td><strong>2027 Speedo Winter Junior Championships (Short Course)</strong></td><td>Dec 08, 2027 &bull; West Site (TBD)</td><td class='accent'>In 52 weeks</td></tr><tr><td><strong>2028 U.S. Olympic Trials Qualifying Window Closes</strong></td><td>May 30, 2028 &bull; Window Open (Dec 2, 2026 – May 30, 2028)</td><td class='accent'>In 77 weeks</td></tr><tr><td><strong>2028 U.S. Olympic Team Trials (Long Course)</strong></td><td>Jun 09, 2028 &bull; Indianapolis, IN (Lucas Oil Stadium)</td><td class='accent'>In 78 weeks</td></tr></tbody>
       </table>
     </div>
     <div class="muted small">Meet dates are set in the code, not pulled live. Check the meet's own site before planning travel.</div>
 
     
-        <h2>4. College Commitment: Penn State (Class of 2028)</h2>
+        <h2>College Commitment: Penn State (Class of 2028)</h2>
         <div class="callout">Committed to <strong>Penn State</strong>. Tracking top events and national championship progression leading into freshman year.</div>
         
 
-    <h2>5. Who to Watch: Local PC &amp; National Field</h2>
+    <h2 id="field">Who to Watch: Local PC &amp; National Field</h2>
     
 
-    <div class="small" style="font-weight:700;margin:14px 0 6px;">C. Live USA 15-16 National Field Around James (100 Y Breast)</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">USA 15-16 National Field Around James (100 Y Breast)</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Nat Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. James</th></tr></thead>
@@ -350,7 +374,7 @@
       </table>
     </div>
 
-    <div class="small" style="font-weight:700;margin:14px 0 6px;">D. Live PC LSC Peers Around James (100 Y Breast)</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px;">PC Peers Around James (100 Y Breast)</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>PC Rank</th><th>Swimmer</th><th>Club</th><th>Best Time</th><th>Gap vs. James</th></tr></thead>
@@ -359,7 +383,7 @@
     </div>
 
     
-        <div class="small" style="font-weight:700;margin:14px 0 6px;">E. Automatic Breakout Radar (17–18 Sub-56.00 National Field)</div>
+        <div class="small" style="font-weight:700;margin:14px 0 6px;">Breakout Radar (17–18 Sub-56.00 National Field)</div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Swimmer</th><th>100 Y Breast</th><th>Bracket</th><th>Club</th><th>Trigger</th></tr></thead>
@@ -368,10 +392,10 @@
         </div>
         
 
-    <h2>6. Recent Headlines (Last 45 Days)</h2>
+    <h2 id="news">Recent Headlines (Last 45 Days)</h2>
     <ul class="news-list"><li><a href='https://swimswam.com/spectrum-aquatics-weekly-wonders-of-age-group-swimming-12-7-2026/' target='_blank' rel='noopener noreferrer'>Spectrum Aquatics Weekly Wonders of Age Group Swimming: 12/7/2026</a> <span class='muted'>(Dec 07, 2026)</span><div class='muted'>By James Sutherland on SwimSwam Our Weekly Wonders of Age Group Swimming series celebrates swimmers of every age and experience level with age group profil...</div></li><li><a href='https://swimswam.com/houston-takes-home-conference-win-over-kansas-150-5-130-5-behind-kaeli-whites-1000-free-school-record/' target='_blank' rel='noopener noreferrer'>Houston Takes Home Conference Win over Kansas 150.5-130.5 Behind Kaeli White’s 1000 Free School Record</a> <span class='muted'>(Dec 07, 2026)</span><div class='muted'>By Terin Frodyma on SwimSwam Houston defeated Kansas 150.5-130.5, earning nine event victories as Kaeli White set a school record in the 1,000 freestyle to...</div></li><li><a href='https://swimswam.com/2026-sc-world-championships-day-6-relay-analysis-mens-4x100-medley-relay/' target='_blank' rel='noopener noreferrer'>2026 SC World Championships: Day 6 Relay Analysis (Men’s 4×100 Medley Relay)</a> <span class='muted'>(Dec 07, 2026)</span><div class='muted'>By Sam Blacker on SwimSwam Leon Marchand showed off his sprint speed once again, posting the #2 split in history in the 100 fly having set four world recor...</div></li><li><a href='https://swimswam.com/switch-swim-team-software-mid-season/' target='_blank' rel='noopener noreferrer'>How to Switch Swim Team Software Mid-Season Without Wrecking Your Season</a> <span class='muted'>(Dec 07, 2026)</span><div class='muted'>By Dan Dingman on SwimSwam Mid-season switches are common. Here's the order that keeps practices, meets and billing running while you move off TeamUnify or...</div></li><li><a href='https://swimswam.com/cameron-mcevoy-kate-douglass-named-world-aquatics-swimmers-of-the-year/' target='_blank' rel='noopener noreferrer'>Cameron McEvoy, Kate Douglass Named World Aquatics Swimmers of the Year</a> <span class='muted'>(Dec 07, 2026)</span><div class='muted'>By James Sutherland on SwimSwam Coming off impressive performances at Short Course Worlds, McEvoy and Douglass received the honors on Sunday night in Beiji...</div></li></ul>
 
-    <h2>Appendix: Reference Math &amp; Full Event Sheet</h2>
+    <h2 id="all">All Best Times &amp; Cuts</h2>
     <div class="callout">
       <strong>About the Recruiting Index (20.97):</strong> This is the dashboard's own estimate, because Swimcloud could not be reached. It scores each event from 1 to 100 ( lower is faster ) against fixed reference times and weights the top 4 distinct events, so it will not match Swimcloud's Power Index exactly.
       Active target is <strong>20.00</strong>.
