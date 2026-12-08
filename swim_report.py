@@ -1230,8 +1230,8 @@ def fetch_pacswim_swims(
     swimmer: dict[str, Any],
     cache: dict[str, Any],
     today: date | None = None,
-    backfill_days: int = 120,
-    max_downloads: int = 40,
+    backfill_days: int = 365,
+    max_downloads: int = 80,
 ) -> dict[str, Any]:
     """Check Pacific Swimming's results list for new meet files and pull the swimmer's swims.
 
@@ -1288,6 +1288,90 @@ def pacswim_recent_meets(cache: dict[str, Any], limit: int = 4) -> list[str]:
     meets = [m for m in cache.get("seen", {}).values() if m.get("swims")]
     meets.sort(key=lambda m: m.get("end_date", ""), reverse=True)
     return [f"{m['meet']} ({m['end_date']})" for m in meets[:limit]]
+
+
+def progress_series(cache: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
+    """Every official swim per event ( course kept separate ), oldest first.
+
+    Where prelims and finals fall on the same day, only the faster swim is kept.
+    """
+    by_event: dict[str, dict[str, dict[str, str]]] = {}
+    for meet in cache.get("seen", {}).values():
+        for swim in meet.get("swims", []):
+            sec = time_to_seconds(swim.get("time", ""))
+            if sec is None or not swim.get("date"):
+                continue
+            day = by_event.setdefault(swim["event"], {})
+            cur = day.get(swim["date"])
+            if cur is None or sec < (time_to_seconds(cur["time"]) or 9e9):
+                day[swim["date"]] = swim
+    return {ev: [days[d] for d in sorted(days)] for ev, days in by_event.items()}
+
+
+def _fmt_secs(sec: float) -> str:
+    if sec >= 60:
+        return f"{int(sec // 60)}:{sec - int(sec // 60) * 60:05.2f}"
+    return f"{sec:.2f}"
+
+
+def render_progress_chart(event: str, swims: list[dict[str, str]]) -> str:
+    """Small inline SVG line chart for one event. Faster times plot higher."""
+    import html as _html
+
+    w, h, left, right, top, bottom = 320, 150, 46, 12, 14, 26
+    pts = [(date.fromisoformat(s["date"]), time_to_seconds(s["time"]) or 0.0, s) for s in swims]
+    d0, d1 = pts[0][0], pts[-1][0]
+    span_days = max((d1 - d0).days, 1)
+    lo, hi = min(p[1] for p in pts), max(p[1] for p in pts)
+    pad = max((hi - lo) * 0.15, 0.3)
+    lo, hi = lo - pad, hi + pad
+
+    def x(d: date) -> float:
+        return left + (w - left - right) * ((d - d0).days / span_days if len(pts) > 1 else 0.5)
+
+    def y(sec: float) -> float:  # faster ( smaller ) is higher on the chart
+        return top + (h - top - bottom) * ((sec - lo) / (hi - lo))
+
+    best = min(p[1] for p in pts)
+    path = " ".join(f"{'M' if i == 0 else 'L'}{x(d):.1f},{y(t):.1f}" for i, (d, t, _) in enumerate(pts))
+    dots = "".join(
+        f"<circle cx='{x(d):.1f}' cy='{y(t):.1f}' r='{5 if t == best else 4}' fill='#4338ca' stroke='#fff' stroke-width='2'>"
+        f"<title>{_html.escape(sw['time'])} on {d.strftime('%b %d, %Y')} at {_html.escape(sw.get('meet', ''))}</title></circle>"
+        for d, t, sw in pts
+    )
+    grid = "".join(
+        f"<line x1='{left}' x2='{w - right}' y1='{y(v):.1f}' y2='{y(v):.1f}' stroke='#e5e7eb' stroke-width='1'/>"
+        f"<text x='{left - 6}' y='{y(v) + 4:.1f}' font-size='10' fill='#6b7280' text-anchor='end'>{_fmt_secs(v)}</text>"
+        for v in (lo + pad, hi - pad) if hi - lo > 0
+    )
+    axis = (
+        f"<text x='{left}' y='{h - 6}' font-size='10' fill='#6b7280'>{d0.strftime('%b %Y')}</text>"
+        f"<text x='{w - right}' y='{h - 6}' font-size='10' fill='#6b7280' text-anchor='end'>{d1.strftime('%b %Y')}</text>"
+    )
+    last = pts[-1]
+    note = f"Best {_fmt_secs(best)} &bull; last {last[2]['time']} ({last[0].strftime('%b %d')}) &bull; {len(pts)} swims"
+    return (
+        f"<div class='stat'><div class='lbl'>{_html.escape(event)}</div>"
+        f"<svg viewBox='0 0 {w} {h}' width='100%' role='img' aria-label='{_html.escape(event)} times over time, higher is faster'>"
+        f"{grid}<path d='{path}' fill='none' stroke='#4338ca' stroke-width='2' stroke-linejoin='round'/>{dots}{axis}</svg>"
+        f"<div class='hint'>{note}</div></div>"
+    )
+
+
+def render_progress_section(series: dict[str, list[dict[str, str]]], first_name: str) -> str:
+    charts = [
+        render_progress_chart(ev, swims)
+        for ev, swims in sorted(series.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+        if len(swims) >= 2
+    ][:9]
+    if not charts:
+        return ""
+    return (
+        f"<h2>Progress by Event (Official Pacific Swimming Results)</h2>"
+        f"<div class='muted small' style='margin-bottom:8px;'>Each dot is {first_name}'s fastest official swim that day. "
+        f"Higher on the chart is faster. Hover a dot for the meet. Yards and meters are kept separate.</div>"
+        f"<div class='grid-4' style='grid-template-columns:repeat(auto-fill,minmax(280px,1fr));'>{''.join(charts)}</div>"
+    )
 
 
 def parse_swimstandards_profile(page: Any, slug: str) -> tuple[dict[str, dict[str, str]], list[str]]:
@@ -1971,6 +2055,7 @@ def build_web_dashboard(
     swimcloud_ok: bool = True,
     rank_line: str = "",
     pi_is_estimate: bool = False,
+    progress_html: str = "",
 ) -> str:
     today = date.today()
     report_date = datetime.now(timezone.utc).strftime("%A, %b %d, %Y")
@@ -2331,6 +2416,8 @@ def build_web_dashboard(
 
     <h2>2. {first_name}'s 3 Core Races &amp; Goal Progress</h2>
     {''.join(hero_cards_html)}
+
+    {progress_html}
 
     <h2>3. Coach's Corner: Where the Next Time Drops Will Come From</h2>
     {coach_box_html}
@@ -3021,6 +3108,7 @@ def main() -> None:
                 swimcloud_ok=live_ok,
                 rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
                 pi_is_estimate=official_pi is None,
+                progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0]),
             )
 
             out_filename = f"{sid}-{token}.html"
