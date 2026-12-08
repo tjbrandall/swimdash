@@ -1399,19 +1399,50 @@ def render_progress_chart(event: str, swims: list[dict[str, str]]) -> str:
     )
 
 
-def render_progress_section(series: dict[str, list[dict[str, str]]], first_name: str) -> str:
-    charts = [
-        render_progress_chart(ev, swims)
-        for ev, swims in sorted(series.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-        if len(swims) >= 2
-    ][:9]
-    if not charts:
+def render_progress_section(series: dict[str, list[dict[str, str]]], first_name: str, primary_event: str = "") -> str:
+    """One chart at a time, picked from a row of event buttons ( CSS only, no script )."""
+    import html as _html
+
+    events = [ev for ev, swims in sorted(series.items(), key=lambda kv: (-len(kv[1]), kv[0])) if len(swims) >= 2][:9]
+    if not events:
         return ""
+    if primary_event in events:
+        events.remove(primary_event)
+        events.insert(0, primary_event)
+    year_ago = (datetime.now(PACIFIC).date() - timedelta(days=365)).isoformat()
+    inputs, labels, panels, rules = [], [], [], []
+    for i, ev in enumerate(events):
+        swims = series[ev]
+        best = min(time_to_seconds(s["time"]) or 9e9 for s in swims)
+        older = [time_to_seconds(s["time"]) or 9e9 for s in swims if s["date"] <= year_ago]
+        change = ""
+        if older:
+            d = best - min(older)
+            change = "no change" if round(d, 2) == 0 else f"{d:+.2f}s"
+            color = "#15803d" if round(d, 2) < 0 else "#6b7280"
+            change = f"<span style='color:{color};font-weight:700;'>{change}</span>"
+        short = _html.escape(ev.replace(" Y ", " ").replace(" L ", " LCM ").replace(" S ", " SCM "))
+        inputs.append(f"<input type='radio' name='ptab' id='pt{i}'{' checked' if i == 0 else ''}>")
+        labels.append(f"<label for='pt{i}'>{short}{(' ' + change) if change else ''}</label>")
+        panels.append(f"<div class='ppanel' id='pp{i}'>{render_progress_chart(ev, swims)}</div>")
+        rules.append(f"#pt{i}:checked~.ptabs label[for=pt{i}]{{background:#4338ca;color:#fff;border-color:#4338ca}}"
+                     f"#pt{i}:checked~.ptabs label[for=pt{i}] span{{color:#fff!important}}"
+                     f"#pt{i}:checked~.ppanels #pp{i}{{display:block}}")
+    style = (
+        "<style>.progress-tabs>input{position:absolute;opacity:0;pointer-events:none}"
+        ".ptabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}"
+        ".ptabs label{cursor:pointer;border:1px solid #d1d5db;border-radius:999px;padding:5px 11px;font-size:13px;background:#fff}"
+        ".ptabs label span{font-size:12px}.ppanel{display:none;max-width:640px}"
+        + "".join(rules)
+        + "</style>"
+    )
     return (
         f"<h2 id='progress'>Progress by Event (Official Pacific Swimming Results)</h2>"
-        f"<div class='muted small' style='margin-bottom:8px;'>Each dot is {first_name}'s fastest official swim that day. "
-        f"Higher on the chart is faster. Hover a dot for the meet. Yards and meters are kept separate.</div>"
-        f"<div class='grid-4' style='grid-template-columns:repeat(auto-fill,minmax(280px,1fr));'>{''.join(charts)}</div>"
+        f"<div class='muted small' style='margin-bottom:8px;'>Pick an event. The figure on each button is the change in "
+        f"{first_name}'s best official time over the last year. Each dot is his fastest official swim that day; higher is faster. "
+        f"Tap a dot for the meet.</div>"
+        f"{style}<div class='progress-tabs'>{''.join(inputs)}<div class='ptabs'>{''.join(labels)}</div>"
+        f"<div class='ppanels'>{''.join(panels)}</div></div>"
     )
 
 
@@ -4009,7 +4040,7 @@ def main() -> None:
                 swimcloud_ok=live_ok,
                 rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
                 pi_is_estimate=official_pi is None,
-                progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0]),
+                progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0], primary_scy_ev),
                 latest_meet=latest_meet_html(pacswim_cache, current_pbs),
                 college_cache=college_cache,
                 official_swims=[sw for m in pacswim_cache.get("seen", {}).values() for sw in m.get("swims", [])],
