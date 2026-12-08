@@ -925,7 +925,7 @@
       }
     },
     {
-      "timestamp": "2026-12-08T04:19:15.720360+00:00",
+      "timestamp": "2026-12-08T04:31:20.045835+00:00",
       "power_index": 21.28,
       "official_pi": null,
       "nat_rank": 20,
@@ -936,8 +936,8 @@
       "swimcloud_ok": false,
       "swimcloud_fetched_at": null,
       "scoremeup_fetched_at": "2026-12-08T04:19:15.720360+00:00",
-      "rank_metric": "scoremeup_usa:100 Y Breast",
-      "rank_value": 20,
+      "rank_metric": "",
+      "rank_value": null,
       "achieved_cuts": [
         "100 L Breast|A",
         "100 L Breast|AA",
@@ -1492,7 +1492,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-08T04:19:15.720360+00:00",
+    "timestamp": "2026-12-08T04:31:20.045835+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 20,
@@ -1503,8 +1503,8 @@
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
     "scoremeup_fetched_at": "2026-12-08T04:19:15.720360+00:00",
-    "rank_metric": "scoremeup_usa:100 Y Breast",
-    "rank_value": 20,
+    "rank_metric": "",
+    "rank_value": null,
     "achieved_cuts": [
       "100 L Breast|A",
       "100 L Breast|AA",
