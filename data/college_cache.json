@@ -1,0 +1,1831 @@
+{
+ "roster": [
+  {
+   "name": "Rylan Anselm",
+   "position": "FREE",
+   "class": "junior"
+  },
+  {
+   "name": "Charlie Begin",
+   "position": "BACK/FREE",
+   "class": "freshman"
+  },
+  {
+   "name": "Teddy Blake",
+   "position": "BACK/FREE",
+   "class": "senior"
+  },
+  {
+   "name": "Gabriel Campos",
+   "position": "BREAST/IM",
+   "class": "freshman"
+  },
+  {
+   "name": "Jack Clancy",
+   "position": "FREE",
+   "class": "junior"
+  },
+  {
+   "name": "Isaiah Clerkley",
+   "position": "DIVING",
+   "class": "junior"
+  },
+  {
+   "name": "Ian Combs",
+   "position": "BACK/IM",
+   "class": "sophomore"
+  },
+  {
+   "name": "Roman Dawson",
+   "position": "FREE",
+   "class": "freshman"
+  },
+  {
+   "name": "Alex Karahalis",
+   "position": "BREAST/FLY/IM",
+   "class": "senior"
+  },
+  {
+   "name": "Caleb Kattau",
+   "position": "FLY",
+   "class": "freshman"
+  },
+  {
+   "name": "Jake Kennedy",
+   "position": "BACK/FREE",
+   "class": "junior"
+  },
+  {
+   "name": "Tylor Kim",
+   "position": "FREE",
+   "class": "senior"
+  },
+  {
+   "name": "Ben Kutufaris",
+   "position": "FREE",
+   "class": "senior"
+  },
+  {
+   "name": "Danny Mcgaughey",
+   "position": "DIVING",
+   "class": "senior"
+  },
+  {
+   "name": "Pedro Medrado",
+   "position": "FREE/FLY/IM",
+   "class": "freshman"
+  },
+  {
+   "name": "Jack Olivier",
+   "position": "DIVING",
+   "class": "sophomore"
+  },
+  {
+   "name": "Cameron Petitt",
+   "position": "FREE/BACK/FLY",
+   "class": "sophomore"
+  },
+  {
+   "name": "Alex Reese",
+   "position": "DIVING",
+   "class": "junior"
+  },
+  {
+   "name": "Toni Slavica",
+   "position": "BREAST/IM",
+   "class": "senior"
+  },
+  {
+   "name": "Dj Stupak",
+   "position": "FREE",
+   "class": "freshman"
+  },
+  {
+   "name": "Artur Vilela Queiroz",
+   "position": "BREAST/IM",
+   "class": "sophomore"
+  },
+  {
+   "name": "Vicente Villanueva",
+   "position": "BREAST/IM",
+   "class": "sophomore"
+  },
+  {
+   "name": "Alex Wodehouse",
+   "position": "DIVING",
+   "class": "sophomore"
+  }
+ ],
+ "files": {
+  "https://gopsusports.com/documents/0e6537a4-2d6f-4142-8203-fb7bb4004a5b.pdf": [],
+  "https://gopsusports.com/documents/b3cd349c-c2e0-48db-b873-e5c365efc557.pdf": [
+   {
+    "event": "1000 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "9:21.30"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "9:27.04"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "9:29.60"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Cisternas",
+    "first": "Eduardo",
+    "time": "1:40.09"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "1:41.06"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:42.02"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Bittner",
+    "first": "Matthew",
+    "time": "46.22"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Morley",
+    "first": "Cooper",
+    "time": "46.67"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "51.21"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Villanueva",
+    "first": "Vicente",
+    "time": "54.02"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "54.87"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Kutufaris",
+    "first": "Ben",
+    "time": "57.06"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.08"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Lazzerini",
+    "first": "Mariano",
+    "time": "20.09"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "20.56"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "McNutt",
+    "first": "Ryan",
+    "time": "21.75"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "43.68"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "44.03"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Lazzerini",
+    "first": "Mariano",
+    "time": "44.25"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "45.12"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "McNutt",
+    "first": "Ryan",
+    "time": "46.41"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Morley",
+    "first": "Cooper",
+    "time": "1:46.15"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:49.69"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Villanueva",
+    "first": "Vicente",
+    "time": "1:58.92"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Kutufaris",
+    "first": "Ben",
+    "time": "2:08.88"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "4:31.17"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Cisternas",
+    "first": "Eduardo",
+    "time": "4:42.21"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "4:43.80"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Christensen",
+    "first": "Andrew",
+    "time": "3:54.68"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "3:58.13"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "3:59.30"
+   }
+  ],
+  "https://gopsusports.com/documents/73804a57-95d3-49fd-b810-dc19d69de3b9.pdf": [
+   {
+    "event": "100 Y Fly",
+    "last": "Bittner",
+    "first": "Matthew",
+    "time": "45.20"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Morley",
+    "first": "Cooper",
+    "time": "46.75"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Lazzerini",
+    "first": "Mariano",
+    "time": "50.88"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Villanueva",
+    "first": "Vicente",
+    "time": "52.64"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "1:40.26"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Bittner",
+    "first": "Matthew",
+    "time": "45.47"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Morley",
+    "first": "Cooper",
+    "time": "45.73"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Lazzerini",
+    "first": "Mariano",
+    "time": "1:50.76"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "19.68"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "19.84"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Bittner",
+    "first": "Matthew",
+    "time": "1:43.17"
+   },
+   {
+    "event": "1650 Y Free",
+    "last": "Cisternas",
+    "first": "Eduardo",
+    "time": "15:24.87"
+   },
+   {
+    "event": "1650 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "15:29.62"
+   },
+   {
+    "event": "1650 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "15:54.19"
+   },
+   {
+    "event": "1650 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "15:32.83"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "42.85"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:49.59"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Morley",
+    "first": "Cooper",
+    "time": "1:41.96"
+   }
+  ],
+  "https://gopsusports.com/documents/3af931af-9183-4802-8df6-7461ed5fe8ec.pdf": [
+   {
+    "event": "200 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:46.37"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "1:47.96"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "1:50.37"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "1:50.78"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "4:30.16"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "4:33.44"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "4:33.46"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "4:40.65"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Campos",
+    "first": "Gabe",
+    "time": "55.47"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "55.99"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Kutufaris",
+    "first": "Ben",
+    "time": "56.15"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "1:46.78"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "1:52.73"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "42.98"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "44.54"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "44.92"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "45.50"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "46.07"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:45.05"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "1:47.24"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "1:48.91"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:53.18"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "3:49.19"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "3:57.04"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "4:05.49"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "1:37.49"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "1:38.83"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "1:43.19"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "1:44.46"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "46.85"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "48.52"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "49.37"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "51.75"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Campos",
+    "first": "Gabe",
+    "time": "2:00.92"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "2:04.34"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "48.77"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "48.94"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "51.47"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "20.14"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.15"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kutufaris",
+    "first": "Ben",
+    "time": "20.42"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "21.35"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Campos",
+    "first": "Gabe",
+    "time": "22.36"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "9:19.03"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "9:24.95"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "9:34.50"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "9:38.07"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "9:37.56"
+   }
+  ],
+  "https://gopsusports.com/documents/cc3aac5e-e0a1-4e12-89f0-a294554cdc61.pdf": [],
+  "https://gopsusports.com/documents/08b0e460-6b07-40dc-a873-9bd36791f389.pdf": [],
+  "https://gopsusports.com/documents/6984072d-8d07-4a7f-9524-1d13433070d9.pdf": [],
+  "https://gopsusports.com/documents/d57f10d8-0d7c-4d41-b70d-b3118f42aa4c.pdf": [
+   {
+    "event": "1000 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "9:13.60"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "9:31.79"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "9:42.38"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "1:35.74"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "1:39.18"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "48.59"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "50.26"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "55.12"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Campos",
+    "first": "Gabe",
+    "time": "55.33"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "55.74"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "1:46.53"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "1:48.11"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:52.28"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "19.91"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.18"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kutufaris",
+    "first": "Ben",
+    "time": "20.65"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "43.33"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "44.22"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "44.86"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:46.31"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:47.75"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "1:50.92"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Campos",
+    "first": "Gabe",
+    "time": "1:59.17"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "2:04.07"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "4:33.42"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "4:33.48"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "4:42.55"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "46.46"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "49.70"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "3:48.17"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "4:00.79"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "4:01.97"
+   }
+  ],
+  "https://gopsusports.com/documents/49dcf991-aa91-4400-8ce5-06caf9d5579a.pdf": [
+   {
+    "event": "1650 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "15:23.20"
+   },
+   {
+    "event": "1650 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "15:53.31"
+   },
+   {
+    "event": "1650 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "16:04.86"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:36.98"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:39.95"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "48.48"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "50.29"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Campos",
+    "first": "Gabe",
+    "time": "55.63"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "56.29"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:46.41"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "1:46.84"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:56.96"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "19.93"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.19"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "20.67"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "44.81"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kutufaris",
+    "first": "Ben",
+    "time": "45.75"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:48.51"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Campos",
+    "first": "Gabe",
+    "time": "1:59.75"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "2:02.23"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "2:03.79"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "4:28.94"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "4:32.26"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "4:33.63"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "47.87"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "48.71"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:46.85"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:50.05"
+   }
+  ],
+  "https://gopsusports.com/documents/c6371479-3559-46c8-82a8-0fdb6f62d696.pdf": [
+   {
+    "event": "1650 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "15:07.52"
+   },
+   {
+    "event": "1650 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "15:37.71"
+   },
+   {
+    "event": "1650 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "15:38.61"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "1:46.32"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "1:46.29"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "1:46.75"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:47.01"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "1:49.97"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:44.45"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "42.63"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "43.24"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "44.32"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "44.66"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "44.95"
+   },
+   {
+    "event": "100 Y Free",
+    "last": "Kutufaris",
+    "first": "Benjamin",
+    "time": "45.63"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Campos",
+    "first": "Gabrie",
+    "time": "1:56.60"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Campos",
+    "first": "Gabrie",
+    "time": "1:57.97"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "2:03.47"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "2:02.23"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "1:47.97"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:43.72"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "1:45.33"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "1:43.37"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "1:45.23"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:45.36"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:50.33"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "4:25.87"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "4:26.12"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "4:28.89"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "4:30.57"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "4:31.06"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "1:45.90"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "1:47.28"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:48.34"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:46.89"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Campos",
+    "first": "Gabrie",
+    "time": "1:48.63"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "1:45.68"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:46.69"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "1:47.50"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:48.12"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Campos",
+    "first": "Gabrie",
+    "time": "1:49.19"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "1:50.53"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "19.74"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "19.76"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "19.86"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.09"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kutufaris",
+    "first": "Benjamin",
+    "time": "20.30"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "20.40"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "20.76"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "46.41"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "47.78"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "46.49"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "47.85"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "49.23"
+   },
+   {
+    "event": "100 Y Fly",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "48.71"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "3:52.71"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "3:48.68"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "3:49.88"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "3:52.09"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Kattau",
+    "first": "Caleb",
+    "time": "3:54.03"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "3:54.22"
+   },
+   {
+    "event": "400 Y IM",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "3:57.97"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "1:37.26"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:37.89"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "1:36.24"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:37.79"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "1:41.87"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "1:42.19"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "1:38.83"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:36.98"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "54.03"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Campos",
+    "first": "Gabrie",
+    "time": "55.90"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "55.08"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Campos",
+    "first": "Gabrie",
+    "time": "55.63"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "56.02"
+   },
+   {
+    "event": "100 Y Breast",
+    "last": "Kutufaris",
+    "first": "Benjamin",
+    "time": "56.07"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "47.63"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Begin",
+    "first": "Charlie",
+    "time": "47.73"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "49.30"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "49.44"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "50.26"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "47.47"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:45.97"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "1:49.42"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "21.23"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "4:27.66"
+   },
+   {
+    "event": "500 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "4:30.69"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kutufaris",
+    "first": "Benjamin",
+    "time": "20.36"
+   },
+   {
+    "event": "50 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "25.82"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "1:41.29"
+   },
+   {
+    "event": "100 Y Back",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "49.74"
+   }
+  ],
+  "https://gopsusports.com/documents/9fbb20a5-a5c0-486d-b5d6-5d1e3d3c4b38.pdf": [
+   {
+    "event": "1000 Y Free",
+    "last": "Dawson",
+    "first": "Roman",
+    "time": "9:13.65"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Stupak",
+    "first": "DJ",
+    "time": "9:19.48"
+   },
+   {
+    "event": "1000 Y Free",
+    "last": "Petitt",
+    "first": "Cameron",
+    "time": "9:26.93"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "1:37.37"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:40.99"
+   },
+   {
+    "event": "200 Y Free",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "1:42.60"
+   },
+   {
+    "event": "50 Y Back",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "22.45"
+   },
+   {
+    "event": "50 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "23.53"
+   },
+   {
+    "event": "50 Y Breast",
+    "last": "Kutufaris",
+    "first": "Ben",
+    "time": "25.26"
+   },
+   {
+    "event": "50 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "25.56"
+   },
+   {
+    "event": "50 Y Breast",
+    "last": "Slavica",
+    "first": "Toni",
+    "time": "26.09"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:46.86"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "1:51.45"
+   },
+   {
+    "event": "200 Y Fly",
+    "last": "Clancy",
+    "first": "Jack",
+    "time": "1:55.14"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "20.24"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "20.26"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.91"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "20.33"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.38"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "20.76"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Blake",
+    "first": "Teddy",
+    "time": "1:48.75"
+   },
+   {
+    "event": "200 Y Back",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:48.79"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Campos",
+    "first": "Gabriel",
+    "time": "1:58.75"
+   },
+   {
+    "event": "200 Y Breast",
+    "last": "Queiroz",
+    "first": "Artur",
+    "time": "2:01.03"
+   },
+   {
+    "event": "50 Y Fly",
+    "last": "Karahalis",
+    "first": "Alex",
+    "time": "21.30"
+   },
+   {
+    "event": "50 Y Fly",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "21.54"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Medrado",
+    "first": "Pedro",
+    "time": "1:50.35"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Combs",
+    "first": "Ian",
+    "time": "1:51.92"
+   },
+   {
+    "event": "200 Y IM",
+    "last": "Campos",
+    "first": "Gabriel",
+    "time": "1:53.11"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "20.33"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.38"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Anselm",
+    "first": "Rylan",
+    "time": "20.76"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kim",
+    "first": "Tylor",
+    "time": "20.26"
+   },
+   {
+    "event": "50 Y Free",
+    "last": "Kennedy",
+    "first": "Jake",
+    "time": "20.91"
+   }
+  ]
+ }
+}
