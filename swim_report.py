@@ -2691,9 +2691,29 @@ def event_outlook(
                 cut_when = (today + timedelta(days=365 * years)).strftime("%b %Y") if years <= 2.5 else "more than 2 years at this pace"
             else:
                 cut_when = "no best-time gain in the last year"
+        # Why a cell is empty, in a few words.
+        mon = lambda d: d.strftime("%b %Y")  # noqa: E731
+        unrested_dates = [d for d, _, c in swims if not c]
+        champs = [d for d, _, c in swims if c]
+        why = {
+            "gain": "" if older else f"first swum {mon(min(d for d, _, _ in swims))}",
+            "unrested": (
+                "" if unrested_change is not None
+                else (f"no in-season swim since {mon(max(unrested_dates))}" if unrested_dates and not recent_unrested
+                      else ("no in-season swims" if not unrested_dates else "none a year ago"))
+            ),
+            "taper": (
+                "" if taper_pct is not None
+                else ("no championship swim" if not champs
+                      else ("no in-season swim before champs"
+                            if not any(0 < (cd - ud).days <= 90 for cd in champs for ud in unrested_dates)
+                            else "champs not faster than in-season"))
+            ),
+            "target": "" if taper_target else ("needs a taper drop" if taper_pct is None else "no recent in-season swim"),
+        }
         rows.append({
             "event": ev, "pb": pb, "swims": len(swims), "taper_pct": taper_pct, "taper_target": taper_target,
-            "unrested_change": unrested_change, "gain": gain, "next_cut": next_cut, "cut_when": cut_when,
+            "unrested_change": unrested_change, "gain": gain, "next_cut": next_cut, "cut_when": cut_when, "why": why,
         })
     rows.sort(key=lambda r: -r["swims"])
     return rows
@@ -2704,24 +2724,30 @@ def render_outlook(rows: list[dict[str, Any]]) -> str:
     if not rows:
         return ""
 
-    def signed(v: float | None) -> str:
+    def signed(v: float | None, why: str = "") -> str:
         if v is None:
-            return "—"
+            return blank(why)
+        if round(v, 2) == 0:
+            return "<span class='muted'>no change</span>"
         color = "#15803d" if v < 0 else "#b45309"
         return f"<span style='color:{color};font-weight:700;'>{v:+.2f}s</span>"
 
+    def blank(why: str) -> str:
+        return f"<span class='muted' style='font-family:inherit;font-size:12px;'>{why}</span>" if why else "—"
+
     trs = []
     for r in rows:
-        gain = signed(-r["gain"]) if r["gain"] is not None else "—"
-        taper = f"{r['taper_pct'] * 100:.1f}%" if r["taper_pct"] is not None else "—"
-        target = _fmt_secs(r["taper_target"]) if r["taper_target"] else "—"
+        why = r.get("why", {})
+        gain = signed(-r["gain"]) if r["gain"] is not None else blank(why.get("gain", ""))
+        taper = f"{r['taper_pct'] * 100:.1f}%" if r["taper_pct"] is not None else blank(why.get("taper", ""))
+        target = _fmt_secs(r["taper_target"]) if r["taper_target"] else blank(why.get("target", ""))
         cut = (
             f"{r['next_cut'][1]} ({_fmt_secs(r['next_cut'][0])})<div class='muted'>{r['cut_when'] or 'needs a year of results'}</div>"
             if r["next_cut"] else "<span class='muted'>all tracked cuts made</span>"
         )
         trs.append(
             f"<tr><td><strong>{r['event']}</strong></td><td class='mono'>{_fmt_secs(r['pb'])}</td><td class='mono'>{gain}</td>"
-            f"<td class='mono'>{signed(r['unrested_change'])}</td><td class='mono'>{taper}</td><td class='mono'>{target}</td><td>{cut}</td></tr>"
+            f"<td class='mono'>{signed(r['unrested_change'], why.get('unrested', ''))}</td><td class='mono'>{taper}</td><td class='mono'>{target}</td><td>{cut}</td></tr>"
         )
     return (
         "<div class='small' style='font-weight:700;margin:12px 0 6px;'>Outlook by event</div>"
