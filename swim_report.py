@@ -1268,7 +1268,7 @@ def fetch_pacswim_swims(
     cache: dict[str, Any],
     today: date | None = None,
     backfill_days: int = 730,
-    max_downloads: int = 80,
+    max_downloads: int = 600,
 ) -> dict[str, Any]:
     """Check Pacific Swimming's results list for new meet files and pull the swimmer's swims.
 
