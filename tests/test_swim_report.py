@@ -424,3 +424,43 @@ def test_weekly_digest_content():
     assert "50 Fly 24.24 ( best time )" in plain and "-0.22, lower is better" in plain
     assert "passing Test" in plain and "New Class of 2032 commitment: Alex Sample" in plain and "Example State Wins" in plain
     assert "Winter Juniors, 100 Breast: 0.43s to go" in plain and "<ul" in html
+
+
+def test_other_lsc_results_are_read_once():
+    import io
+    import zipfile
+
+    cl2 = (FIX / "pacswim_meet.cl2").read_bytes()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("results.cl2", cl2)
+    blob = buf.getvalue()
+
+    class Resp:
+        ok = True
+        def body(self):
+            return blob
+
+    class Req:
+        calls = 0
+        def get(self, url, timeout=0):
+            Req.calls += 1
+            return Resp()
+
+    class Page:
+        request = Req()
+        def goto(self, *a, **k):
+            pass
+        def wait_for_timeout(self, ms):
+            pass
+        def eval_on_selector_all(self, sel, js):
+            return [["https://example.com/meet1.zip", "Summer Sanders  Jun 12-14"]]
+
+    swimmer = {"name": "Test Swimmer"}
+    cache = {}
+    sr.fetch_other_lsc_swims(Page(), swimmer, cache)
+    sr.fetch_other_lsc_swims(Page(), swimmer, cache)
+    assert Req.calls == len(sr.OTHER_LSC_RESULT_PAGES)       # second run reads nothing new
+    meet = cache["seen"]["https://example.com/meet1.zip"]
+    assert meet["sdif"] and meet["meet"].startswith("Summer Sanders Jun 12-14")
+    assert len(meet["swims"]) == 3 and meet["end_date"] == "2026-11-08"
