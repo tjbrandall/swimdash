@@ -188,23 +188,34 @@ def test_countdown_and_latest_meet():
 
 
 def test_coaching_insights_use_the_data():
+    from datetime import date
+    def br(t, d, rnd, first):
+        return {"event": "100 Y Breast", "time": t, "date": d, "meet": "M" + d, "round": rnd, "splits": [first, float(t)]}
     swims = [
-        {"event": "100 Y Breast", "time": "57.10", "date": "2026-11-08", "meet": "M1", "round": "P", "splits": [27.0, 57.1]},
-        {"event": "100 Y Breast", "time": "56.80", "date": "2026-11-08", "meet": "M1", "round": "F", "splits": [26.7, 56.8]},
-        {"event": "100 Y Free", "time": "50.00", "date": "2026-11-07", "meet": "M1", "round": "P"},
-        {"event": "100 Y Free", "time": "49.50", "date": "2026-11-07", "meet": "M1", "round": "F"},
+        br("59.00", "2025-06-01", "F", 28.0), br("58.50", "2025-10-01", "F", 27.8),
+        br("57.10", "2026-11-08", "P", 27.0), br("56.80", "2026-11-08", "F", 26.7),
+        br("57.40", "2026-05-01", "P", 27.2), br("57.00", "2026-05-01", "F", 27.0),
+        {"event": "100 Y Free", "time": "52.00", "date": "2025-06-01", "meet": "A", "round": "F"},
+        {"event": "100 Y Free", "time": "51.00", "date": "2026-01-01", "meet": "B", "round": "F"},
+        {"event": "100 Y Free", "time": "50.00", "date": "2026-11-07", "meet": "C", "round": "P"},
+        {"event": "100 Y Free", "time": "49.50", "date": "2026-11-07", "meet": "C", "round": "F"},
     ]
     pbs = {"100 Y Breast": {"time": "55.92"}, "200 Y Breast": {"time": "2:05.48"}, "100 Y Free": {"time": "48.79"}}
     window = [
         {"is_self": False, "time_sec": 55.71, "display_rank": "#14"},
         {"is_self": True, "time_sec": 55.92, "display_rank": "#20"},
     ]
-    from datetime import date
-    tips = " ".join(sr.coaching_insights("Test", pbs, swims, window, "100 Y Breast", "M", date(2026, 12, 7)))
-    assert "26.70 / 30.10" in tips          # splits of the fastest swim
-    assert "faster at night 2 times" in tips
-    assert "from #20" in tips and "to about #14" in tips
-    assert "2.24x" in tips
+    cards = sr.coaching_insights("Test", pbs, swims, window, "100 Y Breast", "M", date(2026, 12, 7))
+    by = {c["label"]: c for c in cards}
+    assert by["Where his 100 Breast is won"]["stat"] == "26.70 / 30.10"   # splits of the fastest swim
+    assert "a faster first 50" in by["Where his 100 Breast is won"]["text"]
+    assert by["Prelims to finals"]["stat"] == "Faster 3 of 3"
+    assert "from #20" in by["National rank, 100 Breast"]["text"]
+    assert by["200 vs 100"]["stat"] == "2.24x"
+    assert by["Fastest-improving event"]["stat"].startswith("100 Free")
+    assert "Best-time rate, last 12 months" in by
+    html = sr.render_coach_cards(cards)
+    assert html.count("coach-card'") == len(cards)
 
 
 def test_event_outlook_taper_and_pace():
