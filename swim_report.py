@@ -3854,166 +3854,153 @@ def send_multi_trigger_alert(
     )
 
 
-def send_weekly_monday_digest(
+def closest_cuts(
+    current_pbs: dict[str, dict[str, str]], mot_cuts: dict[str, dict[str, str]], standards: dict[str, dict[str, str]],
+    limit: int = 3, within: float = 0.03,
+) -> list[dict[str, Any]]:
+    """Unmade standards closest to his best times, by percentage still to drop."""
+    found = []
+    for ev, info in current_pbs.items():
+        pb = time_to_seconds(info.get("time", ""))
+        if not pb:
+            continue
+        for table, national in ((standards, True), (mot_cuts, False)):
+            nearest = None
+            for name, t in (table.get(ev) or {}).items():
+                c = time_to_seconds(t)
+                if c and pb > c and pb / c - 1 <= within and (nearest is None or c > nearest[1]):
+                    nearest = (name, c, t)
+            if nearest:
+                found.append({"event": ev, "cut": nearest[0].replace(" (SCY)", "").replace(" (LCM)", ""), "time": nearest[2],
+                              "gap": pb - nearest[1], "pct": pb / nearest[1] - 1, "pb": info["time"], "national": national})
+    # National cuts ( Sectionals and up ) matter more than motivational times, so they lead.
+    nat = sorted((f for f in found if f["national"]), key=lambda x: x["pct"])
+    mot = sorted((f for f in found if not f["national"]), key=lambda x: x["pct"])
+    return (nat[:2] + mot)[:limit]
+
+
+def build_weekly_digest(
     swimmer: dict[str, Any],
     dashboard_url: str,
     current_pi: float,
     current_pbs: dict[str, dict[str, str]],
     history_runs: list[dict[str, Any]],
-    current_nat_rank: int | None,
+    today: date,
     rank_line: str = "",
     rival_log: list[dict[str, Any]] | None = None,
     recap: dict[str, Any] | None = None,
-) -> None:
-    """Guaranteed Monday morning summary email regardless of overnight changes."""
+    official_swims: list[dict[str, Any]] | None = None,
+    news_items: list[dict[str, Any]] | None = None,
+    college_cache: dict[str, Any] | None = None,
+    coach_cards: list[dict[str, str]] | None = None,
+) -> tuple[str, str, str]:
+    """Subject, plain text and HTML for the Monday email. Every line comes from data on the dashboard."""
+    import html as _html
+
+    esc = _html.escape
+    first = swimmer["name"].split()[0]
+    gender = swimmer.get("gender", "M").upper()
+    age_group = resolve_swimmer_age_group(swimmer, today)
+    week_ago = (today - timedelta(days=7)).isoformat()
+    sections: list[tuple[str, list[str]]] = []  # ( title, plain lines ); HTML is built from the same lines
+
+    # This week: official swims, best times among them, and the meet recap.
+    swims = [s for s in (official_swims or []) if s.get("date", "") >= week_ago]
+    week_lines = []
+    if swims:
+        best_by_ev: dict[str, dict[str, Any]] = {}
+        for s in swims:
+            if s["event"] not in best_by_ev or (time_to_seconds(s["time"]) or 9e9) < (time_to_seconds(best_by_ev[s["event"]]["time"]) or 9e9):
+                best_by_ev[s["event"]] = s
+        for ev, s in sorted(best_by_ev.items()):
+            pb = current_pbs.get(ev, {}).get("time", "")
+            tag = " ( best time )" if pb and s["time"] == pb else (f" ( best {pb} )" if pb else "")
+            week_lines.append(f"{_short(ev)} {s['time']}{tag}")
+    if recap and recap.get("end_date", "") >= (today - timedelta(days=8)).isoformat():
+        week_lines.insert(0, f"{recap['meet']}: " + " ".join(recap["bullets"]))
+    sections.append(("This week", week_lines or ["No official swims posted this week."]))
+
+    # Closest cuts.
+    cuts = closest_cuts(current_pbs, MOTIVATIONAL_CUTS.get((gender, age_group), {}),
+                        DEFAULT_NATIONAL_STANDARDS.get(gender, DEFAULT_NATIONAL_STANDARDS["M"]))
+    if cuts:
+        sections.append(("Closest cuts", [f"{c['cut']}, {_short(c['event'])}: {c['gap']:.2f}s to go ( {c['pb']} vs {c['time']} )" for c in cuts]))
+
+    # Movement since last week: index, rank, rivals.
+    base = None
+    for r in history_runs:
+        if (r.get("timestamp") or "")[:10] <= week_ago:
+            base = r
+    move_lines = []
+    if base and base.get("power_index") is not None:
+        d = current_pi - base["power_index"]
+        move_lines.append(f"Recruiting Index {current_pi:.2f} ( {'no change' if abs(d) < 0.005 else f'{d:+.2f}, lower is better'} )")
+    else:
+        move_lines.append(f"Recruiting Index {current_pi:.2f}")
+    if rank_line:
+        move_lines.append(_html.unescape(rank_line).replace(" • ", "; "))
+    for m in [m for m in (rival_log or []) if m["date"] >= week_ago]:
+        move_lines.append(f"{m['name']} ( {m['scope']} ) dropped {m['old']} to {m['new']}" + (f", passing {first}" if m["passed"] else ""))
+    sections.append(("Movement", move_lines))
+
+    # Next meet.
+    nxt = next((m for m in CHAMPIONSHIP_MEET_DEFINITIONS if m["end_date"] >= today), None)
+    if nxt:
+        days = (nxt["date"] - today).days
+        when = "under way" if days < 0 else ("today" if days == 0 else f"{nxt['date'].strftime('%A, %b %d')}, in {days} day{'s' if days != 1 else ''}")
+        sections.append(("Next big meet", [f"{nxt['name']}: {when}"]))
+
+    # College: new commitments and headlines from the last week.
+    commit = swimmer.get("college_commit")
+    if commit:
+        col = []
+        for rec in (college_cache or {}).get("commits", {}).values():
+            if (rec.get("announced") or "") >= week_ago:
+                col.append(f"New Class of {int(swimmer.get('grad_year') or 0) + 4} commitment: {rec['name']}")
+        for n in (news_items or [])[:2]:
+            col.append(f"{n['title']} ( {n.get('date', '')} )")
+        if col:
+            sections.append((commit, col))
+
+    # Two coach cards, the ones flagged good or worth a look first.
+    cards = sorted(coach_cards or [], key=lambda c: {"watch": 0, "good": 1}.get(c.get("tone", ""), 2))[:2]
+    if cards:
+        sections.append(("From Coach's Corner", [f"{c['label']}: {c['stat']}. {c['text']}" for c in cards]))
+
+    subject = f"{first}'s week: " + (
+        (lambda n: f"{n} best time{'' if n == 1 else 's'}")(sum(1 for x in week_lines if "best time )" in x)) if swims else f"Index {current_pi:.2f}"
+    ) + (f", {cuts[0]['gap']:.2f}s from {cuts[0]['cut']}" if cuts else "")
+    plain = [f"Monday digest for {swimmer['name']}, {today.strftime('%b %d, %Y')}", ""]
+    for title, lines in sections:
+        plain += [title.upper(), *[f"  - {x}" for x in lines], ""]
+    plain.append(f"Full dashboard: {dashboard_url}")
+
+    head_css = "font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#0369a1;margin:0 0 4px;"
+    body = "".join(
+        f"<div style='margin-bottom:14px;'><div style='{head_css}'>{esc(title)}</div>"
+        f"<ul style='margin:0;padding-left:18px;'>{''.join(f'<li style=margin-bottom:3px>{esc(x)}</li>' for x in lines)}</ul></div>"
+        for title, lines in sections
+    )
+    html_body = (
+        "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;background:#fff;"
+        "border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;\">"
+        f"<div style='background:#0f172a;color:#fff;padding:16px 20px;'><div style='font-size:11px;text-transform:uppercase;letter-spacing:.06em;"
+        f"color:#38bdf8;font-weight:700;'>Monday digest &bull; {today.strftime('%b %d, %Y')}</div>"
+        f"<div style='font-size:19px;font-weight:700;margin-top:4px;'>{esc(swimmer['name'])}</div></div>"
+        f"<div style='padding:16px 20px;font-size:14px;color:#1e293b;line-height:1.5;'>{body}"
+        f"<a href='{esc(dashboard_url)}' style='display:inline-block;background:#0284c7;color:#fff;padding:10px 18px;border-radius:6px;"
+        "text-decoration:none;font-weight:700;'>Open the dashboard &rarr;</a></div></div>"
+    )
+    return subject, "\n".join(plain), html_body
+
+
+def send_weekly_monday_digest(swimmer: dict[str, Any], dashboard_url: str, **kwargs: Any) -> None:
+    """Monday morning summary email, sent whether or not anything changed."""
     recipient = (swimmer.get("notify_email") or "").strip()
     if not recipient:
         return
-
-    today = date.today()
-    gender = swimmer.get("gender", "M").upper()
-    hero_events = select_hero_events(current_pbs, gender)
-    ot_shot = find_closest_olympic_trials_shot(current_pbs, gender)
-
-    week_ago_iso = (today - timedelta(days=7)).isoformat()
-    baseline_run = None
-    for r in history_runs:
-        ts = (r.get("timestamp") or "")[:10]
-        if ts and ts <= week_ago_iso:
-            baseline_run = r
-    if baseline_run is None and history_runs:
-        baseline_run = history_runs[0]
-
-    weekly_drops: list[str] = []
-    if baseline_run:
-        old_pbs = baseline_run.get("pbs", {})
-        for ev, info in current_pbs.items():
-            curr_s = time_to_seconds(info.get("time", ""))
-            old_s = time_to_seconds(old_pbs.get(ev, {}).get("time", ""))
-            if curr_s is not None and old_s is not None and curr_s < old_s:
-                weekly_drops.append(f"{ev}: {old_pbs[ev]['time']} → {info['time']} (-{old_s - curr_s:.2f}s)")
-
-    next_meet = next((m for m in CHAMPIONSHIP_MEET_DEFINITIONS if m["end_date"] >= today), None)
-    next_meet_txt = "None scheduled"
-    if next_meet:
-        d_left = (next_meet["date"] - today).days
-        when_str = "THIS WEEK" if d_left <= 0 else f"in {d_left // 7} wks ({d_left}d)"
-        next_meet_txt = f"{next_meet['name']} — {when_str} ({next_meet['date'].strftime('%b %d, %Y')})"
-
-    hero_rows_html = "".join(
-        f"<tr><td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;'><strong>{h['canonical']}</strong></td>"
-        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;'>{h['scy_time']}</td>"
-        f"<td style='padding:6px 8px;border-bottom:1px solid #e2e8f0;font-family:monospace;'>{h['lcm_time']}</td></tr>"
-        for h in hero_events
-    )
-
-    weekly_summary_html = (
-        "<ul style='margin:4px 0 0;padding-left:18px;'>" + "".join(f"<li><strong>{d}</strong></li>" for d in weekly_drops) + "</ul>"
-        if weekly_drops
-        else "<span style='color:#64748b;'>No new personal best drops recorded over the past 7 days.</span>"
-    )
-
-    nat_rank_line = (
-        rank_line.replace(" &bull; ", "; ")
-        if rank_line
-        else (
-            f"#{current_nat_rank} nationally in {hero_events[0]['scy_ev']}"
-            if (current_nat_rank and hero_events)
-            else "Tracking national rankings"
-        )
-    )
-    ot_line = (
-        f"{ot_shot['event']}: {ot_shot['pb']} ({ot_shot['gap']:.2f}s away from {ot_shot['cut']} cut)"
-        if (ot_shot and ot_shot["gap"] > 0)
-        else ("QUALIFIED" if ot_shot else "Tracking LCM cuts")
-    )
-
-    import html as _html
-
-    week_moves = [m for m in (rival_log or []) if m["date"] >= week_ago_iso]
-    first = swimmer["name"].split()[0]
-    rival_lines = [
-        f"{m['name']} ({m['scope']}): {m['old']} -> {m['new']}" + (f", passed {first}" if m["passed"] else "") for m in week_moves
-    ]
-    recap_fresh = bool(recap and recap.get("end_date", "") >= (today - timedelta(days=8)).isoformat())
-    extra_html = ""
-    if recap_fresh:
-        extra_html += (
-            "<div style='margin-bottom:14px;'><div style='font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;'>"
-            f"Meet recap: {_html.escape(recap['meet'])}</div><ul style='margin:4px 0 0;padding-left:18px;'>"
-            + "".join(f"<li>{_html.escape(b)}</li>" for b in recap["bullets"]) + "</ul></div>"
-        )
-    if rival_lines:
-        extra_html += (
-            "<div style='margin-bottom:14px;'><div style='font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;'>"
-            "Rival moves this week</div><ul style='margin:4px 0 0;padding-left:18px;'>"
-            + "".join(f"<li>{_html.escape(x)}</li>" for x in rival_lines) + "</ul></div>"
-        )
-
-    weekly_lines = (
-        [f"  - {d}" for d in weekly_drops]
-        if weekly_drops
-        else ["  - No new personal bests over the past 7 days."]
-    )
-
-    plain_lines = [
-        f"Monday Swim Digest: {swimmer['name']} (Recruiting Index {current_pi:.2f})",
-        f"National Standing: {nat_rank_line}",
-        f"Next Big Meet: {next_meet_txt}",
-        f"2028 Olympic Trials Shot: {ot_line}",
-        "",
-        "Past 7 Days Highlights:",
-        *weekly_lines,
-        *([""] + [f"Meet recap: {recap['meet']}"] + [f"  - {b}" for b in recap["bullets"]] if recap_fresh else []),
-        *([""] + ["Rival moves this week:"] + [f"  - {x}" for x in rival_lines] if rival_lines else []),
-        "",
-        f"Open full dashboard: {dashboard_url}",
-    ]
-
-    html_body = f"""
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
-      <div style="background:#0f172a;color:#ffffff;padding:18px 20px;">
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8;font-weight:700;">Monday Morning Weekly Digest &bull; {today.strftime('%b %d, %Y')}</div>
-        <h2 style="margin:4px 0 0;font-size:19px;">{swimmer['name']} &bull; Index {current_pi:.2f}</h2>
-      </div>
-      <div style="padding:18px 20px;font-size:13.5px;color:#1e293b;line-height:1.55;">
-        <div style="margin-bottom:12px;">
-          <div><strong>National Standing:</strong> {nat_rank_line}</div>
-          <div><strong>Next Big Meet:</strong> {next_meet_txt}</div>
-          <div><strong>2028 Olympic Trials Shot:</strong> {ot_line}</div>
-        </div>
-
-        <div style="margin-bottom:14px;">
-          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;">Past 7 Days Movement</div>
-          {weekly_summary_html}
-        </div>
-        {extra_html}
-
-        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
-          <thead>
-            <tr style="background:#f8fafc;text-align:left;">
-              <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Core Event</th>
-              <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">SCY Best</th>
-              <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">LCM Best</th>
-            </tr>
-          </thead>
-          <tbody>{hero_rows_html}</tbody>
-        </table>
-
-        <a href="{dashboard_url}" style="display:inline-block;background:#0284c7;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:700;font-size:13.5px;">
-          Open Full Interactive Swim Dashboard &rarr;
-        </a>
-      </div>
-    </div>
-    """
-
-    dispatch_smtp_email(
-        recipient=recipient,
-        subject=f"Monday Swim Digest: {swimmer['name']} (Index {current_pi:.2f})",
-        plain_body="\n".join(plain_lines),
-        html_body=html_body,
-        log_tag="weekly Monday digest",
-    )
+    subject, plain, html_body = build_weekly_digest(swimmer, dashboard_url, today=datetime.now(PACIFIC).date(), **kwargs)
+    dispatch_smtp_email(recipient=recipient, subject=subject, plain_body=plain, html_body=html_body, log_tag="weekly Monday digest")
 
 
 # ---------------------------------------------------------------------------
@@ -4449,10 +4436,17 @@ def main() -> None:
                         current_pi=current_pi,
                         current_pbs=current_pbs,
                         history_runs=history["runs"],
-                        current_nat_rank=current_nat_rank,
                         rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
                         rival_log=rival_log,
                         recap=recap,
+                        official_swims=[sw for m in pacswim_cache.get("seen", {}).values() for sw in m.get("swims", [])],
+                        news_items=deduped_news,
+                        college_cache=college_cache,
+                        coach_cards=coaching_insights(
+                            swimmer["name"].split()[0], current_pbs,
+                            [sw for m in pacswim_cache.get("seen", {}).values() for sw in m.get("swims", [])],
+                            nat_window, primary_scy_ev, gender, datetime.now(PACIFIC).date(),
+                        ),
                     )
                 elif detected_changes:
                     send_multi_trigger_alert(swimmer, dash_url, current_pi, detected_changes)
