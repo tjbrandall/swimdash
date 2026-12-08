@@ -3139,6 +3139,93 @@ def render_outlook(rows: list[dict[str, Any]]) -> str:
     )
 
 
+def season_label(d: str) -> str:
+    """Swim seasons run Sep 1 to Aug 31, like Swimcloud's: 2025-11-07 is in 2025-26."""
+    y, m = int(d[:4]), int(d[5:7])
+    start = y if m >= 9 else y - 1
+    return f"{start}-{str(start + 1)[2:]}"
+
+
+def season_summary(official_swims: list[dict[str, Any]], gender: str, today: date) -> list[dict[str, Any]]:
+    """One row per season from official results, newest first.
+
+    score is the Recruiting Index formula applied to that season's best swims ( lower is stronger ).
+    best_times counts swims faster than anything earlier in the results; it is None for the first
+    season, which has nothing earlier to compare with.
+    """
+    swims = sorted(
+        (s for s in official_swims if s.get("date") and time_to_seconds(s.get("time", "")) is not None),
+        key=lambda s: s["date"],
+    )
+    if not swims:
+        return []
+    first_season = season_label(swims[0]["date"])
+    best_so_far: dict[str, float] = {}
+    seasons: dict[str, dict[str, Any]] = {}
+    for s in swims:
+        label = season_label(s["date"])
+        row = seasons.setdefault(label, {"season": label, "meets": set(), "swims": 0, "best_times": 0, "bests": {}})
+        sec = time_to_seconds(s["time"])
+        row["meets"].add(s.get("meet", ""))
+        row["swims"] += 1
+        prev = best_so_far.get(s["event"])
+        if prev is not None and sec < prev - 0.001:
+            row["best_times"] += 1
+        best_so_far[s["event"]] = sec if prev is None else min(prev, sec)
+        if s["event"] not in row["bests"] or sec < time_to_seconds(row["bests"][s["event"]]["time"]):
+            row["bests"][s["event"]] = {"time": s["time"]}
+    current = season_label(today.isoformat())
+    out = []
+    for label in sorted(seasons):
+        row = seasons[label]
+        pi = calculate_power_index(row["bests"], gender)
+        top = pi["ranked_distinct"][0] if pi["ranked_distinct"] else None
+        out.append({
+            "season": label,
+            "in_progress": label == current,
+            "meets": len(row["meets"]),
+            "swims": row["swims"],
+            "best_times": None if label == first_season else row["best_times"],
+            "score": round(pi["composite"] * PI_CALIBRATION, 2) if top else None,
+            "top_event": f"{top['event']} {top['time']}" if top else "",
+        })
+    for i, row in enumerate(out):
+        prev = out[i - 1]["score"] if i else None
+        row["change"] = round(row["score"] - prev, 2) if prev is not None and row["score"] is not None else None
+    return list(reversed(out))
+
+
+def render_season_history(rows: list[dict[str, Any]]) -> str:
+    if len(rows) < 2:
+        return ""
+    trs = []
+    for r in rows:
+        if r["change"] is None or r["in_progress"]:
+            change = "—"
+        elif round(r["change"], 2) == 0:
+            change = "<span class='muted'>0.00</span>"
+        else:
+            color = "#15803d" if r["change"] < 0 else "#b45309"
+            change = f"<span style='color:{color};font-weight:700;'>{r['change']:+.2f}</span>"
+        label = f"{r['season']}<div class='muted'>{r['meets']} meets{', so far' if r['in_progress'] else ''}</div>"
+        bt = f"{r['best_times']}/{r['swims']}" if r["best_times"] is not None else f"—/{r['swims']}"
+        score = f"{r['score']:.2f}" if r["score"] is not None else "—"
+        trs.append(
+            f"<tr><td><strong>{label}</strong></td><td class='mono'>{score}</td><td class='mono'>{change}</td>"
+            f"<td class='mono'>{bt}</td><td>{r['top_event']}</td></tr>"
+        )
+    return (
+        "<div class='small' style='font-weight:700;margin:12px 0 6px;'>Season by season</div>"
+        "<div class='table-wrap'><table><thead><tr><th>Season</th><th>Score</th><th>Change</th>"
+        "<th>Best times / swims</th><th>Top swim</th></tr></thead>"
+        f"<tbody>{''.join(trs)}</tbody></table></div>"
+        "<div class='muted' style='margin-bottom:12px;'>Seasons run September to August. The season score applies the Recruiting Index "
+        "formula to that season's best swims only ( lower is stronger; green means stronger than the season before ). "
+        "Best times counts swims faster than any earlier official result in that event ( — for the first season on record ). Official Pacific Swimming and Sierra Nevada results only, "
+        "so high school and Futures meets are not included.</div>"
+    )
+
+
 def countdown_text(days_left: int) -> str:
     if days_left < 0:
         return "Under way"
@@ -3424,7 +3511,7 @@ def build_web_dashboard(
     coach_box_html = render_coach_cards(coach_bullets)
 
     outlook_rows = event_outlook(current_pbs, official_swims, nat_standards, today)
-    outlook_html = render_outlook(outlook_rows)
+    outlook_html = render_outlook(outlook_rows) + render_season_history(season_summary(official_swims, gender, today))
     grad_year = int(swimmer.get("grad_year") or today.year)
     years_to_college = max(0.0, (date(grad_year, 8, 15) - today).days / 365.0)
     projections = {

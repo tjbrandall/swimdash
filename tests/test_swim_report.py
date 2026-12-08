@@ -464,3 +464,21 @@ def test_other_lsc_results_are_read_once():
     meet = cache["seen"]["https://example.com/meet1.zip"]
     assert meet["sdif"] and meet["meet"].startswith("Summer Sanders Jun 12-14")
     assert len(meet["swims"]) == 3 and meet["end_date"] == "2026-11-08"
+
+
+def test_season_summary_counts_best_times_per_season():
+    from datetime import date
+    swims = [
+        {"event": "100 Y Breast", "time": "1:02.00", "date": "2024-10-05", "meet": "A"},
+        {"event": "100 Y Breast", "time": "1:01.00", "date": "2025-03-01", "meet": "B"},
+        {"event": "100 Y Breast", "time": "59.90", "date": "2025-10-04", "meet": "C"},
+        {"event": "100 Y Breast", "time": "1:00.50", "date": "2025-11-01", "meet": "D"},
+        {"event": "200 Y Breast", "time": "2:10.00", "date": "2025-11-01", "meet": "D"},
+    ]
+    rows = sr.season_summary(swims, "M", date(2026, 12, 8))
+    assert [r["season"] for r in rows] == ["2025-26", "2024-25"]
+    assert rows[1]["best_times"] is None  # nothing earlier to compare with
+    assert rows[0]["best_times"] == 1 and rows[0]["swims"] == 3 and rows[0]["meets"] == 2
+    assert rows[0]["change"] < 0  # faster season, lower score
+    assert sr.season_label("2026-08-31") == "2025-26"
+    assert "Season by season" in sr.render_season_history(rows)
