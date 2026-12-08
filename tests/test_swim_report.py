@@ -226,3 +226,59 @@ def test_event_outlook_taper_and_pace():
     assert r["cut_when"] == "Mar 2027"                                # 0.51s at 2.00s a year
     html = sr.render_outlook(rows)
     assert "Outlook by event" in html and "-2.00s" in html
+
+
+COLLEGE_TEXT = """Event 3  Women 100 Yard Breaststroke
+Example State University-MA 191 Doe, Jane 1:01.00 9NT
+Event 8  Men 100 Yard Breaststroke
+Example State University-MA 205 Fast, Adam Q 55.10 2NT
+Example State University SRSlow, Ben 56.40 q  56.1230
+Example St-MA 186 2:05.18Other, Carl
+Rival University-MA 194 Fast, Zed 50.00 9NT
+Event 9  Men 200 Yard Breaststroke
+Example State University FRFast, Adam Q 2:00.50  2:01.7116
+Event 10  Men 200 Yard Medley Relay
+Example State University-MA 205 Fast, Adam 1:30.00 2NT
+"""
+
+ROSTER_TEXT = """DOWNLOAD
+ADAM FAST
+BREAST/IM
+6′0″
+Freshman
+Somewhere, Ca.
+BEN SLOW
+BREAST/FLY
+6′2″
+Senior
+Elsewhere, Pa.
+CARL OTHER
+FREE
+6′1″
+Sophomore
+Town, Va.
+COACHING STAFF
+"""
+
+
+def test_college_results_and_depth_chart():
+    from datetime import date
+    aliases = ("Example State University", "Example St")
+    res = sr.parse_college_results(COLLEGE_TEXT, aliases)
+    assert ("Fast", "Adam", "100 Y Breast", "55.10") in [(r["last"], r["first"], r["event"], r["time"]) for r in res]
+    assert ("Slow", "Ben", "100 Y Breast", "56.40") in [(r["last"], r["first"], r["event"], r["time"]) for r in res]
+    assert ("Other", "Carl", "100 Y Breast", "2:05.18") in [(r["last"], r["first"], r["event"], r["time"]) for r in res]
+    assert not any(r["last"] == "Doe" or r["last"] == "Fast" and r["first"] == "Zed" for r in res)  # women, other school
+    assert not any(r["time"] == "1:30.00" for r in res)  # relay
+    roster = sr.parse_roster_text(ROSTER_TEXT)
+    assert [p["name"] for p in roster] == ["Adam Fast", "Ben Slow", "Carl Other"]
+    cache = {"roster": roster, "files": {"x": res}}
+    me = {"name": "Test Swimmer", "grad_year": 2028}
+    rows, gone, ev1, ev2 = sr.college_depth_rows(cache, "Breast", me, {"100 Y Breast": {"time": "55.92"}}, date(2026, 12, 7))
+    assert gone == ["Ben Slow"]
+    assert [(r["name"], r["class"], r["t1"], r["t2"]) for r in rows] == [
+        ("Adam Fast", "Junior", 55.10, 120.50),
+        ("Test Swimmer", "Freshman", 55.92, None),
+    ]
+    html = sr.render_college_depth("Example State", cache, "Breast", me, {"100 Y Breast": {"time": "55.92"}}, date(2026, 12, 7))
+    assert "Where Test Fits in Fall 2028" in html and "Leaving before then: Ben Slow" in html

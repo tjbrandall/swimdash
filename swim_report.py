@@ -1807,6 +1807,195 @@ def fetch_rss_items(
     return items
 
 
+# ---------------------------------------------------------------------------
+# College team depth chart ( official roster + meet result PDFs on the team site )
+# ---------------------------------------------------------------------------
+COLLEGE_SOURCES: dict[str, dict[str, Any]] = {
+    "Penn State": {
+        "base": "https://gopsusports.com/sports/mens-swimming-and-diving",
+        "aliases": ("Pennsylvania State University", "Penn State", "Penn St"),
+    },
+}
+COLLEGE_CACHE_FILE = Path("data") / "college_cache.json"
+CLASS_ORDER = {"freshman": 1, "sophomore": 2, "junior": 3, "senior": 4, "graduate": 5, "fifth year": 5}
+CLASS_NAMES = {1: "Freshman", 2: "Sophomore", 3: "Junior", 4: "Senior"}
+STROKE_WORDS = {"Freestyle": "Free", "Backstroke": "Back", "Breaststroke": "Breast", "Butterfly": "Fly", "IM": "IM"}
+EVENT_RE = re.compile(r"Event\s+\d+\s+(Men|Women)\s+(\d+)\s+Yard\s+(Freestyle|Backstroke|Breaststroke|Butterfly|IM)\b(.*)")
+NAME_RE = re.compile(r"([A-Z][A-Za-z'\-]+(?: [A-Z][A-Za-z'\-]+)*), ([A-Z][A-Za-z'\-]+)(?: [A-Z]\b\.?)?")
+TIME_RE = re.compile(r"(?<![\d:.])x?((?:\d{1,2}:)?\d{2}\.\d{2})")
+
+def parse_college_results(text, school_aliases=("Pennsylvania State University", "Penn State", "Penn St")):
+    out = []
+    event = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        m = re.search(r"Event\s+\d+\s", line)
+        if m:
+            em = EVENT_RE.search(line)
+            event = f"{em.group(2)} Y {STROKE_WORDS[em.group(3)]}" if (em and em.group(1) == "Men" and "Relay" not in em.group(4)) else None
+            continue
+        if not event or not line.startswith(school_aliases):
+            continue
+        for alias in school_aliases:
+            if line.startswith(alias):
+                line = line[len(alias):]
+                break
+        line = re.sub(r"^-\w+\s+\d{3,4}\s+", " ", line)            # -LSC and age+place
+        line = re.sub(r"^\s*(?:FR|SO|JR|SR|GR|5Y)(?=[A-Z][a-z])", " ", line)  # class glued to name
+        nm = NAME_RE.search(line)
+        if not nm:
+            continue
+        rest = line[:nm.start()] + " " + line[nm.end():]
+        tm = TIME_RE.search(rest)
+        if not tm:
+            continue
+        out.append({"event": event, "last": nm.group(1), "first": nm.group(2), "time": tm.group(1)})
+    return out
+
+
+def parse_roster_text(text: str) -> list[dict[str, str]]:
+    """Roster cards as text lines: NAME / POSITION / height / class / hometown."""
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    roster = []
+    for i, ln in enumerate(lines):
+        cls = ln.lower().replace("redshirt ", "").replace("r-", "")
+        if cls in CLASS_ORDER and i >= 3 and any(mark in lines[i - 1] for mark in ("\u2032", "'", "-")):
+            name, position = lines[i - 3], lines[i - 2]
+            if name.isupper() and position.isupper():
+                roster.append({"name": name.title(), "position": position, "class": cls})
+    return roster
+
+
+def _college_pdf_text(blob: bytes) -> str:
+    import io
+
+    from pypdf import PdfReader
+
+    return "\n".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(blob)).pages)
+
+
+def fetch_college_depth(page: Any, commit: str, cache: dict[str, Any]) -> dict[str, Any]:
+    """Roster and men's results from the college's own site. Each results file is read once."""
+    src = COLLEGE_SOURCES.get(commit)
+    out: dict[str, Any] = {"ok": False, "error": ""}
+    if not src:
+        out["error"] = f"no source for {commit}"
+        return out
+    try:
+        page.goto(f"{src['base']}/roster", wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(1500)
+        roster = parse_roster_text(page.inner_text("body"))
+        if roster:
+            cache["roster"] = roster
+        page.goto(f"{src['base']}/stats", wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(1500)
+        doc_links = page.eval_on_selector_all(
+            "a[href*='/documents/']",
+            "els => els.filter(e => /result/i.test(e.innerText)).map(e => e.href.split('#')[0])",
+        )
+        files = cache.setdefault("files", {})
+        for link in dict.fromkeys(doc_links):
+            if link in files:
+                continue
+            html_text = page.request.get(link, timeout=30000).text()
+            m = re.search(r"https://storage\.googleapis\.com/[^\"'\s\\]+\.pdf", html_text)
+            pdf_url = m.group(0) if m else link
+            resp = page.request.get(pdf_url, timeout=60000)
+            if not resp.ok:
+                continue
+            body = resp.body()
+            if not body.startswith(b"%PDF"):
+                continue
+            files[link] = parse_college_results(_college_pdf_text(body), src["aliases"])
+        out["ok"] = bool(cache.get("roster"))
+        print(f"[OK] {commit} roster: {len(cache.get('roster', []))} swimmers, {len(files)} results files", flush=True)
+    except Exception as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+        print(f"[WARN] {commit} depth chart fetch failed: {out['error']}", flush=True)
+    return out
+
+
+def college_depth_rows(
+    cache: dict[str, Any], stroke: str, swimmer: dict[str, Any], current_pbs: dict[str, dict[str, str]], today: date
+) -> tuple[list[dict[str, Any]], list[str], str, str]:
+    """Projected depth chart for the swimmer's freshman year in one stroke.
+
+    Returns rows, names of current swimmers who will have graduated, and the two event names.
+    """
+    ev1, ev2 = f"100 Y {stroke}", f"200 Y {stroke}"
+    grad_year = int(swimmer.get("grad_year") or today.year)
+    season_start = today.year if today.month >= 8 else today.year - 1
+    years_ahead = max(0, grad_year - season_start)
+    best: dict[tuple[str, str], dict[str, float]] = {}
+    for results in cache.get("files", {}).values():
+        for r in results:
+            if r["event"] not in (ev1, ev2):
+                continue
+            key = (r["last"].lower(), r["first"][:1].lower())
+            sec = time_to_seconds(r["time"])
+            if sec is not None and sec < best.setdefault(key, {}).get(r["event"], 9e9):
+                best[key][r["event"]] = sec
+    rows, gone = [], []
+    for p in cache.get("roster", []):
+        if stroke.upper() not in p["position"].split("/") and not (stroke == "IM" and "IM" in p["position"]):
+            continue
+        cls_now = CLASS_ORDER.get(p["class"], 0)
+        cls_then = cls_now + years_ahead
+        if cls_then > 4:
+            gone.append(p["name"])
+            continue
+        parts = p["name"].split()
+        times = next((best[k] for k in best if k[1] == parts[0][:1].lower() and k[0] in [x.lower() for x in parts[1:]]), {})
+        rows.append({"name": p["name"], "class": CLASS_NAMES.get(cls_then, ""), "t1": times.get(ev1), "t2": times.get(ev2), "self": False})
+    rows.append({
+        "name": swimmer["name"], "class": "Freshman", "self": True,
+        "t1": time_to_seconds(current_pbs.get(ev1, {}).get("time", "")),
+        "t2": time_to_seconds(current_pbs.get(ev2, {}).get("time", "")),
+    })
+    rows.sort(key=lambda r: (r["t1"] is None, r["t1"] or 0.0))
+    return rows, gone, ev1, ev2
+
+
+def render_college_depth(
+    commit: str, cache: dict[str, Any], stroke: str, swimmer: dict[str, Any], current_pbs: dict[str, dict[str, str]], today: date
+) -> str:
+    import html as _html
+
+    if not cache.get("roster"):
+        return ""
+    rows, gone, ev1, ev2 = college_depth_rows(cache, stroke, swimmer, current_pbs, today)
+    if len(rows) < 2:
+        return ""
+    gy = int(swimmer.get("grad_year") or today.year)
+    first = swimmer["name"].split()[0]
+    trs = []
+    you_badge = "<span class='badge badge-blue'>YOU</span>"
+    for i, r in enumerate(rows, 1):
+        t1 = _fmt_secs(r["t1"]) if r["t1"] else "—"
+        t2 = _fmt_secs(r["t2"]) if r["t2"] else "—"
+        gap = ""
+        if not r["self"] and r["t1"] and rows and any(x["self"] for x in rows):
+            me = next(x for x in rows if x["self"])
+            if me["t1"]:
+                d = me["t1"] - r["t1"]
+                gap = f"<span class='{'warn' if d > 0 else ''}' style='{'' if d > 0 else 'color:#15803d;font-weight:700;'}'>{'+' if d > 0 else ''}{d:.2f}s</span>"
+        name = _html.escape(r["name"]) + (" (incoming)" if r["self"] else "")
+        trs.append(
+            f"<tr class='{'highlight-row' if r['self'] else ''}'><td>#{i}</td><td>{name}</td><td>{r['class']}</td>"
+            f"<td class='mono'>{t1}</td><td class='mono'>{t2}</td><td class='mono'>{gap or (you_badge if r['self'] else '—')}</td></tr>"
+        )
+    gone_txt = f" Leaving before then: {', '.join(_html.escape(g) for g in gone)}." if gone else ""
+    return (
+        f"<h2 id='college'>{_html.escape(commit)} Men's Swimming: Where {first} Fits in Fall {gy}</h2>"
+        f"<div class='muted' style='margin-bottom:8px;'>Projected {gy}&ndash;{str(gy + 1)[-2:]} {stroke.lower()}stroke group from the official roster, "
+        f"with each swimmer's fastest {ev1.replace(' Y ', ' ')} and {ev2.replace(' Y ', ' ')} in results posted on the team site.{gone_txt}</div>"
+        f"<div class='table-wrap'><table><thead><tr><th>Rank</th><th>Swimmer</th><th>Class ({str(gy)[-2:]}&ndash;{str(gy + 1)[-2:]})</th>"
+        f"<th>{ev1.replace(' Y ', ' ')}</th><th>{ev2.replace(' Y ', ' ')}</th><th>{first}'s gap (100)</th></tr></thead>"
+        f"<tbody>{''.join(trs)}</tbody></table></div>"
+        f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Times will change before {gy}.</div>"
+    )
+
+
 def scrape_gopsusports_mens_news(page: Any) -> list[dict[str, str]]:
     official_items: list[dict[str, str]] = []
     try:
@@ -2357,6 +2546,7 @@ def build_web_dashboard(
     progress_html: str = "",
     latest_meet: str = "",
     official_swims: list[dict[str, Any]] | None = None,
+    college_cache: dict[str, Any] | None = None,
 ) -> str:
     official_swims = official_swims or []
     today = datetime.now(PACIFIC).date()
@@ -2468,9 +2658,14 @@ def build_web_dashboard(
     depth_tile_val = "QUALIFIED" if wj_qual_events else "In Pursuit"
     depth_tile_hint = wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts"
 
-    if college_commit:
+    college_html = render_college_depth(
+        college_commit or "", college_cache or {}, primary_scy_ev.split()[-1], swimmer, current_pbs, today
+    ) if college_commit else ""
+    if college_html:
+        section_4_html = college_html
+    elif college_commit:
         section_4_html = f"""
-        <h2>College Commitment: {college_commit} (Class of {swimmer.get('grad_year', '')})</h2>
+        <h2 id="college">College Commitment: {college_commit} (Class of {swimmer.get('grad_year', '')})</h2>
         <div class="callout">Committed to <strong>{college_commit}</strong>. Tracking top events and national championship progression leading into freshman year.</div>
         """
     else:
@@ -2697,7 +2892,7 @@ def build_web_dashboard(
       {"" if swimcloud_ok else '<div class="sub" style="color:#fca5a5;font-weight:700;">No live data source could be reached on this run, so times and ranks may be out of date.</div>'}
     </div>
     <nav class="jump">
-      <a href="#races">Races</a>{'<a href="#progress">Progress</a>' if progress_html else ''}<a href="#meets">Meets</a><a href="#field">Rivals</a><a href="#news">News</a><a href="#all">All times</a>
+      <a href="#races">Races</a>{'<a href="#college">College</a>' if college_commit else ''}{'<a href="#progress">Progress</a>' if progress_html else ''}<a href="#meets">Meets</a><a href="#field">Rivals</a><a href="#news">News</a><a href="#all">All times</a>
     </nav>
 
     <div class="briefing">
@@ -3115,6 +3310,9 @@ def main() -> None:
         # SwimStandards /rankings/ sits behind a Cloudflare bot check (even in a normal
         # browser as of 2026-12), so skip it unless explicitly turned back on.
         pacswim_cache = load_pacswim_cache()
+        college_cache: dict[str, Any] = (
+            json.loads(COLLEGE_CACHE_FILE.read_text(encoding="utf-8")) if COLLEGE_CACHE_FILE.exists() else {}
+        )
         blocked_state: dict[str, bool] = {
             "swimstandards_rankings": os.environ.get("SWIMSTANDARDS_RANKINGS", "") != "1"
         }
@@ -3149,6 +3347,9 @@ def main() -> None:
                 pac = fetch_pacswim_swims(page, swimmer, pacswim_cache)
                 PACSWIM_CACHE_FILE.write_text(json.dumps(pacswim_cache, indent=1), encoding="utf-8")
             pac_times = pacswim_best_times(pacswim_cache)
+            if swimmer.get("college_commit") in COLLEGE_SOURCES:
+                fetch_college_depth(page, swimmer["college_commit"], college_cache)
+                COLLEGE_CACHE_FILE.write_text(json.dumps(college_cache, indent=1), encoding="utf-8")
             sc_ok = sc["ok"]
             run_time = datetime.now(timezone.utc)
             sc_fetched_at = run_time.isoformat() if sc_ok else last_run.get("swimcloud_fetched_at")
@@ -3430,6 +3631,7 @@ def main() -> None:
                 pi_is_estimate=official_pi is None,
                 progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0]),
                 latest_meet=latest_meet_html(pacswim_cache, current_pbs),
+                college_cache=college_cache,
                 official_swims=[sw for m in pacswim_cache.get("seen", {}).values() for sw in m.get("swims", [])],
             )
 
