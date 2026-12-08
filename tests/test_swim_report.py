@@ -328,3 +328,16 @@ def test_incoming_class_articles():
     assert "Class of 2032" in html and "ranks #2 of 2" in html and "Breaststroke classmates: Alex Sample" in html
     depth, _, _, _ = sr.college_depth_rows(cache, "Breast", me, pbs, date(2026, 12, 7))
     assert [r["name"] for r in depth] == ["Alex Sample", "Test Swimmer"]
+
+
+def test_news_relevance_filters_random_stories():
+    me = {"name": "Test Swimmer", "college_commit": "Penn State", "club": "Made Up Aquatics", "grad_year": 2028}
+    rel = lambda t, s="": sr.news_relevance({"title": t, "summary": s}, me, ["Alex Sample"])
+    assert rel("Nittany Lions Sweep Army In Dual Meet") == "Penn State"
+    assert rel("Penn State’s Class Of 2032 Adds IMer") == "Penn State"
+    assert rel("Alex Sample Breaks Meet Record") == "Classmate"
+    assert rel("Big Ten Swimmers Of The Week") == "Big Ten"
+    assert rel("World Record In 100 Breaststroke") == "Breaststroke"
+    assert rel("Made Up Aquatics Wins Winter Champs") == "Club"
+    assert rel("LA 2028 Venue Announced") == ""
+    assert rel("Texas Beats Florida In Dual Meet") == ""
