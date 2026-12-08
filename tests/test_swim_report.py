@@ -372,3 +372,37 @@ def test_scoremeup_retries_a_timeout(monkeypatch):
     calls.clear()
     monkeypatch.setattr(sr, "_fetch_scoremeup_once", lambda p, s: calls.append(s) or {"ok": False, "times": {}, "error": "blocked"})
     assert not sr.fetch_scoremeup_swimmer(Page(), "x")["ok"] and len(calls) == 1   # only timeouts are retried
+
+
+def test_projection_heatmap_rivals_recap():
+    from datetime import date
+    fast, slow = sr.project_time(55.92, 1.73, 1.68)
+    assert 52.5 < fast < slow < 55.92
+    assert sr.project_time(55.92, 0.0, 1.68) is None
+
+    hm = sr.render_standards_heatmap(
+        {"100 Y Breast": {"time": "55.92"}, "500 Y Free": {"time": "5:29.64"}},
+        {"100 Y Breast": {"A": "1:09.59", "AAAA": "1:00.89"}, "500 Y Free": {"A": "4:30.00"}},
+        {"100 Y Breast": {"Winter Juniors (SCY)": "55.49"}},
+        "Test",
+    )
+    assert "100 Breast" in hm and "500 Free" not in hm and "hm-near" in hm and "Win Jr" in hm and "Trials" not in hm
+
+    moves = sr.rival_moves(55.92, "USA", {"A": "55.71", "B": "58.00", "C": "56.10"}, {"A": "55.95", "B": "58.50", "C": "56.10"}, date(2026, 12, 7))
+    assert [(m["name"], m["passed"]) for m in moves] == [("A", True)]   # B is too far away, C didn't change
+    hist = {}
+    sr.update_rival_log(hist, moves, date(2026, 12, 7))
+    sr.update_rival_log(hist, moves, date(2026, 12, 8))                 # same move isn't logged twice
+    assert len(hist["rival_log"]) == 1
+    assert "PASSED TEST" in sr.render_rival_moves(hist["rival_log"], "Test", "100 Y Breast")
+
+    cache = {"seen": {
+        "old": {"meet": "Old", "end_date": "2026-10-01", "swims": [{"event": "100 Y Breast", "time": "56.10", "date": "2026-10-01"}]},
+        "new": {"meet": "New", "end_date": "2026-11-08", "swims": [
+            {"event": "100 Y Breast", "time": "55.70", "date": "2026-11-08", "round": "P"},
+            {"event": "100 Y Breast", "time": "55.40", "date": "2026-11-08", "round": "F"},
+        ]},
+    }}
+    recap = sr.meet_recap(cache, {"100 Y Breast": {"Winter Juniors (SCY)": "55.49"}}, {})
+    text = " ".join(recap["bullets"])
+    assert "1 best time: 100 Breast 55.40 (-0.70s)" in text and "Winter Juniors in the 100 Breast" in text and "1 of 1" in text
