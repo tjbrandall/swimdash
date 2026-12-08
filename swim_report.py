@@ -1282,7 +1282,7 @@ def fetch_pacswim_swims(
     swimmer: dict[str, Any],
     cache: dict[str, Any],
     today: date | None = None,
-    backfill_days: int = 730,
+    backfill_days: int | None = None,
     max_downloads: int = 600,
 ) -> dict[str, Any]:
     """Check Pacific Swimming's results list for new meet files and pull the swimmer's swims.
@@ -1290,6 +1290,10 @@ def fetch_pacswim_swims(
     Each zip is read once; only this swimmer's swims are kept in the cache.
     """
     today = today or date.today()
+    if backfill_days is None:
+        # Read every year since he started racing seriously, so old best times count too.
+        since = date.fromisoformat(swimmer.get("results_since") or "2022-01-01")
+        backfill_days = (today - since).days
     parts = swimmer.get("name", "").split()
     first, last = (parts[0], parts[-1]) if len(parts) >= 2 else ("", "")
     seen: dict[str, Any] = cache.setdefault("seen", {})
@@ -1319,6 +1323,45 @@ def fetch_pacswim_swims(
     else:
         print(f"[WARN] Pacific Swimming fetch failed: {result['error']}", flush=True)
     return result
+
+
+# Other swimming organizations ( LSCs ) that post Hy-Tek result zips for meets he travels to.
+# Each page is read for zip links; a zip's SDIF file is read once, like Pacific Swimming's.
+OTHER_LSC_RESULT_PAGES = {
+    "Sierra Nevada": "https://www.gomotionapp.com/team/snslsc/page/meet-results",
+}
+
+
+def fetch_other_lsc_swims(page: Any, swimmer: dict[str, Any], cache: dict[str, Any], max_downloads: int = 40) -> None:
+    parts = swimmer.get("name", "").split()
+    first, last = (parts[0], parts[-1]) if len(parts) >= 2 else ("", "")
+    seen: dict[str, Any] = cache.setdefault("seen", {})
+    for lsc_name, url in OTHER_LSC_RESULT_PAGES.items():
+        new = with_swims = 0
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            page.wait_for_timeout(1500)
+            links = page.eval_on_selector_all(
+                "a[href]",
+                "els => els.filter(e => /\\.zip(\\?|$)/i.test(e.href)).map(e => [e.href, (e.closest('tr') || e.parentElement).innerText])",
+            )
+            for href, row_text in [lnk for lnk in links if lnk[0] not in seen][:max_downloads]:
+                resp = page.request.get(href, timeout=60000)
+                if not resp.ok:
+                    continue
+                try:
+                    text = read_results_zip(resp.body())
+                except Exception:
+                    text = ""
+                swims = parse_sdif_swims(text, last, first) if text else []
+                name = " ".join((row_text or "").split())[:80] or href.rsplit("/", 1)[-1]
+                end = max((sw["date"] for sw in swims if sw.get("date")), default="")
+                seen[href] = {"meet": f"{name} ({lsc_name})", "end_date": end, "swims": swims, "lsc": lsc_name, "sdif": bool(text)}
+                new += 1
+                with_swims += bool(swims)
+            print(f"[OK] {lsc_name} results: {len(links)} files listed, {new} new read, {with_swims} with {first}'s swims", flush=True)
+        except Exception as exc:
+            print(f"[WARN] {lsc_name} results skipped: {type(exc).__name__}: {exc}", flush=True)
 
 
 def pacswim_best_times(cache: dict[str, Any]) -> dict[str, dict[str, str]]:
@@ -4104,6 +4147,7 @@ def main() -> None:
             pac = {"ok": False}
             if swimmer.get("lsc", "PC").upper() == "PC":
                 pac = fetch_pacswim_swims(page, swimmer, pacswim_cache)
+                fetch_other_lsc_swims(page, swimmer, pacswim_cache)
                 PACSWIM_CACHE_FILE.write_text(json.dumps(pacswim_cache, indent=1), encoding="utf-8")
             pac_times = pacswim_best_times(pacswim_cache)
             if swimmer.get("college_commit") in COLLEGE_SOURCES:
