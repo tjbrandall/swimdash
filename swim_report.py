@@ -1267,7 +1267,7 @@ def fetch_pacswim_swims(
     swimmer: dict[str, Any],
     cache: dict[str, Any],
     today: date | None = None,
-    backfill_days: int = 365,
+    backfill_days: int = 730,
     max_downloads: int = 80,
 ) -> dict[str, Any]:
     """Check Pacific Swimming's results list for new meet files and pull the swimmer's swims.
@@ -2081,6 +2081,108 @@ def coaching_insights(
     return tips
 
 
+CHAMPIONSHIP_WORDS = ("championship", "champs", "sectional", "junior", "futures", "far western", "jo ", "junior olympic", "zone", "nationals", "speedo", "ccs", "league finals")
+
+
+def is_championship_meet(name: str) -> bool:
+    low = f" {name.lower()} "
+    return any(w in low for w in CHAMPIONSHIP_WORDS)
+
+
+def event_outlook(
+    current_pbs: dict[str, dict[str, str]],
+    official_swims: list[dict[str, Any]],
+    standards: dict[str, dict[str, str]],
+    today: date,
+) -> list[dict[str, Any]]:
+    """Per event: taper drop, year-over-year change and when the next unmade cut comes on that pace.
+
+    Everything compares like with like: championship swims against unrested swims
+    shortly before them, and this year's best against the best as of a year ago.
+    """
+    by_event: dict[str, list[tuple[date, float, bool]]] = {}
+    for sw in official_swims:
+        sec = time_to_seconds(sw.get("time", ""))
+        if sec is None or not sw.get("date"):
+            continue
+        by_event.setdefault(sw["event"], []).append(
+            (date.fromisoformat(sw["date"]), sec, is_championship_meet(sw.get("meet", "")))
+        )
+    year_ago = today - timedelta(days=365)
+    rows = []
+    for ev, swims in by_event.items():
+        # Taper drop: championship swim against the fastest unrested swim in the 90 days before it.
+        drops = []
+        for d, sec, champ in swims:
+            if champ:
+                before = [s for dd, s, c in swims if not c and 0 < (d - dd).days <= 90]
+                if before and min(before) > sec:
+                    drops.append(min(before) / sec - 1.0)
+        taper_pct = sum(drops) / len(drops) if drops else None
+        recent_unrested = [s for d, s, c in swims if not c and (today - d).days <= 90]
+        then_unrested = [s for d, s, c in swims if not c and 0 <= (year_ago - d).days <= 90]
+        unrested_change = (min(recent_unrested) - min(then_unrested)) if (recent_unrested and then_unrested) else None
+        taper_target = min(recent_unrested) / (1.0 + taper_pct) if (recent_unrested and taper_pct) else None
+        # Best-time gain over 12 months, and the pace that implies for the next cut.
+        pb = time_to_seconds(current_pbs.get(ev, {}).get("time", "")) or min(s for _, s, _ in swims)
+        older = [s for d, s, _ in swims if d <= year_ago]
+        gain = (min(older) - pb) if older else None
+        open_cuts = sorted(
+            ((time_to_seconds(t), name) for name, t in standards.get(ev, {}).items() if (time_to_seconds(t) or 0) < pb),
+            reverse=True,
+        )
+        next_cut = open_cuts[0] if open_cuts else None
+        cut_when = ""
+        if next_cut and gain is not None:
+            if gain > 0.05:
+                years = (pb - next_cut[0]) / gain
+                cut_when = (today + timedelta(days=365 * years)).strftime("%b %Y") if years <= 2.5 else "more than 2 years at this pace"
+            else:
+                cut_when = "no best-time gain in the last year"
+        rows.append({
+            "event": ev, "pb": pb, "swims": len(swims), "taper_pct": taper_pct, "taper_target": taper_target,
+            "unrested_change": unrested_change, "gain": gain, "next_cut": next_cut, "cut_when": cut_when,
+        })
+    rows.sort(key=lambda r: -r["swims"])
+    return rows
+
+
+def render_outlook(rows: list[dict[str, Any]]) -> str:
+    rows = [r for r in rows if r["swims"] >= 3][:8]
+    if not rows:
+        return ""
+
+    def signed(v: float | None) -> str:
+        if v is None:
+            return "—"
+        color = "#15803d" if v < 0 else "#b45309"
+        return f"<span style='color:{color};font-weight:700;'>{v:+.2f}s</span>"
+
+    trs = []
+    for r in rows:
+        gain = signed(-r["gain"]) if r["gain"] is not None else "—"
+        taper = f"{r['taper_pct'] * 100:.1f}%" if r["taper_pct"] is not None else "—"
+        target = _fmt_secs(r["taper_target"]) if r["taper_target"] else "—"
+        cut = (
+            f"{r['next_cut'][1]} ({_fmt_secs(r['next_cut'][0])})<div class='muted'>{r['cut_when'] or 'needs a year of results'}</div>"
+            if r["next_cut"] else "<span class='muted'>all tracked cuts made</span>"
+        )
+        trs.append(
+            f"<tr><td><strong>{r['event']}</strong></td><td class='mono'>{_fmt_secs(r['pb'])}</td><td class='mono'>{gain}</td>"
+            f"<td class='mono'>{signed(r['unrested_change'])}</td><td class='mono'>{taper}</td><td class='mono'>{target}</td><td>{cut}</td></tr>"
+        )
+    return (
+        "<div class='small' style='font-weight:700;margin:12px 0 6px;'>Outlook by event</div>"
+        "<div class='table-wrap'><table><thead><tr><th>Event</th><th>Best</th><th>Best vs a year ago</th>"
+        "<th>In-season vs a year ago</th><th>Taper drop</th><th>Taper target</th><th>Next cut &amp; when at this pace</th></tr></thead>"
+        f"<tbody>{''.join(trs)}</tbody></table></div>"
+        "<div class='muted' style='margin-bottom:12px;'>Green is faster. &ldquo;In-season&rdquo; compares his fastest unrested swim of the last 90 days "
+        "with the same 90 days a year earlier. Taper drop is how much faster his championship swims were than his fastest unrested swim in the 90 days "
+        "before; the taper target applies that to his current in-season best. The cut date assumes he keeps dropping best times at last year's rate. "
+        "Official Pacific Swimming results only; estimates, not predictions.</div>"
+    )
+
+
 def countdown_text(days_left: int) -> str:
     if days_left < 0:
         return "Under way"
@@ -2360,6 +2462,8 @@ def build_web_dashboard(
         if coach_bullets else ""
     )
 
+    outlook_html = render_outlook(event_outlook(current_pbs, official_swims, nat_standards, today))
+
     depth_tile_val = "QUALIFIED" if wj_qual_events else "In Pursuit"
     depth_tile_hint = wj_qual_events[0] if wj_qual_events else "Tracking SCY/LCM cuts"
 
@@ -2635,6 +2739,7 @@ def build_web_dashboard(
 
     <h2 id="meets">Coach's Corner: What the Numbers Say</h2>
     {coach_box_html}
+    {outlook_html}
     <div class="table-wrap">
       <table>
         <thead><tr><th>Target Meet / Deadline</th><th>Date &amp; Location</th><th>Countdown</th></tr></thead>

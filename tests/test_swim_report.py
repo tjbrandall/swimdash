@@ -205,3 +205,24 @@ def test_coaching_insights_use_the_data():
     assert "faster at night 2 times" in tips
     assert "from #20" in tips and "to about #14" in tips
     assert "2.24x" in tips
+
+
+def test_event_outlook_taper_and_pace():
+    from datetime import date
+    swims = [
+        {"event": "100 Y Breast", "time": "59.00", "date": "2025-11-01", "meet": "Fall Open"},
+        {"event": "100 Y Breast", "time": "58.00", "date": "2025-12-01", "meet": "Winter Open"},
+        {"event": "100 Y Breast", "time": "57.00", "date": "2026-03-01", "meet": "Far Western Championships"},
+        {"event": "100 Y Breast", "time": "60.00", "date": "2026-02-01", "meet": "Dual Meet"},
+        {"event": "100 Y Breast", "time": "57.50", "date": "2026-11-15", "meet": "Senior Open"},
+    ]
+    std = {"100 Y Breast": {"Winter Juniors (SCY)": "55.49", "Futures (SCY)": "57.99"}}
+    rows = sr.event_outlook({"100 Y Breast": {"time": "56.00"}}, swims, std, date(2026, 12, 7))
+    r = rows[0]
+    assert round(r["taper_pct"], 4) == round(58.00 / 57.00 - 1, 4)  # vs fastest unrested in prior 90 days
+    assert r["unrested_change"] == 57.50 - 58.00                     # this Nov/Dec vs last Nov/Dec
+    assert r["gain"] == 58.00 - 56.00                                 # best a year ago vs best now
+    assert r["next_cut"] == (55.49, "Winter Juniors (SCY)")
+    assert r["cut_when"] == "Mar 2027"                                # 0.51s at 2.00s a year
+    html = sr.render_outlook(rows)
+    assert "Outlook by event" in html and "-2.00s" in html
