@@ -1399,19 +1399,50 @@ def render_progress_chart(event: str, swims: list[dict[str, str]]) -> str:
     )
 
 
-def render_progress_section(series: dict[str, list[dict[str, str]]], first_name: str) -> str:
-    charts = [
-        render_progress_chart(ev, swims)
-        for ev, swims in sorted(series.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-        if len(swims) >= 2
-    ][:9]
-    if not charts:
+def render_progress_section(series: dict[str, list[dict[str, str]]], first_name: str, primary_event: str = "") -> str:
+    """One chart at a time, picked from a row of event buttons ( CSS only, no script )."""
+    import html as _html
+
+    events = [ev for ev, swims in sorted(series.items(), key=lambda kv: (-len(kv[1]), kv[0])) if len(swims) >= 2][:9]
+    if not events:
         return ""
+    if primary_event in events:
+        events.remove(primary_event)
+        events.insert(0, primary_event)
+    year_ago = (datetime.now(PACIFIC).date() - timedelta(days=365)).isoformat()
+    inputs, labels, panels, rules = [], [], [], []
+    for i, ev in enumerate(events):
+        swims = series[ev]
+        best = min(time_to_seconds(s["time"]) or 9e9 for s in swims)
+        older = [time_to_seconds(s["time"]) or 9e9 for s in swims if s["date"] <= year_ago]
+        change = ""
+        if older:
+            d = best - min(older)
+            change = "no change" if round(d, 2) == 0 else f"{d:+.2f}s"
+            color = "#15803d" if round(d, 2) < 0 else "#6b7280"
+            change = f"<span style='color:{color};font-weight:700;'>{change}</span>"
+        short = _html.escape(ev.replace(" Y ", " ").replace(" L ", " LCM ").replace(" S ", " SCM "))
+        inputs.append(f"<input type='radio' name='ptab' id='pt{i}'{' checked' if i == 0 else ''}>")
+        labels.append(f"<label for='pt{i}'>{short}{(' ' + change) if change else ''}</label>")
+        panels.append(f"<div class='ppanel' id='pp{i}'>{render_progress_chart(ev, swims)}</div>")
+        rules.append(f"#pt{i}:checked~.ptabs label[for=pt{i}]{{background:#4338ca;color:#fff;border-color:#4338ca}}"
+                     f"#pt{i}:checked~.ptabs label[for=pt{i}] span{{color:#fff!important}}"
+                     f"#pt{i}:checked~.ppanels #pp{i}{{display:block}}")
+    style = (
+        "<style>.progress-tabs>input{position:absolute;opacity:0;pointer-events:none}"
+        ".ptabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}"
+        ".ptabs label{cursor:pointer;border:1px solid #d1d5db;border-radius:999px;padding:5px 11px;font-size:13px;background:#fff}"
+        ".ptabs label span{font-size:12px}.ppanel{display:none;max-width:640px}"
+        + "".join(rules)
+        + "</style>"
+    )
     return (
         f"<h2 id='progress'>Progress by Event (Official Pacific Swimming Results)</h2>"
-        f"<div class='muted small' style='margin-bottom:8px;'>Each dot is {first_name}'s fastest official swim that day. "
-        f"Higher on the chart is faster. Hover a dot for the meet. Yards and meters are kept separate.</div>"
-        f"<div class='grid-4' style='grid-template-columns:repeat(auto-fill,minmax(280px,1fr));'>{''.join(charts)}</div>"
+        f"<div class='muted small' style='margin-bottom:8px;'>Pick an event. The figure on each button is the change in "
+        f"{first_name}'s best official time over the last year. Each dot is his fastest official swim that day; higher is faster. "
+        f"Tap a dot for the meet.</div>"
+        f"{style}<div class='progress-tabs'>{''.join(inputs)}<div class='ptabs'>{''.join(labels)}</div>"
+        f"<div class='ppanels'>{''.join(panels)}</div></div>"
     )
 
 
@@ -1987,8 +2018,7 @@ def render_college_depth(
         if not r["self"] and r["t1"] and rows and any(x["self"] for x in rows):
             me = next(x for x in rows if x["self"])
             if me["t1"]:
-                d = me["t1"] - r["t1"]
-                gap = f"<span class='{'warn' if d > 0 else ''}' style='{'' if d > 0 else 'color:#15803d;font-weight:700;'}'>{'+' if d > 0 else ''}{d:.2f}s</span>"
+                gap = gap_badge(r["t1"] - me["t1"])
         name = _html.escape(r["name"]) + (" (incoming)" if r["self"] or r.get("incoming") else "")
         trs.append(
             f"<tr class='{'highlight-row' if r['self'] else ''}'><td>#{i}</td><td>{name}</td><td>{r['class']}</td>"
@@ -2000,9 +2030,9 @@ def render_college_depth(
         f"<div class='muted' style='margin-bottom:8px;'>Projected {gy}&ndash;{str(gy + 1)[-2:]} {stroke.lower()}stroke group from the official roster, "
         f"plus announced incoming freshmen, with each swimmer's fastest {ev1.replace(' Y ', ' ')} and {ev2.replace(' Y ', ' ')} in results posted on the team site or their commitment article.{gone_txt}</div>"
         f"<div class='table-wrap'><table><thead><tr><th>Rank</th><th>Swimmer</th><th>Class ({str(gy)[-2:]}&ndash;{str(gy + 1)[-2:]})</th>"
-        f"<th>{ev1.replace(' Y ', ' ')}</th><th>{ev2.replace(' Y ', ' ')}</th><th>{first}'s gap (100)</th></tr></thead>"
+        f"<th>{ev1.replace(' Y ', ' ')}</th><th>{ev2.replace(' Y ', ' ')}</th><th>Gap vs. {first} (100)</th></tr></thead>"
         f"<tbody>{''.join(trs)}</tbody></table></div>"
-        f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Times will change before {gy}.</div>"
+        f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Gap is their time minus {first}'s: orange means faster than {first}. Times will change before {gy}.</div>"
     )
 
 
@@ -2692,9 +2722,29 @@ def event_outlook(
                 cut_when = (today + timedelta(days=365 * years)).strftime("%b %Y") if years <= 2.5 else "more than 2 years at this pace"
             else:
                 cut_when = "no best-time gain in the last year"
+        # Why a cell is empty, in a few words.
+        mon = lambda d: d.strftime("%b %Y")  # noqa: E731
+        unrested_dates = [d for d, _, c in swims if not c]
+        champs = [d for d, _, c in swims if c]
+        why = {
+            "gain": "" if older else f"first swum {mon(min(d for d, _, _ in swims))}",
+            "unrested": (
+                "" if unrested_change is not None
+                else (f"no in-season swim since {mon(max(unrested_dates))}" if unrested_dates and not recent_unrested
+                      else ("no in-season swims" if not unrested_dates else "none a year ago"))
+            ),
+            "taper": (
+                "" if taper_pct is not None
+                else ("no championship swim" if not champs
+                      else ("no in-season swim before champs"
+                            if not any(0 < (cd - ud).days <= 90 for cd in champs for ud in unrested_dates)
+                            else "champs not faster than in-season"))
+            ),
+            "target": "" if taper_target else ("needs a taper drop" if taper_pct is None else "no recent in-season swim"),
+        }
         rows.append({
             "event": ev, "pb": pb, "swims": len(swims), "taper_pct": taper_pct, "taper_target": taper_target,
-            "unrested_change": unrested_change, "gain": gain, "next_cut": next_cut, "cut_when": cut_when,
+            "unrested_change": unrested_change, "gain": gain, "next_cut": next_cut, "cut_when": cut_when, "why": why,
         })
     rows.sort(key=lambda r: -r["swims"])
     return rows
@@ -2705,24 +2755,30 @@ def render_outlook(rows: list[dict[str, Any]]) -> str:
     if not rows:
         return ""
 
-    def signed(v: float | None) -> str:
+    def signed(v: float | None, why: str = "") -> str:
         if v is None:
-            return "—"
+            return blank(why)
+        if round(v, 2) == 0:
+            return "<span class='muted'>no change</span>"
         color = "#15803d" if v < 0 else "#b45309"
         return f"<span style='color:{color};font-weight:700;'>{v:+.2f}s</span>"
 
+    def blank(why: str) -> str:
+        return f"<span class='muted' style='font-family:inherit;font-size:12px;'>{why}</span>" if why else "—"
+
     trs = []
     for r in rows:
-        gain = signed(-r["gain"]) if r["gain"] is not None else "—"
-        taper = f"{r['taper_pct'] * 100:.1f}%" if r["taper_pct"] is not None else "—"
-        target = _fmt_secs(r["taper_target"]) if r["taper_target"] else "—"
+        why = r.get("why", {})
+        gain = signed(-r["gain"]) if r["gain"] is not None else blank(why.get("gain", ""))
+        taper = f"{r['taper_pct'] * 100:.1f}%" if r["taper_pct"] is not None else blank(why.get("taper", ""))
+        target = _fmt_secs(r["taper_target"]) if r["taper_target"] else blank(why.get("target", ""))
         cut = (
             f"{r['next_cut'][1]} ({_fmt_secs(r['next_cut'][0])})<div class='muted'>{r['cut_when'] or 'needs a year of results'}</div>"
             if r["next_cut"] else "<span class='muted'>all tracked cuts made</span>"
         )
         trs.append(
             f"<tr><td><strong>{r['event']}</strong></td><td class='mono'>{_fmt_secs(r['pb'])}</td><td class='mono'>{gain}</td>"
-            f"<td class='mono'>{signed(r['unrested_change'])}</td><td class='mono'>{taper}</td><td class='mono'>{target}</td><td>{cut}</td></tr>"
+            f"<td class='mono'>{signed(r['unrested_change'], why.get('unrested', ''))}</td><td class='mono'>{taper}</td><td class='mono'>{target}</td><td>{cut}</td></tr>"
         )
     return (
         "<div class='small' style='font-weight:700;margin:12px 0 6px;'>Outlook by event</div>"
@@ -2811,6 +2867,16 @@ def render_progress_bar(label: str, cut_str: str, pb_sec: float, start_sec: floa
     """
 
 
+def gap_badge(delta: float) -> str:
+    """Their time minus the swimmer's, the same way in every table: orange and minus when
+    they are faster, green and plus when the swimmer is."""
+    if round(delta, 2) < 0:
+        return f"<span class='warn'>{delta:.2f}s</span>"
+    if round(delta, 2) > 0:
+        return f"<span style='color:#15803d;font-weight:700;'>+{delta:.2f}s</span>"
+    return "<span class='muted'>TIE (0.00s)</span>"
+
+
 def render_competition_table_rows(
     window_rows: list[dict[str, Any]],
     empty_msg: str,
@@ -2822,12 +2888,8 @@ def render_competition_table_rows(
     for r in window_rows:
         if r["is_self"]:
             delta_badge = "<span class='badge badge-blue'>YOU</span>"
-        elif r["delta_sec"] < 0:
-            delta_badge = f"<span class='warn'>{r['delta_sec']:.2f}s</span>"
-        elif r["delta_sec"] > 0:
-            delta_badge = f"<span style='color:#15803d;font-weight:700;'>+{r['delta_sec']:.2f}s</span>"
         else:
-            delta_badge = "<span class='muted'>TIE (0.00s)</span>"
+            delta_badge = gap_badge(r["delta_sec"])
 
         linked_name = render_swimmer_link(r["name"], id_cache, explicit_id=r.get("swimcloud_id"), bold=True)
         out.append(
@@ -3978,7 +4040,7 @@ def main() -> None:
                 swimcloud_ok=live_ok,
                 rank_line=rank_summary(class_rank, state_rank, class_year, state_code, smu_usa_rank, primary_scy_ev, age_group),
                 pi_is_estimate=official_pi is None,
-                progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0]),
+                progress_html=render_progress_section(progress_series(pacswim_cache), swimmer["name"].split()[0], primary_scy_ev),
                 latest_meet=latest_meet_html(pacswim_cache, current_pbs),
                 college_cache=college_cache,
                 official_swims=[sw for m in pacswim_cache.get("seen", {}).values() for sw in m.get("swims", [])],
