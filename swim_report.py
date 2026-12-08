@@ -39,7 +39,7 @@ PACSWIM_ROOT = "https://www.pacswim.org"
 PACSWIM_CACHE_FILE = Path("data") / "pacswim_cache.json"
 SCOREMEUP_BASE = f"{SCOREMEUP_ROOT}/countries/USA/rankings"
 PSU_NEWS_URL = "https://gopsusports.com/sports/mens-swimming-and-diving/news"
-SWIMSWAM_PSU_RSS = "https://swimswam.com/tag/penn-state-swimming-and-diving/feed/"
+SWIMSWAM_PSU_RSS_FEEDS = ["https://swimswam.com/tag/penn-state/feed/", "https://swimswam.com/tag/penn-state-nittany-lions/feed/"]
 SWIMSWAM_BIGTEN_RSS = "https://swimswam.com/tag/big-ten/feed/"
 SWIMSWAM_RECRUITING_RSS = "https://swimswam.com/tag/college-recruiting/feed/"
 
@@ -2299,41 +2299,101 @@ def render_incoming_class(commit: str, cache: dict[str, Any], swimmer: dict[str,
     )
 
 
-def scrape_gopsusports_mens_news(page: Any) -> list[dict[str, str]]:
-    official_items: list[dict[str, str]] = []
+def scrape_gopsusports_mens_news(page: Any) -> list[dict[str, Any]]:
+    """Men's swimming stories from the team site. Story links look like /news/2026/11/20/<slug>."""
+    official_items: list[dict[str, Any]] = []
     try:
         page.goto(PSU_NEWS_URL, wait_until="domcontentloaded", timeout=18000)
         page.wait_for_timeout(2200)
         soup = BeautifulSoup(page.content(), "lxml")
         seen_urls: set[str] = set()
-        for a in soup.select("a[href*='/sports/mens-swimming-and-diving/news/']"):
+        for a in soup.select("a[href*='/news/20']"):
             href = a.get("href", "").strip()
-            if not href or href.rstrip("/") == "/sports/mens-swimming-and-diving/news":
-                continue
             full_url = href if href.startswith("http") else f"https://gopsusports.com{href}"
-            if full_url in seen_urls:
-                continue
-            m_year = re.search(r"/news/(20\d{2})/", full_url)
-            if m_year and int(m_year.group(1)) < (date.today().year - 1):
+            m_date = re.search(r"/news/(20\d{2})/(\d{1,2})/(\d{1,2})/", full_url)
+            if not m_date or full_url in seen_urls or not re.search(r"swim|diving", full_url, re.I):
                 continue
             title = a.get_text(" ", strip=True)
             if len(title) < 20 or title.lower().startswith("read more"):
+                continue
+            pub = datetime(int(m_date.group(1)), int(m_date.group(2)), int(m_date.group(3)), 12, tzinfo=timezone.utc)
+            if pub < datetime.now(timezone.utc) - timedelta(days=NEWS_MAX_AGE_DAYS):
                 continue
             seen_urls.add(full_url)
             official_items.append(
                 {
                     "title": title,
                     "link": full_url,
-                    "date": "GoPSUsports",
+                    "date": pub.strftime("%b %d, %Y"),
                     "summary": "Official Penn State Men's Swimming & Diving release.",
+                    "sort_ts": pub.timestamp(),
+                    "tag": "Penn State",
                 }
             )
-            if len(official_items) >= 4:
-                break
     except Exception as exc:
         print(f"[WARN] GoPSUsports news scrape skipped: {exc}", flush=True)
     print(f"[INFO] GoPSUsports: {len(official_items)} news items", flush=True)
     return official_items
+
+
+def news_relevance(item: dict[str, Any], swimmer: dict[str, Any], classmates: list[str]) -> str:
+    """Why a story matters to this swimmer, or '' when it doesn't."""
+    text = f" {item['title']} {item.get('summary', '')} ".lower().replace("’", "'")
+    commit = (swimmer.get("college_commit") or "").lower()
+    name = swimmer.get("name", "").lower()
+    club = (swimmer.get("club") or "").lower()
+    if name and name in text:
+        return swimmer["name"].split()[0]
+    if any(c.lower() in text for c in classmates):
+        return "Classmate"
+    if commit and (commit in text or (commit == "penn state" and "nittany" in text)):
+        return commit.title() if commit != "penn state" else "Penn State"
+    if "big ten" in text or "b1g" in text:
+        return "Big Ten"
+    if club and len(club) > 3 and club in text:
+        return "Club"
+    if re.search(r"breaststroke|breaststroker", text):
+        return "Breaststroke"
+    if "pacific swimming" in text:
+        return "Pacific Swimming"
+    return ""
+
+
+def gather_news(
+    swimmer: dict[str, Any], gender: str, official: list[dict[str, Any]], college_cache: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """Only stories tied to the swimmer, his college, its conference, his stroke or his club."""
+    classmates = [rec["name"] for rec in (college_cache or {}).get("commits", {}).values()]
+    feeds = [SWIMSWAM_MAIN_RSS, SWIMSWAM_RECRUITING_RSS]
+    if swimmer.get("college_commit") == "Penn State":
+        feeds = SWIMSWAM_PSU_RSS_FEEDS + [SWIMSWAM_BIGTEN_RSS] + feeds
+    pool: list[dict[str, Any]] = list(official)
+    for feed in feeds:
+        pool.extend(fetch_rss_items(feed, gender=gender, max_items=60))
+    cutoff = datetime.now(timezone.utc) - timedelta(days=NEWS_MAX_AGE_DAYS)
+    for rec in (college_cache or {}).get("commits", {}).values():
+        for art in rec.get("articles", []):
+            try:
+                pub = datetime.fromisoformat(art["date"]).replace(tzinfo=timezone.utc)
+            except (KeyError, ValueError):
+                continue
+            if pub >= cutoff:
+                pool.append({"title": art["title"], "link": art["link"], "date": pub.strftime("%b %d, %Y"),
+                             "summary": f"{rec['name']} commits to {swimmer.get('college_commit', '')} for fall {swimmer.get('grad_year', '')}.",
+                             "sort_ts": pub.timestamp(), "tag": "Classmate"})
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in sorted(pool, key=lambda x: x.get("sort_ts", 0), reverse=True):
+        key = re.sub(r"\W+", " ", item["title"].lower()).strip()
+        if key in seen:
+            continue
+        tag = item.get("tag") or news_relevance(item, swimmer, classmates)
+        if not tag:
+            continue
+        seen.add(key)
+        out.append({**item, "tag": tag})
+    print(f"[INFO] News: {len(out)} relevant of {len(pool)} stories", flush=True)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -3053,9 +3113,9 @@ def build_web_dashboard(
         """
 
     news_html = "".join(
-        f"<li><a href='{n['link']}' target='_blank' rel='noopener noreferrer'>{n['title']}</a> <span class='muted'>({n['date']})</span><div class='muted'>{n['summary']}</div></li>"
+        f"<li><span class='badge badge-blue'>{n.get('tag', '')}</span> <a href='{n['link']}' target='_blank' rel='noopener noreferrer'>{n['title']}</a> <span class='muted'>({n['date']})</span><div class='muted'>{n['summary']}</div></li>"
         for n in news_items
-    ) or f"<li class='muted'>No new swimming headlines matched in the last {NEWS_MAX_AGE_DAYS} days.</li>"
+    ) or f"<li class='muted'>No Penn State, Big Ten, breaststroke or club news in the last {NEWS_MAX_AGE_DAYS} days.</li>"
 
     slot_cards = "".join(
         f"<div class='stat'><div class='lbl'>Slot #{s['slot']} ({s['weight']} Weight)</div><div class='val' style='font-size:17px;'>{s['event']}</div>"
@@ -3898,28 +3958,8 @@ def main() -> None:
             elif official_pi is None or prev_official_pi is None:
                 detected_changes.pop("pi", None)
 
-            rss_recruiting = fetch_rss_items(SWIMSWAM_RECRUITING_RSS, gender=gender, max_items=40)
-            keywords = [swimmer["name"].lower(), str(swimmer.get("grad_year", "")), lsc.lower(), swimmer.get("club", "").lower()]
-            if swimmer.get("college_commit"):
-                keywords.append(swimmer["college_commit"].lower())
-            matched_news = [n for n in rss_recruiting if any(k and k in f"{n['title']} {n['summary']}".lower() for k in keywords)]
-
-            combined_news: list[dict[str, str]] = []
-            if swimmer.get("college_commit") == "Penn State" and gender == "M":
-                combined_news.extend(official_psu_news)
-                rss_psu = fetch_rss_items(SWIMSWAM_PSU_RSS, gender="M", max_items=20)
-                rss_bigten = fetch_rss_items(SWIMSWAM_BIGTEN_RSS, gender="M", max_items=25, required_keywords=["penn state", "nittany"])
-                combined_news.extend(sorted(rss_psu + rss_bigten, key=lambda x: x["sort_ts"], reverse=True))
-            combined_news.extend(matched_news or rss_recruiting[:3])
-            if not combined_news:
-                combined_news.extend(fetch_rss_items(SWIMSWAM_MAIN_RSS, gender=gender, max_items=30)[:5])
-
-            seen_titles: set[str] = set()
-            deduped_news: list[dict[str, str]] = []
-            for item in combined_news:
-                if item["title"].lower() not in seen_titles:
-                    seen_titles.add(item["title"].lower())
-                    deduped_news.append(item)
+            psu_official = official_psu_news if swimmer.get("college_commit") == "Penn State" and gender == "M" else []
+            deduped_news = gather_news(swimmer, gender, psu_official, college_cache)
 
             html = build_web_dashboard(
                 swimmer=swimmer,
@@ -3930,7 +3970,7 @@ def main() -> None:
                 lsc_window=lsc_window,
                 radar_older=radar_older,
                 recent_meets=recent_meets,
-                news_items=deduped_news[:5],
+                news_items=deduped_news[:8],
                 pi_info=pi_info,
                 current_pi=current_pi,
                 data_source_label=source_label,
