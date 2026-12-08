@@ -1951,6 +1951,12 @@ def college_depth_rows(
         parts = p["name"].split()
         times = next((best[k] for k in best if k[1] == parts[0][:1].lower() and k[0] in [x.lower() for x in parts[1:]]), {})
         rows.append({"name": p["name"], "class": CLASS_NAMES.get(cls_then, ""), "t1": times.get(ev1), "t2": times.get(ev2), "self": False})
+    for rec in cache.get("commits", {}).values():
+        pbs = recruit_best_times(rec)
+        t1 = time_to_seconds(pbs.get(ev1, {}).get("time", ""))
+        t2 = time_to_seconds(pbs.get(ev2, {}).get("time", ""))
+        if t1 or t2:
+            rows.append({"name": rec["name"], "class": "Freshman", "self": False, "incoming": True, "t1": t1, "t2": t2})
     rows.append({
         "name": swimmer["name"], "class": "Freshman", "self": True,
         "t1": time_to_seconds(current_pbs.get(ev1, {}).get("time", "")),
@@ -1983,7 +1989,7 @@ def render_college_depth(
             if me["t1"]:
                 d = me["t1"] - r["t1"]
                 gap = f"<span class='{'warn' if d > 0 else ''}' style='{'' if d > 0 else 'color:#15803d;font-weight:700;'}'>{'+' if d > 0 else ''}{d:.2f}s</span>"
-        name = _html.escape(r["name"]) + (" (incoming)" if r["self"] else "")
+        name = _html.escape(r["name"]) + (" (incoming)" if r["self"] or r.get("incoming") else "")
         trs.append(
             f"<tr class='{'highlight-row' if r['self'] else ''}'><td>#{i}</td><td>{name}</td><td>{r['class']}</td>"
             f"<td class='mono'>{t1}</td><td class='mono'>{t2}</td><td class='mono'>{gap or (you_badge if r['self'] else '—')}</td></tr>"
@@ -1992,11 +1998,304 @@ def render_college_depth(
     return (
         f"<h2 id='college'>{_html.escape(commit)} Men's Swimming: Where {first} Fits in Fall {gy}</h2>"
         f"<div class='muted' style='margin-bottom:8px;'>Projected {gy}&ndash;{str(gy + 1)[-2:]} {stroke.lower()}stroke group from the official roster, "
-        f"with each swimmer's fastest {ev1.replace(' Y ', ' ')} and {ev2.replace(' Y ', ' ')} in results posted on the team site.{gone_txt}</div>"
+        f"plus announced incoming freshmen, with each swimmer's fastest {ev1.replace(' Y ', ' ')} and {ev2.replace(' Y ', ' ')} in results posted on the team site or their commitment article.{gone_txt}</div>"
         f"<div class='table-wrap'><table><thead><tr><th>Rank</th><th>Swimmer</th><th>Class ({str(gy)[-2:]}&ndash;{str(gy + 1)[-2:]})</th>"
         f"<th>{ev1.replace(' Y ', ' ')}</th><th>{ev2.replace(' Y ', ' ')}</th><th>{first}'s gap (100)</th></tr></thead>"
         f"<tbody>{''.join(trs)}</tbody></table></div>"
         f"<div class='muted'>College times are from this and last season, swum in college. {first}'s are his club best times. Times will change before {gy}.</div>"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Incoming college class ( verbal commitment articles on SwimSwam and Swimming World )
+# ---------------------------------------------------------------------------
+COMMIT_SEARCH_SOURCES = (
+    ("swimmingworld", "json", "https://www.swimmingworldmagazine.com/news/wp-json/wp/v2/posts?search={q}&per_page=50&_fields=date,link,title,content"),
+    ("swimswam", "json", "https://swimswam.com/wp-json/wp/v2/posts?search={q}&per_page=50&_fields=date,link,title,content"),
+    ("swimswam", "rss", "https://swimswam.com/?s={q}&feed=rss2"),
+)
+COMMIT_TITLE_WORDS = ("verbal", "commit", "pledge", "picks up", "lands", "earns", "kicks off", "joins", "adds")
+NAME_STOPWORDS = {
+    "Penn", "State", "State's", "State’s", "Class", "Of", "Fall", "For", "To", "From", "The", "With", "And", "In",
+    "European", "Junior", "Juniors", "Championships", "Championship", "Finalist", "Qualifier", "Summer", "Winter",
+    "Sectionals", "Sectional", "Distance", "Ace", "Verbal", "Verbals", "Pledge", "Pledges", "Commits", "Commit",
+    "Sends", "Lends", "Gives", "Earns", "Splashes", "Into", "Recruiting", "Picks", "Up", "Kicks", "Off", "Lands",
+    "National", "Nationals", "Champion", "High", "School", "Futures", "Olympic", "Trials", "Big", "Ten", "Nittany",
+    "Lions", "Breaststroker", "Freestyler", "Backstroker", "Butterflier", "IMer", "Sprinter", "Swimmer", "Top",
+    "US", "USA", "Open", "Club", "YMCA", "State", "Speedo", "Joins", "Adds", "Announces", "Head", "Coach",
+}
+ARTICLE_TIME_RE = re.compile(
+    r"\b(50|100|200|400|500|800|1000|1500|1650)\s*(?:y(?:ard)?s?\s+|m\s+)?(free(?:style)?|back(?:stroke)?|breast(?:stroke)?|fly|butterfly|im|i\.m\.)\b(.*)",
+    re.I,
+)
+ARTICLE_STROKES = {"free": "Free", "back": "Back", "breast": "Breast", "fly": "Fly", "butterfly": "Fly", "im": "IM", "i.m.": "IM"}
+
+
+def _http_get(url: str, timeout: int = 20) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SwimDigestBot/2.0)"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def _plain_text(html_text: str) -> str:
+    import html as _html
+
+    return _html.unescape(BeautifulSoup(html_text or "", "lxml").get_text("\n", strip=True))
+
+
+def search_commit_articles(commit: str, entry_year: int) -> list[dict[str, str]]:
+    """Recruiting articles that mention the school and the entering year, from each news site."""
+    queries = [f"{commit} {entry_year}", f"{commit} class of {entry_year + 4}"]
+    found: dict[str, dict[str, str]] = {}
+    for source, kind, template in COMMIT_SEARCH_SOURCES:
+        count = 0
+        for q in queries:
+            url = template.format(q=urllib.parse.quote_plus(q))
+            try:
+                body = _http_get(url)
+                if kind == "json":
+                    posts = json.loads(body)
+                    items = [
+                        {"title": _plain_text(p["title"]["rendered"]), "link": p["link"], "date": p["date"][:10],
+                         "text": _plain_text(p["content"]["rendered"])}
+                        for p in posts if isinstance(p, dict)
+                    ]
+                else:
+                    root = ET.fromstring(body)
+                    items = []
+                    for it in root.findall(".//item"):
+                        content = it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or it.findtext("description") or ""
+                        try:
+                            when = parsedate_to_datetime(it.findtext("pubDate") or "").date().isoformat()
+                        except Exception:
+                            when = ""
+                        items.append({"title": _plain_text(it.findtext("title") or ""), "link": (it.findtext("link") or "").strip(),
+                                      "date": when, "text": _plain_text(content)})
+            except Exception as exc:
+                print(f"[WARN] {source} search skipped ( {kind}, '{q}' ): {type(exc).__name__}: {exc}", flush=True)
+                continue
+            for item in items:
+                if item["link"] and item["link"] not in found:
+                    item["source"] = source
+                    found[item["link"]] = item
+                    count += 1
+        print(f"[INFO] {source} {kind} search: {count} articles", flush=True)
+    return list(found.values())
+
+
+def is_commit_article(title: str, text: str, commit: str, entry_year: int, gender: str) -> bool:
+    t = title.replace("’", "'").lower()
+    if commit.lower() not in t or not any(w in t for w in COMMIT_TITLE_WORDS):
+        return False
+    body = f"{t} {text.replace('’', chr(39)).lower()[:3000]}"
+    nxt = f"{(entry_year + 1) % 100:02d}"
+    year_marks = (
+        f"class of {entry_year + 4}", f"fall {entry_year}", f"fall of {entry_year}", f"{entry_year}-{nxt}",
+        f"{entry_year} verbal", f"{entry_year} pledge", f"{entry_year} commit", f"{entry_year} recruiting",
+    )
+    if not any(m in body for m in year_marks):
+        return False
+    return is_gender_matched_article(title, text[:2000], [], gender)
+
+
+def extract_recruit_name(title: str, text: str) -> str:
+    """The pair of capitalized title words that the article body repeats most."""
+    words = [w.strip(",:;()!?\"") for w in title.replace("’", "'").split()]
+    body = text.replace("’", "'")
+    best, best_score = "", 0
+    for a, b in zip(words, words[1:]):
+        if not (a[:1].isupper() and b[:1].isupper()) or a in NAME_STOPWORDS or b in NAME_STOPWORDS:
+            continue
+        if not re.fullmatch(r"[A-Z][\w'\-.]+", a) or not re.fullmatch(r"[A-Z][\w'\-.]+", b) or any(c.isdigit() for c in a + b):
+            continue
+        full = body.count(f"{a} {b}")
+        if text and not full:
+            continue
+        score = full * 3 + body.count(b)
+        if score > best_score:
+            best, best_score = f"{a} {b}", score
+    return best
+
+
+def parse_article_times(text: str) -> dict[str, str]:
+    """Short course yards best times listed in a commitment article."""
+    out: dict[str, str] = {}
+    section = "SCY"
+    for raw in text.splitlines():
+        line = raw.strip()
+        low = line.lower()
+        m = ARTICLE_TIME_RE.search(line)
+        if not m:
+            if re.search(r"\b(lcm|long course|scm|short course meters)\b", low):
+                section = "other"
+            elif re.search(r"\b(scy|yards|short course yards)\b", low):
+                section = "SCY"
+            continue
+        dist, stroke, rest = m.group(1), ARTICLE_STROKES[_stroke_key(m.group(2))], m.group(3)
+        tagged = re.findall(r"((?:\d{1,2}:)?\d{2}\.\d{2})\s*\(?\s*(SCY|LCM|SCM|Y|L|S)?\b", rest)
+        pick = next((t for t, c in tagged if c in ("SCY", "Y")), None)
+        if pick is None:
+            if section != "SCY" or any(c for _, c in tagged):
+                continue
+            pick = tagged[0][0] if tagged else None
+        if pick is None:
+            continue
+        if stroke == "Free":
+            dist = {"400": "500", "800": "1000", "1500": "1650"}.get(dist, dist)  # metric distances convert to the yards event
+        ev = f"{dist} Y {stroke}"
+        sec = time_to_seconds(pick)
+        if sec and (ev not in out or sec < (time_to_seconds(out[ev]) or 9e9)):
+            out[ev] = pick
+    return out
+
+
+def _stroke_key(word: str) -> str:
+    w = word.lower()
+    for key in ("breast", "back", "free", "fly", "butterfly"):
+        if w.startswith(key):
+            return "fly" if key == "butterfly" else key
+    return "im"
+
+
+def _name_slug(name: str) -> str:
+    import unicodedata
+
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")
+
+
+def scoremeup_matches_article(smu_times: dict[str, dict[str, Any]], article_times: dict[str, str]) -> bool:
+    """ScoreMeUp's page is the same swimmer if a best time there is at or just under one in the article."""
+    for ev, t in article_times.items():
+        a = time_to_seconds(t)
+        s = time_to_seconds((smu_times.get(ev) or {}).get("time", ""))
+        if a and s and a * 0.95 <= s <= a + 0.01:
+            return True
+    return False
+
+
+def fetch_incoming_class(page: Any, commit: str, swimmer: dict[str, Any], cache: dict[str, Any], today: date) -> None:
+    """Keep cache['commits'] up to date with announced verbal commitments for the swimmer's entering year."""
+    entry_year = int(swimmer.get("grad_year") or today.year)
+    gender = swimmer.get("gender", "M").upper()
+    commits = cache.setdefault("commits", {})
+    me = swimmer["name"].lower()
+    try:
+        for art in search_commit_articles(commit, entry_year):
+            if not is_commit_article(art["title"], art["text"], commit, entry_year, gender):
+                continue
+            name = extract_recruit_name(art["title"], art["text"])
+            if not name or name.lower() == me:
+                continue
+            key = name.lower()
+            rec = commits.setdefault(key, {"name": name, "articles": [], "article_times": {}})
+            if art["link"] not in [a["link"] for a in rec["articles"]]:
+                rec["articles"].append({"title": art["title"], "link": art["link"], "date": art["date"], "source": art["source"]})
+            rec["articles"].sort(key=lambda a: a["date"] or "9999")
+            rec["announced"] = rec["articles"][0]["date"]
+            for ev, t in parse_article_times(art["text"]).items():
+                old = time_to_seconds(rec["article_times"].get(ev, ""))
+                if old is None or (time_to_seconds(t) or 9e9) < old:
+                    rec["article_times"][ev] = t
+    except Exception as exc:
+        print(f"[WARN] commit article search failed: {type(exc).__name__}: {exc}", flush=True)
+    for rec in commits.values():
+        checked = rec.get("scoremeup_checked", "")
+        if checked and (today - date.fromisoformat(checked)).days < 3:
+            continue
+        rec["scoremeup_checked"] = today.isoformat()
+        if not rec.get("article_times"):
+            continue
+        smu = fetch_scoremeup_swimmer(page, _name_slug(rec["name"]))
+        if smu["ok"] and scoremeup_matches_article(smu["times"], rec["article_times"]):
+            rec["scoremeup_times"] = {ev: v["time"] for ev, v in smu["times"].items() if " Y " in ev}
+    print(f"[OK] {commit} incoming {entry_year} class: {len(commits)} announced commitments", flush=True)
+
+
+def recruit_best_times(rec: dict[str, Any]) -> dict[str, dict[str, str]]:
+    return fastest_pbs({ev: {"time": t} for ev, t in rec.get("article_times", {}).items()},
+                       {ev: {"time": t} for ev, t in rec.get("scoremeup_times", {}).items()})
+
+
+def top_two_points(pbs: dict[str, dict[str, str]], gender: str) -> tuple[float | None, list[dict[str, Any]]]:
+    """Average power points of the best two events ( same points as the Recruiting Index; lower is better )."""
+    ranked = [r for r in calculate_power_index(pbs, gender)["ranked_distinct"] if r["points"] < 100]
+    if len(ranked) < 2:
+        return None, ranked
+    return round((ranked[0]["points"] + ranked[1]["points"]) / 2, 2), ranked
+
+
+def specialty_label(event: str) -> str:
+    dist, _, stroke = event.split()
+    d = int(dist)
+    if stroke == "Free":
+        return "Distance free" if d >= 500 else ("Sprint free" if d <= 100 else "Middle free")
+    return {"Breast": "Breaststroke", "Back": "Backstroke", "Fly": "Butterfly", "IM": "IM"}[stroke]
+
+
+def incoming_class_rows(cache: dict[str, Any], swimmer: dict[str, Any], current_pbs: dict[str, dict[str, str]]) -> list[dict[str, Any]]:
+    gender = swimmer.get("gender", "M").upper()
+    rows = []
+    for rec in cache.get("commits", {}).values():
+        pbs = recruit_best_times(rec)
+        score, ranked = top_two_points(pbs, gender)
+        rows.append({"name": rec["name"], "self": False, "score": score, "ranked": ranked, "pbs": pbs,
+                     "announced": rec.get("announced", ""), "article": rec["articles"][0] if rec.get("articles") else None})
+    mine = {ev: v for ev, v in current_pbs.items() if " Y " in ev}
+    score, ranked = top_two_points(mine, gender)
+    rows.append({"name": swimmer["name"], "self": True, "score": score, "ranked": ranked, "pbs": mine, "announced": "", "article": None})
+    rows.sort(key=lambda r: (r["score"] is None, r["score"] or 0.0))
+    return rows
+
+
+def render_incoming_class(commit: str, cache: dict[str, Any], swimmer: dict[str, Any], current_pbs: dict[str, dict[str, str]], stroke: str) -> str:
+    import html as _html
+
+    if not cache.get("commits"):
+        return ""
+    rows = incoming_class_rows(cache, swimmer, current_pbs)
+    gy = int(swimmer.get("grad_year") or 0)
+    first = swimmer["name"].split()[0]
+    n_others = len(rows) - 1
+    my_rank = next(i for i, r in enumerate(rows, 1) if r["self"])
+    trs = []
+    for i, r in enumerate(rows, 1):
+        events = ", ".join(f"{_html.escape(x['event'].replace(' Y ', ' '))} {x['time']}" for x in r["ranked"][:3]) or "No times listed yet"
+        focus = specialty_label(r["ranked"][0]["event"]) if r["ranked"] else "—"
+        score = f"{r['score']:.2f}" if r["score"] is not None else "—"
+        if r["article"]:
+            src = "SwimSwam" if r["article"]["source"] == "swimswam" else "Swimming World"
+            when = r["announced"] and datetime.fromisoformat(r["announced"]).strftime("%b %Y")
+            link = f"<a href='{_html.escape(r['article']['link'])}' target='_blank' rel='noopener'>{src}</a>{(' · ' + when) if when else ''}"
+        else:
+            link = "<span class='badge badge-blue'>YOU</span>"
+        trs.append(
+            f"<tr class='{'highlight-row' if r['self'] else ''}'><td>{i if r['score'] is not None else '—'}</td><td>{_html.escape(r['name'])}</td>"
+            f"<td>{focus}</td><td class='mono'>{events}</td><td class='mono'>{score}</td><td>{link}</td></tr>"
+        )
+    same_stroke = [r for r in rows if not r["self"] and r["ranked"] and r["ranked"][0]["event"].endswith(stroke)]
+    mix: dict[str, int] = {}
+    for r in rows:
+        if r["ranked"]:
+            lbl = specialty_label(r["ranked"][0]["event"])
+            mix[lbl] = mix.get(lbl, 0) + 1
+    notes = [f"{n_others} other {'man has' if n_others == 1 else 'men have'} announced a verbal commitment to {_html.escape(commit)} for fall {gy} so far."]
+    if rows[my_rank - 1]["score"] is not None:
+        notes.append(f"On their best two events, {first} ranks #{my_rank} of {len(rows)} in the class.")
+    if same_stroke:
+        notes.append(f"{stroke}stroke classmates: {', '.join(_html.escape(r['name']) for r in same_stroke)}. They also appear in the depth chart above.")
+    else:
+        notes.append(f"No other {stroke.lower()}stroker has announced yet, so {first} is the class's only {stroke.lower()} specialist for now.")
+    if mix:
+        notes.append("Class mix by top event: " + ", ".join(f"{k} {v}" for k, v in sorted(mix.items(), key=lambda kv: -kv[1])) + ".")
+    return (
+        f"<h3 id='classmates' style='margin-top:22px;'>Incoming Class of {gy + 4}: {first}'s Future Classmates</h3>"
+        f"<div class='callout' style='line-height:1.6;'>{' '.join(notes)}</div>"
+        f"<div class='table-wrap'><table><thead><tr><th>Rank</th><th>Swimmer</th><th>Focus</th><th>Best yards times</th>"
+        f"<th>Points (best 2)</th><th>Announced</th></tr></thead><tbody>{''.join(trs)}</tbody></table></div>"
+        f"<div class='muted'>Found automatically in SwimSwam and Swimming World commitment articles. Times are from each article, "
+        f"updated from ScoreMeUp when its page matches. Points use the Recruiting Index scale, averaged over each swimmer's best two yards events; lower is better. "
+        f"Recruits announce through {gy}, so this list will grow.</div>"
     )
 
 
@@ -2665,6 +2964,11 @@ def build_web_dashboard(
     college_html = render_college_depth(
         college_commit or "", college_cache or {}, primary_scy_ev.split()[-1], swimmer, current_pbs, today
     ) if college_commit else ""
+    if college_commit:
+        classmates_html = render_incoming_class(college_commit, college_cache or {}, swimmer, current_pbs, primary_scy_ev.split()[-1])
+        if classmates_html and not college_html:
+            college_html = f"<h2 id='college'>{college_commit} Men's Swimming</h2>"
+        college_html += classmates_html
     if college_html:
         section_4_html = college_html
     elif college_commit:
@@ -3353,6 +3657,7 @@ def main() -> None:
             pac_times = pacswim_best_times(pacswim_cache)
             if swimmer.get("college_commit") in COLLEGE_SOURCES:
                 fetch_college_depth(page, swimmer["college_commit"], college_cache)
+                fetch_incoming_class(page, swimmer["college_commit"], swimmer, college_cache, datetime.now(PACIFIC).date())
                 COLLEGE_CACHE_FILE.write_text(json.dumps(college_cache, indent=1), encoding="utf-8")
             sc_ok = sc["ok"]
             run_time = datetime.now(timezone.utc)

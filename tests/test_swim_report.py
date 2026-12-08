@@ -282,3 +282,49 @@ def test_college_results_and_depth_chart():
     ]
     html = sr.render_college_depth("Example State", cache, "Breast", me, {"100 Y Breast": {"time": "55.92"}}, date(2026, 12, 7))
     assert "Where Test Fits in Fall 2028" in html and "Leaving before then: Ben Slow" in html
+
+
+ARTICLE_TEXT = """Alex Sample has verbally committed to Example State for fall 2028, joining the Class of 2032.
+Alex Sample swims for Made Up Aquatics. Sample is a breaststroker.
+Top SCY times:
+100 breast – 55.40
+200 breast – 2:01.20
+200 IM – 1:52.00
+LCM:
+100 breast – 1:05.00
+"""
+
+EURO_TEXT = """Erik Testman will join Example State in fall 2028. Testman trains in Europe.
+200 IM: 2:05.80 LCM / 2:06.90 SCM (1:50.45 SCY)
+1500 free: 15:56.45 LCM / 15:28.98 SCM (15:23.43 SCY)
+"""
+
+
+def test_incoming_class_articles():
+    from datetime import date
+    t1 = "Sectionals Finalist Alex Sample Verbals To Example State’s Class Of 2032"
+    t2 = "Example State Earns 2028 Verbal Pledge From Distance Ace Erik Testman"
+    assert sr.is_commit_article(t1, ARTICLE_TEXT, "Example State", 2028, "M")
+    assert sr.is_commit_article(t2, EURO_TEXT, "Example State", 2028, "M")
+    assert not sr.is_commit_article("Breaststroker Jane Roe Pledges 2028 Verbal to Example State",
+                                    "Jane Roe will join in fall 2028. She swims for her club.", "Example State", 2028, "M")
+    assert not sr.is_commit_article("Example State Lands Verbal From Bo Old", "Bo Old joins for fall 2027.", "Example State", 2028, "M")
+    assert sr.extract_recruit_name(t1, ARTICLE_TEXT) == "Alex Sample"
+    assert sr.extract_recruit_name(t2, EURO_TEXT) == "Erik Testman"
+    assert sr.parse_article_times(ARTICLE_TEXT) == {"100 Y Breast": "55.40", "200 Y Breast": "2:01.20", "200 Y IM": "1:52.00"}
+    assert sr.parse_article_times(EURO_TEXT) == {"200 Y IM": "1:50.45", "1650 Y Free": "15:23.43"}
+    assert sr.scoremeup_matches_article({"100 Y Breast": {"time": "55.10"}}, {"100 Y Breast": "55.40"})
+    assert not sr.scoremeup_matches_article({"100 Y Breast": {"time": "59.90"}}, {"100 Y Breast": "55.40"})
+
+    cache = {"commits": {
+        "alex sample": {"name": "Alex Sample", "announced": "2026-09-07", "article_times": sr.parse_article_times(ARTICLE_TEXT),
+                        "articles": [{"title": t1, "link": "https://example.com/a", "date": "2026-09-07", "source": "swimswam"}]},
+    }}
+    me = {"name": "Test Swimmer", "grad_year": 2028, "gender": "M"}
+    pbs = {"100 Y Breast": {"time": "55.92"}, "200 Y Breast": {"time": "2:02.00"}, "100 L Breast": {"time": "1:04.00"}}
+    rows = sr.incoming_class_rows(cache, me, pbs)
+    assert [r["name"] for r in rows] == ["Alex Sample", "Test Swimmer"]
+    html = sr.render_incoming_class("Example State", cache, me, pbs, "Breast")
+    assert "Class of 2032" in html and "ranks #2 of 2" in html and "Breaststroke classmates: Alex Sample" in html
+    depth, _, _, _ = sr.college_depth_rows(cache, "Breast", me, pbs, date(2026, 12, 7))
+    assert [r["name"] for r in depth] == ["Alex Sample", "Test Swimmer"]
