@@ -1847,7 +1847,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-08T21:45:57.817232+00:00",
+    "timestamp": "2026-12-09T04:13:25.229670+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 20,
@@ -1857,7 +1857,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-08T21:45:57.817232+00:00",
+    "scoremeup_fetched_at": "2026-12-09T04:13:25.229670+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 20,
     "achieved_cuts": [
@@ -2641,25 +2641,25 @@
         "time": "30.63",
         "course": "SCY",
         "stroke": "Backstroke",
-        "date": "03/10/2023",
-        "standard": "B",
-        "source": "scoremeup"
+        "date": "2023-03-12",
+        "meet": "2023 Spring Age Group Champion",
+        "source": "pacswim"
       },
       "100 Y Back": {
         "time": "1:06.18",
         "course": "SCY",
         "stroke": "Backstroke",
-        "date": "10/21/2023",
-        "standard": "B",
-        "source": "scoremeup"
+        "date": "2023-10-22",
+        "meet": "OAPB SC Senior Open 10.21.23.1",
+        "source": "pacswim"
       },
       "200 Y Back": {
         "time": "2:25.22",
         "course": "SCY",
         "stroke": "Backstroke",
-        "date": "03/02/2024",
-        "standard": "B",
-        "source": "scoremeup"
+        "date": "2024-03-02",
+        "meet": "Zone 1S 14&UN Race to AGCs Hos",
+        "source": "pacswim"
       },
       "50 Y Breast": {
         "time": "25.73",
@@ -2713,25 +2713,25 @@
         "time": "58.78",
         "course": "LCM",
         "stroke": "Freestyle",
-        "date": "07/25/2024",
-        "standard": "AA",
-        "source": "scoremeup"
+        "date": "2024-07-25",
+        "meet": "2024 Long Course Far Western C",
+        "source": "pacswim"
       },
       "200 L Free": {
         "time": "2:21.19",
         "course": "LCM",
         "stroke": "Freestyle",
-        "date": "06/09/2023",
-        "standard": "BB",
-        "source": "scoremeup"
+        "date": "2023-06-11",
+        "meet": "DACA Long Course C/B/A+",
+        "source": "pacswim"
       },
       "100 L Back": {
         "time": "1:15.88",
         "course": "LCM",
         "stroke": "Backstroke",
-        "date": "05/19/2023",
-        "standard": "B",
-        "source": "scoremeup"
+        "date": "2023-05-21",
+        "meet": "2023 Quicksilver Swimming LC C",
+        "source": "pacswim"
       },
       "50 L Fly": {
         "time": "26.92",
@@ -2761,9 +2761,17 @@
         "time": "5:23.98",
         "course": "LCM",
         "stroke": "IM",
-        "date": "05/19/2023",
-        "standard": "BB",
-        "source": "scoremeup"
+        "date": "2023-05-19",
+        "meet": "2023 Quicksilver Swimming LC C",
+        "source": "pacswim"
+      },
+      "100 Y IM": {
+        "time": "1:01.96",
+        "course": "SCY",
+        "stroke": "IM",
+        "date": "2023-03-11",
+        "meet": "2023 Spring Age Group Champion",
+        "source": "pacswim"
       }
     }
   },
