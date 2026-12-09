@@ -7535,6 +7535,21 @@
    ],
    "lsc": "Sierra Nevada",
    "sdif": true
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3065/meet-results-2026-mac-senior-open-trials-and-finals-05dec2026-wp.zip": {
+   "meet": "Senior Open P&F Meet (host: MAC)",
+   "end_date": "2026-12-06",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3135/meet-results-2026-alto-deck-the-lanes-05dec2026-wp.zip": {
+   "meet": "ALTO Deck the Lanes SCY C/B/A+ Meet",
+   "end_date": "2026-12-06",
+   "swims": []
+  },
+  "https://www.pacswim.org/userfiles/meets/documents/3136/meet-results-dcd-cba-winter-splash-26-139-05dec2026-wp.zip": {
+   "meet": "Daly City Dolphins Winter Splash SCY C/B/A+ Meet",
+   "end_date": "2026-12-06",
+   "swims": []
   }
  }
 }
