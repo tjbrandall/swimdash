@@ -2782,7 +2782,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-11T04:28:26.660002+00:00",
+    "timestamp": "2026-12-11T16:22:32.514655+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 21,
@@ -2792,7 +2792,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-11T04:28:26.660002+00:00",
+    "scoremeup_fetched_at": "2026-12-11T16:22:32.514655+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 21,
     "achieved_cuts": [
@@ -3177,8 +3177,8 @@
       "Philip Johnson": "56.32",
       "Isaiah Silver": "56.36",
       "Hanz Palattao": "56.51",
-      "Timothy Zhang": "56.52",
       "Trey Davis": "56.52",
+      "Timothy Zhang": "56.52",
       "Lucas Simmons": "56.56",
       "Vincent D'Eramo": "56.57",
       "Dylan Tambuwun": "56.61",
