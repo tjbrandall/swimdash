@@ -2782,7 +2782,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-12T21:57:40.595269+00:00",
+    "timestamp": "2026-12-13T04:38:00.225481+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 21,
@@ -2792,7 +2792,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-12T21:57:40.595269+00:00",
+    "scoremeup_fetched_at": "2026-12-13T04:38:00.225481+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 21,
     "achieved_cuts": [
@@ -3192,6 +3192,7 @@
       "Nathan Kondapalli": "56.91",
       "Christian Greer": "56.94",
       "Ryan Yao": "56.97",
+      "Lucas Zhu": "56.99",
       "Corbin Heis": "57.03",
       "Ivan Karpau": "57.08",
       "Brian Raghunathan": "57.08",
