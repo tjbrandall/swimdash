@@ -2782,7 +2782,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-13T21:54:04.455305+00:00",
+    "timestamp": "2026-12-14T00:14:18.273748+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 21,
@@ -2792,7 +2792,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-13T21:54:04.455305+00:00",
+    "scoremeup_fetched_at": "2026-12-14T00:14:18.273748+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 21,
     "achieved_cuts": [
@@ -2857,7 +2857,6 @@
       "Ryan Wong": "57.28",
       "Jesse Yuan": "57.34",
       "Forrest Lin": "57.36",
-      "Nathan Bareilles": "57.38",
       "Runzhang Jiang": "57.49",
       "Alex Ambrose": "57.97",
       "Michael Li": "58.00",
@@ -3204,7 +3203,6 @@
       "Davis Blackson-Dunbar": "57.32",
       "Jesse Yuan": "57.34",
       "Forrest Lin": "57.36",
-      "Nathan Bareilles": "57.38",
       "Benjamin Yang": "57.46",
       "Runzhang Jiang": "57.49",
       "John Doebbeling": "57.56",
@@ -3227,6 +3225,7 @@
       "Dieter Ignacio": "58.42",
       "Nolan Kampsen": "58.43",
       "Benjamin Hankins": "58.44",
+      "David Boldarev": "58.56",
       "Tyler Savard": "58.66",
       "Marvin Nagel": "58.73",
       "Morgan Wendler": "59.02",
