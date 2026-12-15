@@ -2782,7 +2782,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-15T16:26:37.119861+00:00",
+    "timestamp": "2026-12-15T22:00:36.888634+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 21,
@@ -2793,8 +2793,8 @@
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
     "scoremeup_fetched_at": "2026-12-15T16:26:37.119861+00:00",
-    "rank_metric": "scoremeup_usa:100 Y Breast",
-    "rank_value": 21,
+    "rank_metric": "",
+    "rank_value": null,
     "achieved_cuts": [
       "100 L Breast|A",
       "100 L Breast|AA",
