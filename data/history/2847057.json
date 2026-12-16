@@ -2781,7 +2781,7 @@
       }
     },
     {
-      "timestamp": "2026-12-16T03:30:34.286764+00:00",
+      "timestamp": "2026-12-16T15:31:04.296357+00:00",
       "power_index": 21.28,
       "official_pi": null,
       "nat_rank": 21,
@@ -2791,7 +2791,7 @@
       "state": null,
       "swimcloud_ok": false,
       "swimcloud_fetched_at": null,
-      "scoremeup_fetched_at": "2026-12-16T03:30:34.286764+00:00",
+      "scoremeup_fetched_at": "2026-12-16T15:31:04.296357+00:00",
       "rank_metric": "scoremeup_usa:100 Y Breast",
       "rank_value": 21,
       "achieved_cuts": [
@@ -3181,6 +3181,7 @@
         "Lucas Simmons": "56.56",
         "Vincent D'Eramo": "56.57",
         "Dylan Tambuwun": "56.61",
+        "Alexander Diaz": "56.61",
         "Danny Sun": "56.68",
         "Andrew Skaggs": "56.69",
         "Stefan Yousuf": "56.71",
@@ -3195,7 +3196,6 @@
         "Lucas Zhu": "56.99",
         "Corbin Heis": "57.03",
         "Ivan Karpau": "57.08",
-        "Brian Raghunathan": "57.08",
         "Evander Lim": "57.12",
         "Finn Arakawa": "57.21",
         "Marshall Adams": "57.25",
@@ -3721,7 +3721,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-16T03:30:34.286764+00:00",
+    "timestamp": "2026-12-16T15:31:04.296357+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 21,
@@ -3731,7 +3731,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-16T03:30:34.286764+00:00",
+    "scoremeup_fetched_at": "2026-12-16T15:31:04.296357+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 21,
     "achieved_cuts": [
@@ -4121,6 +4121,7 @@
       "Lucas Simmons": "56.56",
       "Vincent D'Eramo": "56.57",
       "Dylan Tambuwun": "56.61",
+      "Alexander Diaz": "56.61",
       "Danny Sun": "56.68",
       "Andrew Skaggs": "56.69",
       "Stefan Yousuf": "56.71",
@@ -4135,7 +4136,6 @@
       "Lucas Zhu": "56.99",
       "Corbin Heis": "57.03",
       "Ivan Karpau": "57.08",
-      "Brian Raghunathan": "57.08",
       "Evander Lim": "57.12",
       "Finn Arakawa": "57.21",
       "Marshall Adams": "57.25",
