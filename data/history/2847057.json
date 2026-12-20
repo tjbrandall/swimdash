@@ -4664,7 +4664,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-20T03:27:07.844734+00:00",
+    "timestamp": "2026-12-20T15:28:00.531185+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 19,
@@ -4674,7 +4674,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-20T03:27:07.844734+00:00",
+    "scoremeup_fetched_at": "2026-12-20T15:28:00.531185+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 19,
     "achieved_cuts": [
