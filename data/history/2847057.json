@@ -4664,7 +4664,7 @@
     }
   ],
   "latest": {
-    "timestamp": "2026-12-22T03:38:40.702764+00:00",
+    "timestamp": "2026-12-22T15:36:38.115518+00:00",
     "power_index": 21.28,
     "official_pi": null,
     "nat_rank": 19,
@@ -4674,7 +4674,7 @@
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-22T03:38:40.702764+00:00",
+    "scoremeup_fetched_at": "2026-12-22T15:36:38.115518+00:00",
     "rank_metric": "scoremeup_usa:100 Y Breast",
     "rank_value": 19,
     "achieved_cuts": [
@@ -5037,6 +5037,7 @@
       "Reef McMeeking": "54.60",
       "Jack Maddan": "54.76",
       "Ethan Zhou": "55.03",
+      "Edmond Reynolds": "55.13",
       "Noah Walker": "55.16",
       "Ettore Colombo": "55.37",
       "Charlie Russell": "55.38",
@@ -5048,7 +5049,6 @@
       "Daniel Kim": "55.71",
       "Lucas Young": "55.75",
       "Eli Siniak": "55.87",
-      "Edmond Reynolds": "55.88",
       "Addison Hou": "55.88",
       "Cullen Cashman": "56.05",
       "Jason Van Olst Jr": "56.17",
@@ -5653,6 +5653,14 @@
       "name": "Forrest Lin",
       "old": "57.64",
       "new": "57.36",
+      "passed": false
+    },
+    {
+      "date": "2026-12-22",
+      "scope": "USA",
+      "name": "Edmond Reynolds",
+      "old": "55.88",
+      "new": "55.13",
       "passed": false
     }
   ]
