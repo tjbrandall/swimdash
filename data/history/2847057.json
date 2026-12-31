@@ -6422,22 +6422,294 @@
           "source": "pacswim"
         }
       }
+    },
+    {
+      "timestamp": "2026-12-31T21:27:58.802057+00:00",
+      "power_index": 21.28,
+      "official_pi": null,
+      "nat_rank": 26,
+      "class_rank": null,
+      "state_rank": null,
+      "class_year": 2028,
+      "state": null,
+      "swimcloud_ok": false,
+      "swimcloud_fetched_at": null,
+      "scoremeup_fetched_at": "2026-12-31T21:27:58.802057+00:00",
+      "rank_metric": "scoremeup_usa:100 Y Breast",
+      "rank_value": 26,
+      "achieved_cuts": [
+        "100 L Breast|A",
+        "100 L Breast|AA",
+        "100 L Breast|AAA",
+        "100 L Breast|AAAA",
+        "100 L Breast|Futures (LCM)",
+        "100 L Breast|Sectionals (LCM)",
+        "100 L Breast|Summer Juniors (LCM)",
+        "100 L Breast|Winter Juniors (LCM)",
+        "100 Y Breast|A",
+        "100 Y Breast|AA",
+        "100 Y Breast|AAA",
+        "100 Y Breast|AAAA",
+        "100 Y Breast|Futures (SCY)",
+        "100 Y Breast|Sectionals (SCY)",
+        "100 Y Fly|A",
+        "100 Y Fly|AA",
+        "100 Y Free|A",
+        "100 Y Free|AA",
+        "200 L Breast|A",
+        "200 L Breast|AA",
+        "200 L Breast|AAA",
+        "200 L Breast|Futures (LCM)",
+        "200 L Breast|Sectionals (LCM)",
+        "200 Y Breast|A",
+        "200 Y Breast|AA",
+        "200 Y Breast|AAA",
+        "200 Y Breast|AAAA",
+        "200 Y Breast|Futures (SCY)",
+        "200 Y Breast|Sectionals (SCY)",
+        "200 Y Free|A",
+        "200 Y IM|A",
+        "200 Y IM|AA",
+        "200 Y IM|AAA",
+        "400 Y IM|A",
+        "50 L Breast|A",
+        "50 L Breast|AA",
+        "50 L Breast|AAA",
+        "50 L Breast|AAAA",
+        "50 L Breast|Futures (LCM)",
+        "50 L Breast|Summer Juniors (LCM)",
+        "50 Y Breast|A",
+        "50 Y Breast|AA",
+        "50 Y Breast|AAA",
+        "50 Y Breast|AAAA",
+        "50 Y Breast|Futures (SCY)",
+        "50 Y Free|A",
+        "50 Y Free|AA"
+      ],
+      "lsc_peers": {},
+      "nat_peers": {},
+      "pbs": {
+        "100 Y Breast": {
+          "time": "55.92",
+          "course": "SCY",
+          "stroke": "Breaststroke",
+          "date": "2026-05-08",
+          "meet": "2026 CCS Swimming & Diving Cha",
+          "source": "pacswim"
+        },
+        "200 Y Breast": {
+          "time": "2:05.48",
+          "course": "SCY",
+          "stroke": "Breaststroke"
+        },
+        "100 L Breast": {
+          "time": "1:04.48",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "200 L Breast": {
+          "time": "2:25.75",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "50 L Breast": {
+          "time": "29.20",
+          "course": "LCM",
+          "stroke": "Breaststroke"
+        },
+        "200 Y IM": {
+          "time": "1:58.40",
+          "course": "SCY",
+          "stroke": "IM",
+          "date": "2026-05-08",
+          "meet": "2026 CCS Swimming & Diving Cha",
+          "source": "pacswim"
+        },
+        "50 Y Free": {
+          "time": "22.47",
+          "course": "SCY",
+          "stroke": "Freestyle",
+          "date": "2025-11-08",
+          "meet": "Pleasanton Seahawks SC Senior",
+          "source": "pacswim"
+        },
+        "100 Y Free": {
+          "time": "48.79",
+          "course": "SCY",
+          "stroke": "Freestyle",
+          "date": "2026-10-03",
+          "meet": "Quicksilver Santa Cruz Compete",
+          "source": "pacswim"
+        },
+        "200 Y Free": {
+          "time": "1:51.50",
+          "course": "SCY",
+          "stroke": "Freestyle",
+          "date": "2026-10-03",
+          "meet": "Quicksilver Santa Cruz Compete",
+          "source": "pacswim"
+        },
+        "500 Y Free": {
+          "time": "5:29.64",
+          "course": "SCY",
+          "stroke": "Freestyle",
+          "date": "2025-01-24",
+          "meet": "2025 Brian Malick Memorial Z1S",
+          "source": "pacswim"
+        },
+        "50 Y Back": {
+          "time": "30.63",
+          "course": "SCY",
+          "stroke": "Backstroke",
+          "date": "2023-03-12",
+          "meet": "2023 Spring Age Group Champion",
+          "source": "pacswim"
+        },
+        "100 Y Back": {
+          "time": "1:06.18",
+          "course": "SCY",
+          "stroke": "Backstroke",
+          "date": "2023-10-22",
+          "meet": "OAPB SC Senior Open 10.21.23.1",
+          "source": "pacswim"
+        },
+        "200 Y Back": {
+          "time": "2:25.22",
+          "course": "SCY",
+          "stroke": "Backstroke",
+          "date": "2024-03-02",
+          "meet": "Zone 1S 14&UN Race to AGCs Hos",
+          "source": "pacswim"
+        },
+        "50 Y Breast": {
+          "time": "25.73",
+          "course": "SCY",
+          "stroke": "Breaststroke",
+          "date": "12/04/2025",
+          "standard": "AAAA",
+          "source": "scoremeup"
+        },
+        "50 Y Fly": {
+          "time": "24.24",
+          "course": "SCY",
+          "stroke": "Butterfly",
+          "date": "2026-11-08",
+          "meet": "Pleasanton Seahawks SC Senior",
+          "source": "pacswim"
+        },
+        "100 Y Fly": {
+          "time": "54.04",
+          "course": "SCY",
+          "stroke": "Butterfly",
+          "date": "2026-10-04",
+          "meet": "Quicksilver Santa Cruz Compete",
+          "source": "pacswim"
+        },
+        "200 Y Fly": {
+          "time": "2:14.64",
+          "course": "SCY",
+          "stroke": "Butterfly",
+          "date": "2025-09-20",
+          "meet": "PC Short Course Senior Open",
+          "source": "pacswim"
+        },
+        "400 Y IM": {
+          "time": "4:33.52",
+          "course": "SCY",
+          "stroke": "IM",
+          "date": "2025-09-20",
+          "meet": "PC Short Course Senior Open",
+          "source": "pacswim"
+        },
+        "50 L Free": {
+          "time": "25.74",
+          "course": "LCM",
+          "stroke": "Freestyle",
+          "date": "2026-07-26",
+          "meet": "2026 PC Novato CA/NV Speedo Se",
+          "source": "pacswim"
+        },
+        "100 L Free": {
+          "time": "58.78",
+          "course": "LCM",
+          "stroke": "Freestyle",
+          "date": "2024-07-25",
+          "meet": "2024 Long Course Far Western C",
+          "source": "pacswim"
+        },
+        "200 L Free": {
+          "time": "2:21.19",
+          "course": "LCM",
+          "stroke": "Freestyle",
+          "date": "2023-06-11",
+          "meet": "DACA Long Course C/B/A+",
+          "source": "pacswim"
+        },
+        "100 L Back": {
+          "time": "1:15.88",
+          "course": "LCM",
+          "stroke": "Backstroke",
+          "date": "2023-05-21",
+          "meet": "2023 Quicksilver Swimming LC C",
+          "source": "pacswim"
+        },
+        "50 L Fly": {
+          "time": "26.92",
+          "course": "LCM",
+          "stroke": "Butterfly",
+          "date": "2026-07-26",
+          "meet": "2026 PC Novato CA/NV Speedo Se",
+          "source": "pacswim"
+        },
+        "100 L Fly": {
+          "time": "1:01.86",
+          "course": "LCM",
+          "stroke": "Butterfly",
+          "date": "2026-07-11",
+          "meet": "Pacific Swimming Long Course S",
+          "source": "pacswim"
+        },
+        "200 L IM": {
+          "time": "2:24.16",
+          "course": "LCM",
+          "stroke": "IM",
+          "date": "2025-06-01",
+          "meet": "2025 George Haines Internation",
+          "source": "pacswim"
+        },
+        "400 L IM": {
+          "time": "5:23.98",
+          "course": "LCM",
+          "stroke": "IM",
+          "date": "2023-05-19",
+          "meet": "2023 Quicksilver Swimming LC C",
+          "source": "pacswim"
+        },
+        "100 Y IM": {
+          "time": "1:01.96",
+          "course": "SCY",
+          "stroke": "IM",
+          "date": "2023-03-11",
+          "meet": "2023 Spring Age Group Champion",
+          "source": "pacswim"
+        }
+      }
     }
   ],
   "latest": {
-    "timestamp": "2026-12-31T15:38:14.361156+00:00",
+    "timestamp": "2026-12-31T21:27:58.802057+00:00",
     "power_index": 21.28,
     "official_pi": null,
-    "nat_rank": null,
+    "nat_rank": 26,
     "class_rank": null,
     "state_rank": null,
     "class_year": 2028,
     "state": null,
     "swimcloud_ok": false,
     "swimcloud_fetched_at": null,
-    "scoremeup_fetched_at": "2026-12-31T03:40:29.618167+00:00",
-    "rank_metric": "",
-    "rank_value": null,
+    "scoremeup_fetched_at": "2026-12-31T21:27:58.802057+00:00",
+    "rank_metric": "scoremeup_usa:100 Y Breast",
+    "rank_value": 26,
     "achieved_cuts": [
       "100 L Breast|A",
       "100 L Breast|AA",
